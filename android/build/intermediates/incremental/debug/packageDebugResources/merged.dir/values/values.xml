@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string-array name="days_en">
+        <item>MON</item>
+        <item>TUE</item>
+        <item>WED</item>
+        <item>THU</item>
+        <item>FRI</item>
+        <item>SAT</item>
+        <item>SUN</item>
+    </string-array>
+    <string-array name="days_vi">
+        <item>TH 2</item>
+        <item>TH 3</item>
+        <item>TH 4</item>
+        <item>TH 5</item>
+        <item>TH 6</item>
+        <item>TH 7</item>
+        <item>CN</item>
+    </string-array>
+    <string-array name="months_en">
+        <item>January</item>
+        <item>February</item>
+        <item>March</item>
+        <item>April</item>
+        <item>May</item>
+        <item>June</item>
+        <item>July</item>
+        <item>August</item>
+        <item>September</item>
+        <item>October</item>
+        <item>November</item>
+        <item>December</item>
+    </string-array>
+    <string-array name="months_vi">
+        <item>Tháng 1</item>
+        <item>Tháng 2</item>
+        <item>Tháng 3</item>
+        <item>Tháng 4</item>
+        <item>Tháng 5</item>
+        <item>Tháng 6</item>
+        <item>Tháng 7</item>
+        <item>Tháng 8</item>
+        <item>Tháng 9</item>
+        <item>Tháng 10</item>
+        <item>Tháng 11</item>
+        <item>Tháng 12</item>
+    </string-array>
+    <color name="colorBackground">#80000000</color>
+    <color name="colorBaseCalendarDay">#000000</color>
+    <color name="colorBaseCalendarDaySelected">#FFFFFF</color>
+    <color name="colorBaseCalendarDaySelectedCircle">#02589C</color>
+    <color name="colorBaseCalendarDaySelectedSquareDark">#122C62</color>
+    <color name="colorBaseCalendarDaySelectedSquareLight">#E1F5FC</color>
+    <color name="colorBaseCalendarDisabled">#bebebe</color>
+    <color name="colorBaseCalendarHeaderClear">#4b4b4b</color>
+    <color name="colorBaseCalendarHeaderDisabled">#bebebe</color>
+    <color name="colorBaseCalendarHeaderSelected">#000000</color>
+    <color name="colorBaseCalendarMonth">#3c72d1</color>
+    <color name="colorBaseCalendarShortcutBackground">#f0f0f6</color>
+    <color name="colorBaseCalendarShortcutElementBackground">#FFFFFF</color>
+    <color name="colorBaseCalendarShortcutElementText">#000000</color>
+    <color name="colorBaseCalendarWeekday">#000000</color>
+    <color name="colorBaseCalendarWeekdayBackground">#f0f0f6</color>
+    <color name="colorBaseCalendarWeekendDay">#02589C</color>
+    <color name="textColorCancel">#3c72d1</color>
+    <color name="textColorSelect">#3c72d1</color>
+    <item name="tag_base_calendar_day" type="id"/>
+    <item name="tag_base_calendar_in_use" type="id"/>
+    <item name="tag_base_calendar_month" type="id"/>
+    <item name="tag_base_calendar_time_selection" type="id"/>
+    <item name="tag_base_calendar_time_selection_end" type="id"/>
+    <item name="tag_base_calendar_weekday" type="id"/>
+    <item name="tag_base_calendar_year" type="id"/>
+    <string name="txt_cancel">Cancel</string>
+    <string name="txt_please_select_date">Please select date</string>
+    <string name="txt_please_select_date_range">Please select date range</string>
+    <string name="txt_select">Done</string>
+    <string name="txt_template_last_month">Last month</string>
+    <string name="txt_template_last_week">Last week</string>
+    <string name="txt_template_today">Today</string>
+    <string name="txt_template_tomorrow">Tomorrow</string>
+    <string name="txt_template_yesterday">Yesterday</string>
+    <string name="txt_title">Select date</string>
+    <style name="BaseCalendarButtonStyle" parent="Widget.AppCompat.Button.Colored">
+        <item name="android:colorButtonNormal">@color/colorBaseCalendarShortcutElementBackground</item>
+        <item name="android:textColor">@color/colorBaseCalendarShortcutElementText</item>
+    </style>
+</resources>

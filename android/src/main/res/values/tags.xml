@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <item name="tag_base_calendar_weekday" type="id"/>
+    <item name="tag_base_calendar_day" type="id"/>
+    <item name="tag_base_calendar_month" type="id"/>
+    <item name="tag_base_calendar_year" type="id"/>
+    <item name="tag_base_calendar_in_use" type="id"/>
+    <item name="tag_base_calendar_time_selection" type="id"/>
+    <item name="tag_base_calendar_time_selection_end" type="id"/>
+</resources>

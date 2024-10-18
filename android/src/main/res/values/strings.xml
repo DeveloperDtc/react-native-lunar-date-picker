@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="txt_select">Done</string>
+    <string name="txt_cancel">Cancel</string>
+    <string name="txt_title">Select date</string>
+    <string name="txt_please_select_date">Please select date</string>
+    <string name="txt_please_select_date_range">Please select date range</string>
+    <string name="txt_template_today">Today</string>
+    <string name="txt_template_tomorrow">Tomorrow</string>
+    <string name="txt_template_yesterday">Yesterday</string>
+    <string name="txt_template_last_week">Last week</string>
+    <string name="txt_template_last_month">Last month</string>
+
+    <string-array name="days_vi">
+        <item>TH 2</item>
+        <item>TH 3</item>
+        <item>TH 4</item>
+        <item>TH 5</item>
+        <item>TH 6</item>
+        <item>TH 7</item>
+        <item>CN</item>
+    </string-array>
+
+    <string-array name="days_en">
+        <item>MON</item>
+        <item>TUE</item>
+        <item>WED</item>
+        <item>THU</item>
+        <item>FRI</item>
+        <item>SAT</item>
+        <item>SUN</item>
+    </string-array>
+
+    <string-array name="months_vi">
+        <item>Tháng 1</item>
+        <item>Tháng 2</item>
+        <item>Tháng 3</item>
+        <item>Tháng 4</item>
+        <item>Tháng 5</item>
+        <item>Tháng 6</item>
+        <item>Tháng 7</item>
+        <item>Tháng 8</item>
+        <item>Tháng 9</item>
+        <item>Tháng 10</item>
+        <item>Tháng 11</item>
+        <item>Tháng 12</item>
+    </string-array>
+
+    <string-array name="months_en">
+        <item>January</item>
+        <item>February</item>
+        <item>March</item>
+        <item>April</item>
+        <item>May</item>
+        <item>June</item>
+        <item>July</item>
+        <item>August</item>
+        <item>September</item>
+        <item>October</item>
+        <item>November</item>
+        <item>December</item>
+    </string-array>
+</resources>
