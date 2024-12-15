@@ -7,12 +7,12 @@ import { NativeModules, Platform } from 'react-native';
 import { UnistylesRuntime } from 'react-native-unistyles';
 
 export type LunarDatePickerConfig = {
-  t18nTitle: I18nKeys;
+  titleT18n: I18nKeys;
   allowToChooseNilDate?: boolean;
   minimumDate?: Date;
   maximumDate?: Date;
-  t18nDone?: I18nKeys;
-  t18nCancel?: I18nKeys;
+  doneT18n?: I18nKeys;
+  cancelT18n?: I18nKeys;
 } & (RangePickerConfig | DatePickerConfig);
 
 type RangePickerConfig = {
@@ -107,9 +107,9 @@ export function presentLunarDatePicker(
   LunarDatePicker.present(
     {
       ...config,
-      title: translate(config.t18nTitle),
-      textDone: config.t18nDone ? translate(config.t18nDone) : undefined,
-      textCancel: translate(config.t18nCancel),
+      title: translate(config.titleT18n),
+      textDone: config.doneT18n ? translate(config.doneT18n) : undefined,
+      textCancel: translate(config.cancelT18n),
       minimumDate,
       maximumDate,
       initialValue,
