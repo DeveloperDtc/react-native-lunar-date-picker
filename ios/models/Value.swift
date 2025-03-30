@@ -1,79 +1,85 @@
 //
 //  Value.swift
-//  Base
+//  Pods
 //
-//  Created by Datacom Vietnam on 20/07/2023.
+//  Created by Nguyen Van Duong on 26/3/25.
 //
-
 import Foundation
 
-/// Mode of ``FastisValue`` entity
-public enum FastisMode {
-    case single
+open class PickerValue {
+  open class var mode: PickerMode {
+    fatalError("Subclasses must override 'mode'")
+  }
+  
+  open func outOfRange(minDate: Date?, maxDate: Date?) -> Bool {
+    fatalError("Subclasses must override 'outOfRange'")
+  }
+
+  public init() {}
+}
+
+public class PickerRange: PickerValue, Hashable {
+  public override class var mode: PickerMode {
+    return .range
+  }
+
+  public let fromDate: Date
+  public let toDate: Date
+
+  public init(from fromDate: Date, to toDate: Date) {
+    self.fromDate = fromDate
+    self.toDate = toDate
+    super.init()
+  }
+  
+  public static func from(_ fromDate: Date, to toDate: Date) -> PickerRange {
+    return PickerRange(from: fromDate, to: toDate)
+  }
+
+  public override func outOfRange(minDate: Date?, maxDate: Date?) -> Bool {
+    let min = minDate ?? .distantPast
+    let max = maxDate ?? .distantFuture
+    return fromDate < min || toDate > max
+  }
+
+  public var onSameDay: Bool {
+    Calendar.current.isDate(fromDate, inSameDayAs: toDate)
+  }
+
+  public func hash(into hasher: inout Hasher) {
+    hasher.combine(fromDate)
+    hasher.combine(toDate)
+  }
+
+  public static func == (lhs: PickerRange, rhs: PickerRange) -> Bool {
+    lhs.fromDate == rhs.fromDate && lhs.toDate == rhs.toDate
+  }
+}
+
+
+public enum PickerModeSingle {
+  case single
+}
+
+public enum PickerModeRange {
     case range
 }
 
-/// Value of ``FastisController``
-public protocol FastisValue {
+public class PickerDate: PickerValue {
+  public override class var mode: PickerMode {
+    return .single
+  }
 
-    /// Mode of value for ``FastisController``
-    static var mode: FastisMode { get }
+  public let date: Date
 
-    /// Helper function for ``FastisController``
-    func outOfRange(minDate: Date?, maxDate: Date?) -> Bool
+  public init(_ date: Date) {
+    self.date = date
+    super.init()
+  }
+
+  public override func outOfRange(minDate: Date?, maxDate: Date?) -> Bool {
+    let min = minDate ?? .distantPast
+    let max = maxDate ?? .distantFuture
+    return date < min || date > max
+  }
 }
-
-/// Range value for ``FastisController``
-public struct FastisRange: FastisValue, Hashable {
-
-    /// Start of the range
-    public var fromDate: Date
-
-    /// End of the range
-    public var toDate: Date
-
-    /// Mode of value for ``FastisController``. Always `.range`
-    public static let mode: FastisMode = .range
-
-    /// Creates a new FastisRange
-    /// - Parameters:
-    ///   - fromDate: Start of the range
-    ///   - toDate: End of the range
-    public init(from fromDate: Date, to toDate: Date) {
-        self.fromDate = fromDate
-        self.toDate = toDate
-    }
-
-    public static func from(_ fromDate: Date, to toDate: Date) -> FastisRange {
-        FastisRange(from: fromDate, to: toDate)
-    }
-
-    public var onSameDay: Bool {
-        self.fromDate.isInSameDay(date: self.toDate)
-    }
-
-    public func outOfRange(minDate: Date?, maxDate: Date?) -> Bool {
-        self.fromDate < minDate ?? self.fromDate || self.toDate > maxDate ?? self.toDate
-    }
-
-}
-
-public enum FastisModeSingle {
-    case single
-}
-
-public enum FastisModeRange {
-    case range
-}
-
-extension Date: FastisValue {
-
-    /// Mode of value for ``FastisController``. Always `.single`
-    public static var mode: FastisMode = .single
-
-    public func outOfRange(minDate: Date?, maxDate: Date?) -> Bool {
-        self < minDate ?? self || self > maxDate ?? self
-    }
-
-}
-

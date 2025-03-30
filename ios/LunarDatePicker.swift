@@ -1,229 +1,128 @@
-//  Created by Duong Nguyen on 20/07/2023.
+//
+//  LunarDatePicker.swift
+//  Pods
+//
+//  Created by Nguyen Van Duong on 26/3/25.
+//
 
 import Foundation
 import UIKit
-import React
 
-@objc(LunarDatePicker)
-class LunarDatePicker: NSObject {
+class LunarDatePicker: HybridLunarDatePickerSpec {
 
-  @objc
-  func present(_ config: NSDictionary, doneHandler: @escaping RCTResponseSenderBlock
-               //               , dismissHandler: @escaping RCTResponseSenderBlock
-  ) {
+  func present(config: Config) throws {
+
     DispatchQueue.main.async {
-      guard let rootViewController = UIApplication.shared.windows.first?.rootViewController else {
-        return
-      }
-      
-      let fastisController = self.getFastisController(cf: config)
-      
-      if case let .range(rangeController) = fastisController {
-        // Handle rangeController
-        rangeController.doneHandler = { result in
-          let object = [
-            "from": result!.fromDate.timeIntervalSince1970 * 1000 ,
-            "to": result!.toDate.timeIntervalSince1970 * 1000 ,
-          ]
-          
-          doneHandler([object])
-          
+
+      if let windowScene = UIApplication.shared.connectedScenes.first
+        as? UIWindowScene
+      {
+        if let rootVC = windowScene.windows.first?.rootViewController {
+          let pickerController = self.getPickerController(cf: config)
+
+          if case let .range(rangeController) = pickerController {
+            // Handle rangeController
+            rangeController.doneHandler = { selected in
+              let result = Range(
+                from: selected!.fromDate.timeIntervalSince1970 * 1000,
+                to: selected!.toDate.timeIntervalSince1970 * 1000)
+              config.onDone(result)
+            }
+
+            rangeController.present(above: rootVC)
+
+          } else if case let .date(dateController) = pickerController {
+            // Handle dateController
+            dateController.doneHandler = { selected in
+              let result = Range(
+                selected!.date.timeIntervalSince1970 * 1000,
+                nil)
+              config.onDone(result)
+            }
+
+            dateController.present(above: rootVC)
+          }
         }
-        
-        //        rangeController.dismissHandler = {
-        //          dismissHandler([])
-        //        }
-        rangeController.present(above: rootViewController)
-        //        rootViewController.present(rangeController, animated: true, completion: nil)
-      } else if case let .date(dateController) = fastisController {
-        // Handle dateController
-        dateController.doneHandler = { result in
-          doneHandler([result!.timeIntervalSince1970 * 1000])
-        }
-        
-        //        dateController.dismissHandler = {
-        //          dismissHandler([])
-        //        }
-        dateController.present(above: rootViewController)
-        //        rootViewController.present(dateController, animated: true, completion: nil)
       }
     }
   }
-  
-  enum FastisControllerType {
-    case range(FastisController<FastisRange>)
-    case date(FastisController<Date>)
+
+  enum PickerControllerType {
+    case range(PickerController<PickerRange>)
+    case date(PickerController<PickerDate>)
   }
-  
-  let black = UIColor(
-    red: 18.0 / 255.0,
-    green: 18.0 / 255.0,
-    blue: 18.0 / 255.0,
-    alpha: 1.0
-  )
-  
-  let white = UIColor(
-    red: 255.0 / 255.0,
-    green: 255.0 / 255.0,
-    blue: 255.0 / 255.0,
-    alpha: 1.0
-  )
-  
-  
-  private func getFastisController(cf: NSDictionary) ->FastisControllerType{
-    // Cấu hình các thuộc tính tùy chỉnh cho fastisConfig từ configÏ
-    let mode = cf["mode"] as! String
-    
-    let language = cf["language"] as? String ?? "en"
-    
-    let dark = cf["dark"] as? Bool ?? true
-    
-    var customConfig = FastisConfig.default
-    
-    if let textCancel = cf["textCancel"] as? String {
-      customConfig.controller.cancelButtonTitle = textCancel
-    }
-    
-    if let textDone = cf["textDone"] as? String {
-      customConfig.controller.doneButtonTitle = textDone
-    }else{
-      customConfig.controller.hideWhenDone = true
-    }
-    
-    if let title = cf["title"] as? String {
-      customConfig.controller.title = title
-    }
-    
-    if dark {
-      customConfig.controller.backgroundColor =  black
-      
-      customConfig.weekView.backgroundColor =  UIColor(
-        red: 35.0 / 255.0,
-        green: 48.0 / 255.0,
-        blue: 72.0 / 255.0,
-        alpha: 1.0
-      )
-      
-      customConfig.weekView.textColor =  white
-      
-      customConfig.controller.titleColor = white
-      
-    }else{
-      customConfig.controller.backgroundColor = white
-      
-      customConfig.weekView.backgroundColor =  UIColor(
-        red: 242.0 / 255.0,
-        green: 242.0 / 255.0,
-        blue: 242.0 / 255.0,
-        alpha: 1.0
-      )
-      
-      customConfig.weekView.textColor =  black
-      
-      customConfig.controller.titleColor = black
-    }
-    
-    customConfig.monthHeader.language = language
-    
-    customConfig.weekView.language = language
-    
-    customConfig.monthHeader.dark = dark
-    
-    if mode == "range" {
-      let rangeController = FastisController<FastisRange>(mode: .range,config: customConfig)
-      
-      rangeController.dateLabelColor = dark ? white: black
-    
-      rangeController.lunarDateLabelColor = dark ?  UIColor(
-        red: 176.0 / 255.0,
-        green: 176.0 / 255.0,
-        blue: 176.0 / 255.0,
-        alpha: 1.0
-      ):  UIColor(
-        red: 123.0 / 255.0,
-        green: 123.0 / 255.0,
-        blue: 123.0 / 255.0,
-        alpha: 1.0
-      )
-      
-      //      if let title = cf["title"] as? String {
-      //        rangeController.title = title
-      //      }
-      
-      if let allowDateRangeChanges = cf["allowDateRangeChanges"] as? Bool {
-        rangeController.allowDateRangeChanges = allowDateRangeChanges
+
+  private func getPickerController(cf: Config) -> PickerControllerType {
+
+    let language = cf.language
+
+    let dark = cf.darkTheme ?? false
+
+    var defaultConfig = PickerConfig.default
+
+    defaultConfig.controller.cancelButtonTitle = cf.textCancel
+
+    defaultConfig.controller.title = cf.title
+
+    defaultConfig.controller.darkTheme = dark
+
+    defaultConfig.weekView.darkTheme = dark
+
+    defaultConfig.monthHeader.darkTheme = dark
+
+    defaultConfig.monthHeader.language = language
+
+    defaultConfig.weekView.language = language
+
+    if cf.mode == .range {
+      let rangeController = PickerController<PickerRange>(
+        mode: .range, config: defaultConfig)
+
+      if let initialValue = cf.initialValue {
+        if let fromTimestamp = initialValue.from as Double?,
+          let toTimestamp = initialValue.to as Double?
+        {
+          let fromDate = Date(timeIntervalSince1970: fromTimestamp / 1000)
+          let toDate = Date(timeIntervalSince1970: toTimestamp / 1000)
+          let initialRange = PickerRange(from: fromDate, to: toDate)
+          rangeController.initialValue = initialRange
+        }
       }
-      
-      if let selectMonthOnHeaderTap = cf["selectMonthOnHeaderTap"] as? Bool {
-        rangeController.selectMonthOnHeaderTap = selectMonthOnHeaderTap
+
+      if let maximumDateTimestamp = cf.maximumDate {
+        rangeController.maximumDate = Date(
+          timeIntervalSince1970: maximumDateTimestamp / 1000)
       }
-      
-      if let allowToChooseNilDate = cf["allowToChooseNilDate"] as? Bool {
-        rangeController.allowToChooseNilDate = allowToChooseNilDate
+
+      if let minimumDateTimestamp = cf.minimumDate {
+        rangeController.minimumDate = Date(
+          timeIntervalSince1970: minimumDateTimestamp / 1000)
       }
-      
-      if let initialValue = cf["initialValue"] as? NSDictionary,
-         let fromTimestamp = initialValue["from"] as? Double,
-         let toTimestamp = initialValue["to"] as? Double{
-        let fromDate =  Date(timeIntervalSince1970: fromTimestamp / 1000)
-        let toDate =  Date(timeIntervalSince1970: toTimestamp / 1000)
-        let initialRange = FastisRange(from: fromDate, to: toDate)
-        rangeController.initialValue = initialRange
-      }
-      
-      if let maximumDateTimestamp = cf["maximumDate"] as? Double{
-        rangeController.maximumDate = Date(timeIntervalSince1970: maximumDateTimestamp / 1000)
-      }
-      
-      if let minimumDateTimestamp = cf["minimumDate"] as? Double {
-        rangeController.minimumDate = Date(timeIntervalSince1970: minimumDateTimestamp / 1000)
-      }
-      
+
       return .range(rangeController)
     } else {
-      let dateController = FastisController<Date>(mode: .single,config: customConfig)
-      
-      dateController.dateLabelColor = dark ? white: black
-      
-      dateController.lunarDateLabelColor = dark ?  UIColor(
-        red: 176.0 / 255.0,
-        green: 176.0 / 255.0,
-        blue: 176.0 / 255.0,
-        alpha: 1.0
-      ):  UIColor(
-        red: 123.0 / 255.0,
-        green: 123.0 / 255.0,
-        blue: 123.0 / 255.0,
-        alpha: 1.0
-      )
-      
-      //      if let title = cf["title"] as? String {
-      //        dateController.title = title
-      //      }
-      
-      if let allowToChooseNilDate = cf["allowToChooseNilDate"] as? Bool {
-        dateController.allowToChooseNilDate = allowToChooseNilDate
+      let dateController = PickerController<PickerDate>(
+        mode: .single, config: defaultConfig)
+
+      if let initialValue = cf.initialValue {
+        if let fromTimestamp = initialValue.from as Double? {
+          dateController.initialValue = PickerDate(
+            Date(
+              timeIntervalSince1970: fromTimestamp / 1000))
+        }
       }
-      
-      if let initialValueTimestamp = cf["initialValue"] as? Double {
-        dateController.initialValue = Date(timeIntervalSince1970: initialValueTimestamp / 1000)
+
+      if let maximumDateTimestamp = cf.maximumDate {
+        dateController.maximumDate = Date(
+          timeIntervalSince1970: maximumDateTimestamp / 1000)
       }
-      
-      if let maximumDateTimestamp = cf["maximumDate"] as? Double{
-        dateController.maximumDate = Date(timeIntervalSince1970: maximumDateTimestamp / 1000)
+
+      if let minimumDateTimestamp = cf.minimumDate {
+        dateController.minimumDate = Date(
+          timeIntervalSince1970: minimumDateTimestamp / 1000)
       }
-      
-      if let minimumDateTimestamp = cf["minimumDate"] as? Double{
-        dateController.minimumDate = Date(timeIntervalSince1970: minimumDateTimestamp / 1000)
-      }
-      
+
       return .date(dateController)
     }
-  }
-  
-  
-  @objc
-  static func requiresMainQueueSetup() -> Bool {
-    return true
   }
 }

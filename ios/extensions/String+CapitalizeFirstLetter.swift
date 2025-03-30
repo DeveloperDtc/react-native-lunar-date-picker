@@ -1,9 +1,10 @@
 //
 //  String+CapitalizeFirstLetter.swift
-//  Base
+//  Pods
 //
-//  Created by Datacom Vietnam on 20/07/2023.
+//  Created by Nguyen Van Duong on 26/3/25.
 //
+
 
 import Foundation
 

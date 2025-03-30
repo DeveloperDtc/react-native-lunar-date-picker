@@ -1,7 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources xmlns:tools="http://schemas.android.com/tools">
-    <style name="BaseCalendarButtonStyle" parent="Widget.AppCompat.Button.Colored">
-        <item name="android:colorButtonNormal">@color/colorBaseCalendarShortcutElementBackground</item>
-        <item name="android:textColor">@color/colorBaseCalendarShortcutElementText</item>
-    </style>
-</resources>

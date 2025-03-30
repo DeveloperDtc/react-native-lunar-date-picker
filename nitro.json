@@ -1,0 +1,17 @@
+{
+  "cxxNamespace": ["lunardatepicker"],
+  "ios": {
+    "iosModuleName": "LunarDatePicker"
+  },
+  "android": {
+    "androidNamespace": ["lunardatepicker"],
+    "androidCxxLibName": "lunardatepicker"
+  },
+  "autolinking": {
+    "LunarDatePicker": {
+      "swift": "LunarDatePicker",
+      "kotlin": "LunarDatePicker"
+    }
+  },
+  "ignorePaths": ["node_modules"]
+}
