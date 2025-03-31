@@ -4,12 +4,21 @@
 //
 //  Created by Nguyen Van Duong on 26/3/25.
 //
+//
+//  LunarDatePicker.swift
+//  Pods
+//
+//  Created by Nguyen Van Duong on 26/3/25.
+//
 
 import Foundation
 import UIKit
 
 class LunarDatePicker: HybridLunarDatePickerSpec {
 
+class LunarDatePicker: HybridLunarDatePickerSpec {
+
+  func present(config: Config) throws {
   func present(config: Config) throws {
 
     DispatchQueue.main.async {
@@ -35,7 +44,7 @@ class LunarDatePicker: HybridLunarDatePickerSpec {
             // Handle dateController
             dateController.doneHandler = { selected in
               let result = Range(
-                selected!.date.timeIntervalSince1970 * 1000,
+                selected!.timeIntervalSince1970 * 1000,
                 nil)
               config.onDone(result)
             }
@@ -49,7 +58,7 @@ class LunarDatePicker: HybridLunarDatePickerSpec {
 
   enum PickerControllerType {
     case range(PickerController<PickerRange>)
-    case date(PickerController<PickerDate>)
+    case date(PickerController<Date>)
   }
 
   private func getPickerController(cf: Config) -> PickerControllerType {
@@ -97,18 +106,23 @@ class LunarDatePicker: HybridLunarDatePickerSpec {
       if let minimumDateTimestamp = cf.minimumDate {
         rangeController.minimumDate = Date(
           timeIntervalSince1970: minimumDateTimestamp / 1000)
+
+      if let minimumDateTimestamp = cf.minimumDate {
+        rangeController.minimumDate = Date(
+          timeIntervalSince1970: minimumDateTimestamp / 1000)
       }
+
 
       return .range(rangeController)
     } else {
-      let dateController = PickerController<PickerDate>(
+      let dateController = PickerController<Date>(
         mode: .single, config: defaultConfig)
 
       if let initialValue = cf.initialValue {
         if let fromTimestamp = initialValue.from as Double? {
-          dateController.initialValue = PickerDate(
+          dateController.initialValue =
             Date(
-              timeIntervalSince1970: fromTimestamp / 1000))
+              timeIntervalSince1970: fromTimestamp / 1000)
         }
       }
 
@@ -120,7 +134,12 @@ class LunarDatePicker: HybridLunarDatePickerSpec {
       if let minimumDateTimestamp = cf.minimumDate {
         dateController.minimumDate = Date(
           timeIntervalSince1970: minimumDateTimestamp / 1000)
+
+      if let minimumDateTimestamp = cf.minimumDate {
+        dateController.minimumDate = Date(
+          timeIntervalSince1970: minimumDateTimestamp / 1000)
       }
+
 
       return .date(dateController)
     }

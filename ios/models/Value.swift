@@ -1,54 +1,43 @@
 //
 //  Value.swift
 //  Pods
+//  Pods
 //
+//  Created by Nguyen Van Duong on 26/3/25.
 //  Created by Nguyen Van Duong on 26/3/25.
 //
 import Foundation
 
-open class PickerValue {
-  open class var mode: PickerMode {
-    fatalError("Subclasses must override 'mode'")
-  }
-  
-  open func outOfRange(minDate: Date?, maxDate: Date?) -> Bool {
-    fatalError("Subclasses must override 'outOfRange'")
-  }
+public protocol PickerValue {
+  static var mode: PickerMode { get }
 
-  public init() {}
+  func outOfRange(minDate: Date?, maxDate: Date?) -> Bool
 }
 
-public class PickerRange: PickerValue, Hashable {
-  public override class var mode: PickerMode {
-    return .range
-  }
+public struct PickerRange: PickerValue, Hashable {
 
-  public let fromDate: Date
-  public let toDate: Date
+  public var fromDate: Date
+
+  public var toDate: Date
+
+  public static let mode: PickerMode = .range
 
   public init(from fromDate: Date, to toDate: Date) {
     self.fromDate = fromDate
     self.toDate = toDate
-    super.init()
-  }
-  
-  public static func from(_ fromDate: Date, to toDate: Date) -> PickerRange {
-    return PickerRange(from: fromDate, to: toDate)
   }
 
-  public override func outOfRange(minDate: Date?, maxDate: Date?) -> Bool {
-    let min = minDate ?? .distantPast
-    let max = maxDate ?? .distantFuture
-    return fromDate < min || toDate > max
+  public static func from(_ fromDate: Date, to toDate: Date) -> PickerRange {
+    PickerRange(from: fromDate, to: toDate)
   }
 
   public var onSameDay: Bool {
-    Calendar.current.isDate(fromDate, inSameDayAs: toDate)
+    self.fromDate.isInSameDay(date: self.toDate)
   }
 
-  public func hash(into hasher: inout Hasher) {
-    hasher.combine(fromDate)
-    hasher.combine(toDate)
+  public func outOfRange(minDate: Date?, maxDate: Date?) -> Bool {
+    self.fromDate < minDate ?? self.fromDate
+      || self.toDate > maxDate ?? self.toDate
   }
 
   public static func == (lhs: PickerRange, rhs: PickerRange) -> Bool {
@@ -56,25 +45,20 @@ public class PickerRange: PickerValue, Hashable {
   }
 }
 
-
 public enum PickerModeSingle {
   case single
 }
 
 public enum PickerModeRange {
-    case range
+  case range
 }
 
-public class PickerDate: PickerValue {
-  public override class var mode: PickerMode {
-    return .single
-  }
+extension Date: PickerValue {
 
-  public let date: Date
+  public static var mode: PickerMode = .single
 
-  public init(_ date: Date) {
-    self.date = date
-    super.init()
+  public func outOfRange(minDate: Date?, maxDate: Date?) -> Bool {
+    self < minDate ?? self || self > maxDate ?? self
   }
 
   public override func outOfRange(minDate: Date?, maxDate: Date?) -> Bool {

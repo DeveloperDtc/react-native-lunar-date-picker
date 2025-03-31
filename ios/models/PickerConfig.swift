@@ -15,7 +15,7 @@ public struct PickerConfig {
 
   public var calendar: Calendar = .current
 
-  public var controller = PickerConfig.Controller()
+  public var controller = PickerConfig.PickerController()
 
   public var monthHeader = PickerConfig.MonthHeader(language: .vi)
 

@@ -9,7 +9,7 @@ import Foundation
 import JTAppleCalendar
 import UIKit
 
-open class PickerController<Value: PickerValue>: UIViewController,
+final class PickerController<Value: PickerValue>: UIViewController,
   JTACMonthViewDelegate, JTACMonthViewDataSource
 {
 
@@ -41,7 +41,7 @@ open class PickerController<Value: PickerValue>: UIViewController,
 
     // Đặt màu sắc
     titleLabel.textColor =
-      self.defaultConfig.darkTheme ? .customWhite : .customBlack
+      self.defaultConfig.darkTheme ? .lightDateLabel : .darkDateLabel
 
     return titleLabel
   }()
@@ -74,7 +74,8 @@ open class PickerController<Value: PickerValue>: UIViewController,
   // MARK: - Variables
 
   private let config: PickerConfig
-  private var defaultConfig: PickerConfig.Controller = PickerConfig.default
+  private var defaultConfig: PickerConfig.PickerController = PickerConfig
+    .default
     .controller
   private let dayCellReuseIdentifier = "DayCellReuseIdentifier"
   private let monthHeaderReuseIdentifier = "MonthHeaderReuseIdentifier"
@@ -94,14 +95,14 @@ open class PickerController<Value: PickerValue>: UIViewController,
      date label color
      */
   public var dateLabelColor: UIColor {
-    defaultConfig.darkTheme ? .white : .black
+    defaultConfig.darkTheme ? .lightDateLabel : .darkDateLabel
   }
 
   /**
      lunar date label color
      */
   public var lunarDateLabelColor: UIColor {
-    defaultConfig.darkTheme ? .lightGray : .darkGray
+    defaultConfig.darkTheme ? .lightLunarDateColor : .darkLunarDateColor
   }
 
   /**
@@ -140,6 +141,18 @@ open class PickerController<Value: PickerValue>: UIViewController,
     self.dayFormatter.locale = config.calendar.locale
     self.dayFormatter.dateFormat = "d"
     super.init(nibName: nil, bundle: nil)
+  }
+
+  public convenience init(
+    mode: PickerModeRange, config: PickerConfig = .default
+  ) where Value == PickerRange {
+    self.init(config: config)
+  }
+
+  public convenience init(
+    mode: PickerModeSingle, config: PickerConfig = .default
+  ) where Value == Date {
+    self.init(config: config)
   }
 
   @available(*, unavailable)
@@ -215,9 +228,9 @@ open class PickerController<Value: PickerValue>: UIViewController,
 
   private func configureInitialState() {
     self.value = self.initialValue
-    if let date = self.value as? PickerDate {
-      self.calendarView.selectDates([date.date])
-      self.calendarView.scrollToHeaderForDate(date.date)
+    if let date = self.value as? Date {
+      self.calendarView.selectDates([date])
+      self.calendarView.scrollToHeaderForDate(date)
     } else if let rangeValue = self.value as? PickerRange {
       self.selectRange(rangeValue, in: self.calendarView)
       self.calendarView.scrollToHeaderForDate(rangeValue.fromDate)
@@ -280,8 +293,8 @@ open class PickerController<Value: PickerValue>: UIViewController,
   }
 
   private func selectValue(_ value: Value?, in calendar: JTACMonthView) {
-    if let date = value as? PickerDate {
-      calendar.selectDates([date.date])
+    if let date = value as? Date {
+      calendar.selectDates([date])
     } else if let range = value as? PickerRange {
       self.selectRange(range, in: calendar)
     }
@@ -291,17 +304,14 @@ open class PickerController<Value: PickerValue>: UIViewController,
 
     switch Value.mode {
     case .single:
-      self.value = PickerDate(date) as? Value
-      self.selectValue(PickerDate(date) as? Value, in: calendar)
+      self.value = date as? Value
+      self.selectValue(date as? Value, in: calendar)
       done()
       return
 
     case .range:
       var newValue: PickerRange!
       if let currentValue = self.value as? PickerRange {
-
-        let rangeSelected = !currentValue.fromDate.isInSameDay(
-          date: currentValue.toDate)
 
         // nếu ngày vừa chọn cùng 1 ngày với ngày from
         if date.isInSameDay(
@@ -423,7 +433,7 @@ open class PickerController<Value: PickerValue>: UIViewController,
       ) as! MonthHeader
     header.applyConfig(self.config.monthHeader)
     header.configure(for: range.start)
-    
+
     return header
   }
 
@@ -503,28 +513,9 @@ open class PickerController<Value: PickerValue>: UIViewController,
 
 }
 
-extension PickerController where Value == PickerRange {
-
-  public convenience init(
-    mode: PickerModeRange, config: PickerConfig = .default
-  ) {
-    self.init(config: config)
-  }
-}
-
-extension PickerController where Value == PickerDate {
-
-  public convenience init(
-    mode: PickerModeSingle, config: PickerConfig = .default
-  ) {
-    self.init(config: config)
-  }
-
-}
-
 extension PickerConfig {
 
-  public struct Controller {
+  public struct PickerController {
 
     public var title = ""
 
@@ -533,7 +524,7 @@ extension PickerConfig {
     public var darkTheme: Bool = false
 
     public var backgroundColor: UIColor {
-      darkTheme ? .customBlack : .customWhite
+      darkTheme ? .darkDateLabel : .lightDateLabel
     }
 
   }
