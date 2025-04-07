@@ -1,6 +1,7 @@
 import type { HybridObject } from 'react-native-nitro-modules';
+import type { Config } from './type';
 
 export interface LunarDatePicker
   extends HybridObject<{ ios: 'swift'; android: 'kotlin' }> {
-  multiply(a: number, b: number): number;
+  present(config: Config): void;
 }

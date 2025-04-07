@@ -1,12 +1,23 @@
-import { Text, View, StyleSheet } from 'react-native';
-import { multiply } from 'react-native-lunar-date-picker';
-
-const result = multiply(3, 7);
+import { Button, StyleSheet, View } from 'react-native';
+import { pickDate } from 'react-native-lunar-date-picker';
 
 export default function App() {
   return (
     <View style={styles.container}>
-      <Text>Result: {result}</Text>
+      <Button
+        title="Pick Date"
+        onPress={() => {
+          pickDate({
+            language: 'en',
+            title: 'Select Date',
+            textCancel: 'Cancel',
+            mode: 'range',
+            onDone: (a) => {
+              console.log(a);
+            },
+          });
+        }}
+      />
     </View>
   );
 }
