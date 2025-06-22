@@ -48,6 +48,17 @@ public enum PickerModeRange {
   case range
 }
 
+// MARK: - Improved Mode Handling
+public extension PickerValue {
+  static var isRangeMode: Bool {
+    return Self.mode == .range
+  }
+  
+  static var isSingleMode: Bool {
+    return Self.mode == .single
+  }
+}
+
 extension Date: PickerValue {
 
   public static var mode: PickerMode = .single

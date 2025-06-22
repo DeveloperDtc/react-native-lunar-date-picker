@@ -16,7 +16,7 @@ final class PickerController<Value: PickerValue>: UIViewController,
   // MARK: - Outlets
   private lazy var cancelBarButtonItem: UIBarButtonItem = {
     let barButtonItem = UIBarButtonItem(
-      title: self.defaultConfig.cancelButtonTitle,
+      title: self.config.controller.cancelButtonTitle,
       style: .plain,
       target: self,
       action: #selector(self.cancel)
@@ -26,41 +26,28 @@ final class PickerController<Value: PickerValue>: UIViewController,
   }()
 
   private lazy var titleUI: UIView = {
-
     let titleLabel = UILabel()
-
-    // Đặt văn bản cho titleLabel
-    titleLabel.text = self.defaultConfig.title
-
-    // Đặt font size và weight
-    titleLabel.font = UIFont.systemFont(ofSize: 17, weight: .semibold)
-
-    // Đặt alignment
+    titleLabel.text = self.config.controller.title
+    titleLabel.font = UIFont.systemFont(
+      ofSize: Constants.FontSize.title,
+      weight: .semibold
+    )
     titleLabel.textAlignment = .center
     titleLabel.contentMode = .center
-
-    // Đặt màu sắc
-    titleLabel.textColor =
-      self.defaultConfig.darkTheme ? .lightDateLabel : .darkDateLabel
+    titleLabel.textColor = self.config.controller.titleColor.toUIColor()
 
     return titleLabel
   }()
 
   private lazy var calendarView: JTACMonthView = {
-    let monthView = JTACMonthView()
-    monthView.translatesAutoresizingMaskIntoConstraints = false
-    monthView.backgroundColor = self.defaultConfig.backgroundColor
+    let configManager = CalendarConfigurationManager(
+      config: self.config,
+      minimumDate: self.privateMinimumDate,
+      maximumDate: self.privateMaximumDate
+    )
+    let monthView = configManager.createCalendarView(for: Value.self)
     monthView.ibCalendarDelegate = self
     monthView.ibCalendarDataSource = self
-    monthView.minimumLineSpacing = 2
-    monthView.minimumInteritemSpacing = 0
-    monthView.showsVerticalScrollIndicator = false
-    monthView.cellSize = 46
-    monthView.allowsMultipleSelection = Value.mode == .range
-    monthView.allowsRangedSelection = true
-    monthView.rangeSelectionMode = .continuous
-    monthView.contentInsetAdjustmentBehavior = .always
-
     return monthView
   }()
 
@@ -76,9 +63,6 @@ final class PickerController<Value: PickerValue>: UIViewController,
   // MARK: - Variables
 
   private let config: PickerConfig
-  private var defaultConfig: PickerConfig.PickerController = PickerConfig
-    .default
-    .controller
   private let dayCellReuseIdentifier = "DayCellReuseIdentifier"
   private let monthHeaderReuseIdentifier = "MonthHeaderReuseIdentifier"
   private var viewConfigs: [IndexPath: DayCell.ViewConfig] = [:]
@@ -92,20 +76,6 @@ final class PickerController<Value: PickerValue>: UIViewController,
      The block to execute after "Done" button will be tapped
      */
   public var doneHandler: ((Value?) -> Void)?
-
-  /**
-     date label color
-     */
-  public var dateLabelColor: UIColor {
-    defaultConfig.darkTheme ? .lightDateLabel : .darkDateLabel
-  }
-
-  /**
-     lunar date label color
-     */
-  public var lunarDateLabelColor: UIColor {
-    defaultConfig.darkTheme ? .lightLunarDateColor : .darkLunarDateColor
-  }
 
   /**
      And initial value which will be selected by default
@@ -139,7 +109,6 @@ final class PickerController<Value: PickerValue>: UIViewController,
   // MARK: - Lifecycle
   public init(config: PickerConfig = .default) {
     self.config = config
-    self.defaultConfig = config.controller
     self.dayFormatter.locale = config.calendar.locale
     self.dayFormatter.dateFormat = "d"
     super.init(nibName: nil, bundle: nil)
@@ -182,14 +151,15 @@ final class PickerController<Value: PickerValue>: UIViewController,
     if viewController.preferredContentSize != .zero {
       navVc.preferredContentSize = viewController.preferredContentSize
     } else {
-      navVc.preferredContentSize = CGSize(width: 445, height: 550)
+      navVc.preferredContentSize = Constants.UI.defaultPickerSize
     }
 
     viewController.present(navVc, animated: flag, completion: completion)
   }
 
   private func configureUI() {
-    self.view.backgroundColor = self.defaultConfig.backgroundColor
+    self.view.backgroundColor = self.config.controller.backgroundColor
+      .toUIColor()
     self.navigationItem.largeTitleDisplayMode = .never
     self.navigationItem.titleView = self.titleUI
     self.navigationItem.leftBarButtonItem = self.cancelBarButtonItem
@@ -205,8 +175,10 @@ final class PickerController<Value: PickerValue>: UIViewController,
       forSupplementaryViewOfKind: UICollectionView.elementKindSectionHeader,
       withReuseIdentifier: self.monthHeaderReuseIdentifier
     )
+
     self.view.addSubview(self.weekView)
     self.view.addSubview(self.calendarView)
+
   }
 
   private func configureConstraints() {
@@ -216,11 +188,11 @@ final class PickerController<Value: PickerValue>: UIViewController,
       ),
       self.weekView.leftAnchor.constraint(
         equalTo: self.view.leftAnchor,
-        constant: 12
+        constant: Constants.Layout.weekViewSidePadding
       ),
       self.weekView.rightAnchor.constraint(
         equalTo: self.view.rightAnchor,
-        constant: -12
+        constant: -Constants.Layout.weekViewSidePadding
       ),
     ])
     NSLayoutConstraint.activate([
@@ -229,11 +201,11 @@ final class PickerController<Value: PickerValue>: UIViewController,
       ),
       self.calendarView.leftAnchor.constraint(
         equalTo: self.view.leftAnchor,
-        constant: 16
+        constant: Constants.Layout.calendarHorizontalPadding
       ),
       self.calendarView.rightAnchor.constraint(
         equalTo: self.view.rightAnchor,
-        constant: -16
+        constant: -Constants.Layout.calendarHorizontalPadding
       ),
     ])
 
@@ -280,19 +252,21 @@ final class PickerController<Value: PickerValue>: UIViewController,
         maximumDate: self.privateMaximumDate,
         rangeValue: self.value as? PickerRange,
         calendar: self.config.calendar,
-        dateLabelColor: self.dateLabelColor
+        dateLabelColor: self.config.dayCell.dateLabelColor
       )
 
       if newConfig.dateLabelText != nil {
         newConfig.dateLabelText = self.dayFormatter.string(from: date)
       }
 
-      let lunarDate = getVietnameseDate(date)
+      let lunarDate = getVietnameseDate(date, self.config.calendar.timeZone)
       newConfig.lunarDateLabelText =
         lunarDate.day == 1
         ? "\(lunarDate.day)/\(lunarDate.month)" : "\(lunarDate.day)"
       newConfig.lunarDateLabelColor =
-        lunarDate.day == 1 ? .red : self.lunarDateLabelColor
+        lunarDate.day == 1
+        ? self.config.dayCell.specialDateLabelColor
+        : self.config.dayCell.lunarDateLabelColor
 
       self.viewConfigs[indexPath] = newConfig
       cell.configure(for: newConfig)
@@ -322,7 +296,6 @@ final class PickerController<Value: PickerValue>: UIViewController,
   }
 
   private func handleDateTap(in calendar: JTACMonthView, date: Date) {
-
     switch Value.mode {
     case .single:
       self.value = date as? Value
@@ -332,15 +305,29 @@ final class PickerController<Value: PickerValue>: UIViewController,
 
     case .range:
       var newValue: PickerRange!
+      var shouldComplete = false
+
       if let currentValue = self.value as? PickerRange {
 
+        let rangeSelected = !currentValue.fromDate.isInSameDay(
+          date: currentValue.toDate
+        )
+
+        // nếu không cho thay đổi khoảng và from, to không cùng ngày
+        if rangeSelected {
+          newValue = .from(
+            date.startOfDay(in: self.config.calendar),
+            to: date.endOfDay(in: self.config.calendar)
+          )
+        }
         // nếu ngày vừa chọn cùng 1 ngày với ngày from
-        if date.isInSameDay(
+        else if date.isInSameDay(
           in: self.config.calendar,
           date: currentValue.fromDate
         ) {
           let newToDate = date.endOfDay(in: self.config.calendar)
           newValue = .from(currentValue.fromDate, to: newToDate)
+          shouldComplete = true
         }
         // nếu ngày vừa chọn cùng 1 ngày với ngày to
         else if date.isInSameDay(
@@ -349,6 +336,7 @@ final class PickerController<Value: PickerValue>: UIViewController,
         ) {
           let newFromDate = date.startOfDay(in: self.config.calendar)
           newValue = .from(newFromDate, to: currentValue.toDate)
+          shouldComplete = true
         }
         // nếu ngày vừa chọn nằm trước ngày from
         else if date < currentValue.fromDate {
@@ -359,6 +347,7 @@ final class PickerController<Value: PickerValue>: UIViewController,
         } else {
           let newToDate = date.endOfDay(in: self.config.calendar)
           newValue = .from(currentValue.fromDate, to: newToDate)
+          shouldComplete = true
         }
 
       } else {
@@ -370,7 +359,10 @@ final class PickerController<Value: PickerValue>: UIViewController,
 
       self.value = newValue as? Value
       self.selectValue(newValue as? Value, in: calendar)
-    // Removed call to done() when hideWhenDone is true.
+
+      if shouldComplete {
+        done()
+      }
 
     }
 
@@ -396,69 +388,14 @@ final class PickerController<Value: PickerValue>: UIViewController,
   public func configureCalendar(_ calendar: JTACMonthView)
     -> ConfigurationParameters
   {
-
-    let dateFormatter = DateFormatter()
-    dateFormatter.dateFormat = "yyyy MM dd"
-    dateFormatter.timeZone = self.config.calendar.timeZone
-    dateFormatter.locale = self.config.calendar.locale
-
-    // Ngày hiện tại
-    let currentDate = Date()
-    let calendar = Calendar.current
-
-    // Tính toán ngày 10 năm trước và 10 năm sau
-    let tenYearsBefore = calendar.date(
-      byAdding: .year,
-      value: -10,
-      to: currentDate
-    )!
-    let tenYearsAfter = calendar.date(
-      byAdding: .year,
-      value: 10,
-      to: currentDate
-    )!
-
-    // Thiết lập giá trị startDate và endDate
-    var startDate = dateFormatter.date(
-      from: dateFormatter.string(from: tenYearsBefore)
-    )!
-    var endDate = dateFormatter.date(
-      from: dateFormatter.string(from: tenYearsAfter)
-    )!
-
-    if let maximumDate = self.privateMaximumDate,
-      let endOfNextMonth = self.config.calendar.date(
-        byAdding: .month,
-        value: 0,
-        to: maximumDate
-      )?
-      .endOfMonth(in: self.config.calendar)
-    {
-      endDate = endOfNextMonth
-    }
-
-    if let minimumDate = self.privateMinimumDate,
-      let startOfPreviousMonth = self.config.calendar.date(
-        byAdding: .month,
-        value: -0,
-        to: minimumDate
-      )?
-      .startOfMonth(in: self.config.calendar)
-    {
-      startDate = startOfPreviousMonth
-    }
-
-    let parameters = ConfigurationParameters(
-      startDate: startDate,
-      endDate: endDate,
-      numberOfRows: 6,
-      calendar: self.config.calendar,
-      generateInDates: .forAllMonths,
-      generateOutDates: .tillEndOfRow,
-      firstDayOfWeek: nil,
-      hasStrictBoundaries: true
+    let configManager = CalendarConfigurationManager(
+      config: self.config,
+      minimumDate: self.privateMinimumDate,
+      maximumDate: self.privateMaximumDate
     )
-    return parameters
+    let params = configManager.createConfigurationParameters()
+
+    return params
   }
 
   public func calendar(
@@ -571,6 +508,10 @@ final class PickerController<Value: PickerValue>: UIViewController,
     return true
   }
 
+  public func calendarSizeForMonths(_ calendar: JTACMonthView?) -> MonthSize? {
+    MonthSize(defaultSize: Constants.Layout.monthHeaderHeight)
+  }
+
 }
 
 extension PickerConfig {
@@ -581,11 +522,11 @@ extension PickerConfig {
 
     public var cancelButtonTitle = "Cancel"
 
-    public var darkTheme: Bool = false
+    public var cancelColor = ColorWrapper.systemBlue
 
-    public var backgroundColor: UIColor {
-      darkTheme ? .darkDateLabel : .lightDateLabel
-    }
+    public var titleColor = ColorWrapper.customBlack
+
+    public var backgroundColor = ColorWrapper.customWhite
 
   }
 }

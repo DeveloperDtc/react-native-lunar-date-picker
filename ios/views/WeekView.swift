@@ -8,14 +8,11 @@
 import Foundation
 import UIKit
 
-let vietnameseWeekdayNames = ["TH2", "TH3", "TH4", "TH5", "TH6", "TH7", "CN"]
-let englishWeekdayNames = ["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"]
-
 final class WeekView: UIView {
 
   public lazy var stackView: UIStackView = {
     let stackView = UIStackView()
-    stackView.backgroundColor = .clear
+    stackView.backgroundColor = self.config.backgroundColor.toUIColor()
     stackView.spacing = 0
     stackView.axis = .horizontal
     stackView.distribution = .fillEqually
@@ -43,23 +40,16 @@ final class WeekView: UIView {
 
   private func configureUI() {
     self.translatesAutoresizingMaskIntoConstraints = false
-    self.backgroundColor = self.config.backgroundColor
-    self.layer.cornerRadius = 8
+    self.backgroundColor = self.config.backgroundColor.toUIColor()
+    self.layer.cornerRadius = Constants.Layout.defaultCornerRadius
   }
 
   private func configureSubviews() {
-    if config.language == .vi {
-      for weekdaySymbol in vietnameseWeekdayNames {
-        self.stackView.addArrangedSubview(
-          self.makeWeekLabel(for: weekdaySymbol)
-        )
-      }
-    } else {
-      for weekdaySymbol in englishWeekdayNames {
-        self.stackView.addArrangedSubview(
-          self.makeWeekLabel(for: weekdaySymbol)
-        )
-      }
+
+    for weekdaySymbol in self.config.weekdayNames {
+      self.stackView.addArrangedSubview(
+        self.makeWeekLabel(for: weekdaySymbol)
+      )
     }
 
     self.addSubview(self.stackView)
@@ -68,15 +58,16 @@ final class WeekView: UIView {
   func makeWeekLabel(for symbol: String) -> UILabel {
     let label = UILabel()
     label.text = symbol.uppercased()
-    label.font = .systemFont(ofSize: 10, weight: .bold)
+    label.font = .systemFont(
+      ofSize: Constants.FontSize.weekLabel,
+      weight: .bold
+    )
     label.textAlignment = .center
 
     let isWeekend = isWeekendDay(weekdaySymbol: symbol)
-    
     label.textColor =
-      isWeekend
-      ? .weekendColor
-      : self.config.textColor
+      (isWeekend ? self.config.weekendLabelColor : self.config.weekLabelColor)
+      .toUIColor()
 
     return label
   }
@@ -85,24 +76,24 @@ final class WeekView: UIView {
     NSLayoutConstraint.activate([
       self.stackView.leftAnchor.constraint(
         equalTo: self.leftAnchor,
-        constant: 4
+        constant: Constants.Layout.weekViewHorizontalPadding
       ),
       self.stackView.rightAnchor.constraint(
         equalTo: self.rightAnchor,
-        constant: -4
+        constant: -Constants.Layout.weekViewHorizontalPadding
       ),
       self.stackView.topAnchor.constraint(equalTo: self.topAnchor),
       self.stackView.bottomAnchor.constraint(equalTo: self.bottomAnchor),
     ])
     NSLayoutConstraint.activate([
-      self.heightAnchor.constraint(equalToConstant: 28)
+      self.heightAnchor.constraint(equalToConstant: Constants.UI.weekViewHeight)
     ])
   }
 
   private func isWeekendDay(weekdaySymbol: String) -> Bool {
+    let weekend = Array(self.config.weekdayNames.suffix(2))
 
-    return weekdaySymbol == "CN" || weekdaySymbol == "TH7"
-      || weekdaySymbol == "SUN" || weekdaySymbol == "SAT"
+    return weekend.contains(weekdaySymbol)
   }
 
 }
@@ -110,15 +101,13 @@ final class WeekView: UIView {
 extension PickerConfig {
 
   public struct WeekView {
-    public var language: Language
-    public var darkTheme = false
 
-    public var backgroundColor: UIColor {
-      darkTheme ? .darkDateLabel : .lightDateLabel
-    }
+    public var weekdayNames: [String] = []
 
-    public var textColor: UIColor {
-      darkTheme ? .lightDateLabel : .darkDateLabel
-    }
+    public var backgroundColor = ColorWrapper.customWhite
+
+    public var weekLabelColor = ColorWrapper.customBlack
+
+    public var weekendLabelColor = ColorWrapper.customBlack
   }
 }

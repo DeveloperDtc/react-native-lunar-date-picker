@@ -11,8 +11,12 @@ func jdFromDate(day: Int, month: Int, year: Int) -> Int {
   let a = (14 - month) / 12
   let y = year + 4800 - a
   let m = month + 12 * a - 3
-  let jd = day + (153 * m + 2) / 5 + 365 * y + y / 4 - y / 100 + y / 400 - 32045
-  return jd < 2_299_161 ? day + (153 * m + 2) / 5 + 365 * y + y / 4 - 32083 : jd
+  let jd =
+    day + (153 * m + 2) / 5 + 365 * y + y / 4 - y / 100 + y / 400
+    - Constants.Julian.dayConstant
+  return jd < Constants.Julian.dayThreshold
+    ? day + (153 * m + 2) / 5 + 365 * y + y / 4
+      - Constants.Julian.dayConstantOld : jd
 }
 
 func getNewMoonDay(k: Int, timeZone: Int) -> Int {
@@ -21,7 +25,8 @@ func getNewMoonDay(k: Int, timeZone: Int) -> Int {
   let T3 = T2 * T
   let dr = Double.pi / 180
   let Jd1 =
-    2415020.75933 + 29.53058868 * Double(k) + 0.0001178 * T2 - 0.000000155 * T3
+    2415020.75933 + Constants.Julian.lunarMonthDays * Double(k) + 0.0001178 * T2
+    - 0.000000155 * T3
     + 0.00033 * sin((166.56 + 132.87 * T - 0.009173 * T2) * dr)
 
   let M = 359.2242 + 29.10535608 * Double(k) - 0.0000333 * T2 - 0.00000347 * T3
@@ -85,10 +90,14 @@ func getLunarMonth11(year: Int, timeZone: Int, calendar: Calendar) -> Int {
 func getLeapMonthOffset(a11: Int, timeZone: Int) -> Int {
   let k = Int(floor((Double(a11) - 2415021.076998695) / 29.530588853 + 0.5))
   var last = getSunLongitude(
-    jdn: getNewMoonDay(k: k + 1, timeZone: timeZone), timeZone: timeZone)
+    jdn: getNewMoonDay(k: k + 1, timeZone: timeZone),
+    timeZone: timeZone
+  )
   for i in 2...14 {
     let arc = getSunLongitude(
-      jdn: getNewMoonDay(k: k + i, timeZone: timeZone), timeZone: timeZone)
+      jdn: getNewMoonDay(k: k + i, timeZone: timeZone),
+      timeZone: timeZone
+    )
     if arc == last { return i - 1 }
     last = arc
   }
@@ -96,9 +105,17 @@ func getLeapMonthOffset(a11: Int, timeZone: Int) -> Int {
 }
 
 func calculateLunarDate(
-  dayNumber: Int, timeZone: Int, calendar: Calendar, year: Int
+  dayNumber: Int,
+  timeZone: Int,
+  calendar: Calendar,
+  year: Int
 ) -> (Int, Int, Int) {
-  let k = Int(floor((Double(dayNumber) - 2415021.076998695) / 29.530588853))
+  let k = Int(
+    floor(
+      (Double(dayNumber) - Constants.Julian.dayOffset)
+        / Constants.Julian.lunarMonthDays
+    )
+  )
   var monthStart = getNewMoonDay(k: k + 1, timeZone: timeZone)
   if monthStart > dayNumber {
     monthStart = getNewMoonDay(k: k, timeZone: timeZone)
@@ -106,13 +123,19 @@ func calculateLunarDate(
 
   var a11 = getLunarMonth11(year: year, timeZone: timeZone, calendar: calendar)
   var b11 = getLunarMonth11(
-    year: year + 1, timeZone: timeZone, calendar: calendar)
+    year: year + 1,
+    timeZone: timeZone,
+    calendar: calendar
+  )
   var lunarYear = year + 1
 
   if a11 >= monthStart {
     lunarYear = year
     a11 = getLunarMonth11(
-      year: year - 1, timeZone: timeZone, calendar: calendar)
+      year: year - 1,
+      timeZone: timeZone,
+      calendar: calendar
+    )
     b11 = getLunarMonth11(year: year, timeZone: timeZone, calendar: calendar)
   }
 
@@ -137,14 +160,22 @@ func calculateLunarDate(
   return (lunarYear, lunarMonth, lunarDay)
 }
 
-public func getVietnameseDate(_ date: Date) -> LunarDate {
+public func getVietnameseDate(_ date: Date, _ timeZone: TimeZone) -> LunarDate {
   let calendar = Calendar(identifier: .gregorian)
   let comps = calendar.dateComponents([.day, .month, .year], from: date)
   let day = comps.day ?? 0
   let month = comps.month ?? 0
   let year = comps.year ?? 0
   let dayNumber = jdFromDate(day: day, month: month, year: year)
+
+  // Chuyển đổi TimeZone sang Int (offset giờ)
+  let timeZoneOffset = timeZone.secondsFromGMT(for: date) / 3600
+
   let (lunarYear, lunarMonth, lunarDay) = calculateLunarDate(
-    dayNumber: dayNumber, timeZone: 7, calendar: calendar, year: year)
+    dayNumber: dayNumber,
+    timeZone: timeZoneOffset,
+    calendar: calendar,
+    year: year
+  )
   return LunarDate(day: lunarDay, month: lunarMonth, year: lunarYear)
 }

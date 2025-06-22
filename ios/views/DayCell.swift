@@ -47,24 +47,26 @@ final class DayCell: JTACDayCell {
     let label = UILabel()
     label.textAlignment = .center
     label.translatesAutoresizingMaskIntoConstraints = false
-    label.font = UIFont.systemFont(ofSize: 10)  // Thay 16 bằng kích thước font mong m
+    label.font = UIFont.systemFont(ofSize: Constants.FontSize.lunarDateLabel)
     label.alpha = 1.0
     return label
   }()
 
   // MARK: - Variables
 
-  private var config: PickerConfig.DayCell = PickerConfig.default.dayCell
+  private var config: PickerConfig = PickerConfig.default
 
-  private enum Constants {
-    static let dateLabelUnavailableColor: UIColor = .tertiaryLabel
-    static let selectedBackgroundColor: UIColor = .systemBlue
-    static let selectedLabelColor: UIColor = .white
-    static let rangeViewCornerRadius: CGFloat = 6
-    static let onRangeBackgroundColor: UIColor = .systemBlue
-      .withAlphaComponent(0.2)
-    static let rangedBackgroundViewVerticalInset: CGFloat = 3
-    static let dateLabelFontSize: CGFloat = 17
+  private enum LocalConstants {
+    //    static let dateLabelUnavailableColor: UIColor = .tertiaryLabel
+    //    static let selectedBackgroundColor: UIColor = Constants.SelectionColors
+    //      .selectedBackground.toUIColor()
+    //    static let selectedLabelColor: UIColor = Constants.SelectionColors
+    //      .selectedText.toUIColor()
+    static let rangeViewCornerRadius: CGFloat = Constants.UI
+      .rangeViewCornerRadius
+    static let rangedBackgroundViewVerticalInset: CGFloat = Constants.UI
+      .rangedBackgroundViewVerticalInset
+    static let dateLabelFontSize: CGFloat = Constants.FontSize.dateLabel
   }
 
   private var rangeViewTopAnchorConstraints: [NSLayoutConstraint] = []
@@ -87,27 +89,31 @@ final class DayCell: JTACDayCell {
   // MARK: - Configurations
 
   public func applyConfig(_ config: PickerConfig) {
-    self.backgroundColor = config.controller.backgroundColor
-    let config = config.dayCell
     self.config = config
-    self.rightRangeView.backgroundColor = Constants.onRangeBackgroundColor
-    self.leftRangeView.backgroundColor = Constants.onRangeBackgroundColor
-    self.rightRangeView.layer.cornerRadius = Constants.rangeViewCornerRadius
-    self.leftRangeView.layer.cornerRadius = Constants.rangeViewCornerRadius
-    self.selectionBackgroundView.backgroundColor =
-      Constants.selectedBackgroundColor
+
+    let backgroundColor = config.dayCell.rangeBackgroundColor.toUIColor()
+      .withAlphaComponent(config.dayCell.rangeBackgroundAlpha)
+
+    self.rightRangeView.backgroundColor = backgroundColor
+    self.leftRangeView.backgroundColor = backgroundColor
+    self.rightRangeView.layer.cornerRadius =
+      LocalConstants.rangeViewCornerRadius
+    self.leftRangeView.layer.cornerRadius = LocalConstants.rangeViewCornerRadius
+    self.selectionBackgroundView.backgroundColor = config.dayCell
+      .selectedBackgroundColor.toUIColor()
     self.dateLabel.font = UIFont.boldSystemFont(
-      ofSize: Constants.dateLabelFontSize
+      ofSize: LocalConstants.dateLabelFontSize
     )
-    self.dateLabel.textColor = config.dateLabelColor
-    self.lunarDateLabel.textColor = config.lunarDateLabelColor
+    self.dateLabel.textColor = config.dayCell.dateLabelColor.toUIColor()
+    self.lunarDateLabel.textColor = config.dayCell.lunarDateLabelColor
+      .toUIColor()
     self.selectionBackgroundView.layer.cornerRadius =
       min(self.frame.width, self.frame.height) / 2
     self.rangeViewTopAnchorConstraints.forEach({
-      $0.constant = Constants.rangedBackgroundViewVerticalInset
+      $0.constant = LocalConstants.rangedBackgroundViewVerticalInset
     })
     self.rangeViewBottomAnchorConstraints.forEach({
-      $0.constant = -Constants.rangedBackgroundViewVerticalInset
+      $0.constant = -LocalConstants.rangedBackgroundViewVerticalInset
     })
   }
 
@@ -122,7 +128,7 @@ final class DayCell: JTACDayCell {
   }
 
   public func configureConstraints() {
-    let inset = Constants.rangedBackgroundViewVerticalInset
+    let inset = LocalConstants.rangedBackgroundViewVerticalInset
 
     NSLayoutConstraint.activate([
       self.dateLabel.centerXAnchor.constraint(
@@ -130,13 +136,13 @@ final class DayCell: JTACDayCell {
       ),
       self.dateLabel.topAnchor.constraint(
         equalTo: contentView.topAnchor,
-        constant: 8
+        constant: Constants.Layout.dateLabelTopPadding
       ),
 
       self.lunarDateLabel.centerXAnchor.constraint(
         equalTo: contentView.centerXAnchor
       ),
-      self.lunarDateLabel.topAnchor.constraint(equalTo: dateLabel.bottomAnchor),  // Điều chỉnh khoảng cách phía dưới
+      self.lunarDateLabel.topAnchor.constraint(equalTo: dateLabel.bottomAnchor),
     ])
     NSLayoutConstraint.activate([
       self.leftRangeView.leftAnchor.constraint(
@@ -153,7 +159,7 @@ final class DayCell: JTACDayCell {
       // Add small offset to prevent spacing between cells
       self.rightRangeView.rightAnchor.constraint(
         equalTo: self.contentView.rightAnchor,
-        constant: 1
+        constant: Constants.Layout.cellPadding
       ),
     ])
     NSLayoutConstraint.activate([
@@ -166,19 +172,19 @@ final class DayCell: JTACDayCell {
       }(),
       self.selectionBackgroundView.leftAnchor.constraint(
         greaterThanOrEqualTo: self.contentView.leftAnchor,
-        constant: 1
+        constant: Constants.Layout.cellPadding
       ),
       self.selectionBackgroundView.topAnchor.constraint(
         greaterThanOrEqualTo: self.contentView.topAnchor,
-        constant: 1
+        constant: Constants.Layout.cellPadding
       ),
       self.selectionBackgroundView.rightAnchor.constraint(
         lessThanOrEqualTo: self.contentView.rightAnchor,
-        constant: -1
+        constant: -Constants.Layout.cellPadding
       ),
       self.selectionBackgroundView.bottomAnchor.constraint(
         lessThanOrEqualTo: self.contentView.bottomAnchor,
-        constant: -1
+        constant: -Constants.Layout.cellPadding
       ),
       self.selectionBackgroundView.centerXAnchor.constraint(
         equalTo: self.contentView.centerXAnchor
@@ -220,15 +226,15 @@ final class DayCell: JTACDayCell {
     maximumDate: Date?,
     rangeValue: PickerRange?,
     calendar: Calendar,
-    dateLabelColor: UIColor = .label,
-    lunarDateLabelColor: UIColor = .label
+    dateLabelColor: ColorWrapper = ColorWrapper.label,
+    lunarDateLabelColor: ColorWrapper = ColorWrapper.label
   ) -> ViewConfig {
 
     var config = ViewConfig()
 
     // Check if the date is a weekend (Saturday or Sunday)
     if calendar.isDateInWeekend(state.date) {
-      config.dateLabelColor = .weekendColor  // Set the desired color for weekend days
+      config.dateLabelColor = ColorWrapper.weekendColor  // Set the desired color for weekend days
     } else {
       config.dateLabelColor = dateLabelColor  // Default color for other days
     }
@@ -371,8 +377,9 @@ final class DayCell: JTACDayCell {
     var isSelectedViewHidden = true
     var isDateEnabled = true
     var rangeView = RangeViewConfig()
-    var dateLabelColor: UIColor = .label
-    var lunarDateLabelColor: UIColor = .label
+    // Thay thế UIColor bằng ColorWrapper
+    var dateLabelColor: ColorWrapper = ColorWrapper.label
+    var lunarDateLabelColor: ColorWrapper = ColorWrapper.label
   }
 
   internal func configure(for config: ViewConfig) {
@@ -388,17 +395,20 @@ final class DayCell: JTACDayCell {
       self.dateLabel.isHidden = false
       self.lunarDateLabel.isHidden = false
       self.lunarDateLabel.text = config.lunarDateLabelText
-      self.lunarDateLabel.textColor = config.lunarDateLabelColor
+      // Sử dụng .toUIColor() để convert ColorWrapper thành UIColor
+      self.lunarDateLabel.textColor = config.lunarDateLabelColor.toUIColor()
       self.dateLabel.text = dateLabelText
-      self.dateLabel.textColor = config.dateLabelColor
+      self.dateLabel.textColor = config.dateLabelColor.toUIColor()
       self.dateLabel.alpha = 1.0
       self.lunarDateLabel.alpha = 1.0
       if !config.isDateEnabled {
         self.dateLabel.alpha = 0.4
         self.lunarDateLabel.alpha = 0.4
       } else if !config.isSelectedViewHidden {
-        self.dateLabel.textColor = Constants.selectedLabelColor
-        self.lunarDateLabel.textColor = Constants.selectedLabelColor
+        self.dateLabel.textColor = self.config.dayCell.selectedTextColor
+          .toUIColor()
+        self.lunarDateLabel.textColor = self.config.dayCell.selectedTextColor
+          .toUIColor()
       }
 
     } else {
@@ -440,14 +450,24 @@ extension PickerConfig {
 
   public struct DayCell {
 
-    public var dateLabelColor: UIColor = UIColor(
-      red: 18.0 / 255.0,
-      green: 18.0 / 255.0,
-      blue: 18.0 / 255.0,
-      alpha: 1.0
-    )
+    // Thay thế UIColor bằng ColorWrapper
+    public var dateLabelColor: ColorWrapper = ColorWrapper.customBlack
 
-    public var lunarDateLabelColor: UIColor = .darkLunarDateColor
+    public var weekendLabelColor: ColorWrapper = ColorWrapper.customBlack
+
+    public var lunarDateLabelColor: ColorWrapper = ColorWrapper
+      .darkLunarDateColor
+
+    public var specialDateLabelColor: ColorWrapper = ColorWrapper
+      .darkLunarDateColor
+
+    public var rangeBackgroundAlpha = 0.2
+
+    public var rangeBackgroundColor: ColorWrapper = ColorWrapper.customBlack
+
+    public var selectedBackgroundColor: ColorWrapper = ColorWrapper.systemBlue
+
+    public var selectedTextColor: ColorWrapper = ColorWrapper.customWhite
   }
 
 }

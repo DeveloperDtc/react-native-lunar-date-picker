@@ -9,16 +9,6 @@ import Foundation
 import JTAppleCalendar
 import UIKit
 
-let vietnameseMonthNames = [
-  "Tháng 1", "Tháng 2", "Tháng 3", "Tháng 4", "Tháng 5", "Tháng 6",
-  "Tháng 7", "Tháng 8", "Tháng 9", "Tháng 10", "Tháng 11", "Tháng 12",
-]
-
-let englishMonthNames = [
-  "January", "February", "March", "April", "May", "June",
-  "July", "August", "September", "October", "November", "December",
-]
-
 final class MonthHeader: JTACMonthReusableView {
 
   // MARK: - Outlets
@@ -27,18 +17,21 @@ final class MonthHeader: JTACMonthReusableView {
     let label = UILabel()
     label.text = "Month name"
     label.translatesAutoresizingMaskIntoConstraints = false
+    label.font = .systemFont(
+      ofSize: Constants.FontSize.monthHeader,
+      weight: .semibold
+    )
+    label.textAlignment = .left
     return label
   }()
+
+  private var monthNames: [String] = Constants.MonthNames.english
 
   private var leftAnchorConstraint: NSLayoutConstraint?
   private var rightAnchorConstraint: NSLayoutConstraint?
   private var topAnchorConstraint: NSLayoutConstraint?
   private var bottomAnchorConstraint: NSLayoutConstraint?
-  private var language: Language?
-  private var darkTheme: Bool = true
 
-  internal var calculatedHeight: CGFloat = 0
-  internal var tapHandler: (() -> Void)?
   private lazy var monthFormatter = DateFormatter()
 
   override init(frame: CGRect) {
@@ -46,12 +39,6 @@ final class MonthHeader: JTACMonthReusableView {
     self.configureSubviews()
     self.configureConstraints()
     self.applyConfig(PickerConfig.default.monthHeader)
-    let tapRecognizer = UITapGestureRecognizer(
-      target: self,
-      action: #selector(self.viewTapped)
-    )
-    self.applyConfig(PickerConfig.default.monthHeader)
-    self.addGestureRecognizer(tapRecognizer)
   }
 
   @available(*, unavailable)
@@ -90,32 +77,26 @@ final class MonthHeader: JTACMonthReusableView {
     let calendar = Calendar.current
     let monthIndex = calendar.component(.month, from: date) - 1  // Month index is zero-based
     let year = calendar.component(.year, from: date)
-    let monthName =
-      (language == Language.vi)
-      ? vietnameseMonthNames[monthIndex] : englishMonthNames[monthIndex]
+
+    let monthName = self.monthNames[monthIndex]
+
     self.monthLabel.text = "\(monthName) \(year)"
-    self.monthLabel.textColor =
-      darkTheme ? .lightDateLabel : .darkDateLabel
   }
 
   internal func applyConfig(_ config: PickerConfig.MonthHeader) {
-    self.darkTheme = config.darkTheme
-    self.language = config.language
-    self.monthLabel.font = .systemFont(ofSize: 17, weight: .semibold)
-    self.monthLabel.textColor =
-      config.darkTheme ? .lightDateLabel : .darkDateLabel
-    self.monthLabel.textAlignment = .left
-    self.leftAnchorConstraint?.constant = 8
-    self.rightAnchorConstraint?.constant = -16
-    self.topAnchorConstraint?.constant = 24
-    self.bottomAnchorConstraint?.constant = -4
+    self.monthLabel.textColor = config.labelColor.toUIColor()
+    self.monthNames = config.monthNames
+
+    self.leftAnchorConstraint?.constant =
+      Constants.Layout.monthHeaderLeftPadding
+    self.rightAnchorConstraint?.constant =
+      Constants.Layout.monthHeaderRightPadding
+    self.topAnchorConstraint?.constant = Constants.Layout.monthHeaderTopPadding
+    self.bottomAnchorConstraint?.constant =
+      Constants.Layout.monthHeaderBottomPadding
+
     self.monthFormatter.dateFormat = "LLLL yyyy"
     self.monthFormatter.locale = .current
-  }
-
-  @objc
-  private func viewTapped() {
-    self.tapHandler?()
   }
 
 }
@@ -124,9 +105,9 @@ extension PickerConfig {
 
   public struct MonthHeader {
 
-    public var language: Language
+    public var monthNames: [String] = Constants.MonthNames.english
 
-    public var darkTheme = false
+    public var labelColor = ColorWrapper.customBlack
   }
 
 }
