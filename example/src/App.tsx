@@ -1,4 +1,5 @@
-import { Button, StyleSheet, View } from 'react-native';
+import { useState } from 'react';
+import { Button, StyleSheet, Text, View } from 'react-native';
 import { configure, pickDate } from 'react-native-lunar-date-picker';
 
 configure({
@@ -18,65 +19,72 @@ configure({
         'Tháng 11',
         'Tháng 12',
       ],
-      weekdayNames: ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'],
+      weekdayNames: ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'],
     },
-    en: {
-      monthNames: [
-        'January',
-        'February',
-        'March',
-        'April',
-        'May',
-        'June',
-        'July',
-        'August',
-        'September',
-        'October',
-        'November',
-        'December',
-      ],
-      weekdayNames: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'],
-    },
+    // en: {
+    //   monthNames: [
+    //     'January',
+    //     'February',
+    //     'March',
+    //     'April',
+    //     'May',
+    //     'June',
+    //     'July',
+    //     'August',
+    //     'September',
+    //     'October',
+    //     'November',
+    //     'December',
+    //   ],
+    //   weekdayNames: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'],
+    // },
   },
   themes: {
     light: {
-      backgroundColor: '#fff',
-      cancelColor: '#000',
-      titleColor: '#000',
-      dateLabelColor: '#000',
-      lunarDateLabelColor: '#000',
-      weekendLabelColor: '#000',
-      rangeBackgroundColor: '#000',
-      monthLabelColor: '#000',
-      selectedTextColor: '#000',
+      backgroundColor: '#ffffff',
+      cancelColor: '#2563EB',
+      titleColor: '#000000',
+      dateLabelColor: '#030712',
+      lunarDateLabelColor: '#6B7280',
+      weekendLabelColor: '#E27B00',
+      rangeBackgroundColor: '#EFF6FF',
+      monthLabelColor: '#030712',
+      selectedTextColor: '#FFFFFF',
       specialDayLabelColor: '#ff3300',
-      weekViewBackgroundColor: '#f2f2f2',
-      rangeBackgroundAlpha: 0.2,
-      selectedBackgroundColor: '#000',
+      weekViewBackgroundColor: '#F3F4F6',
+      selectedBackgroundColor: '#3B82F6',
     },
-    dark: {
-      backgroundColor: '#000',
-      cancelColor: '#fff',
-      titleColor: '#fff',
-      dateLabelColor: '#fff',
-      lunarDateLabelColor: '#fff',
-      weekendLabelColor: '#fff',
-      rangeBackgroundColor: '#fff',
-      monthLabelColor: '#fff',
-      selectedTextColor: '#fff',
-      specialDayLabelColor: '#ff3300',
-      weekViewBackgroundColor: '#f2f2f2',
-      rangeBackgroundAlpha: 0.2,
-      selectedBackgroundColor: '#fff',
-    },
+    // dark: {
+    //   backgroundColor: '#000000',
+    //   cancelColor: '#ffffff',
+    //   titleColor: '#ffffff',
+    //   dateLabelColor: '#ffffff',
+    //   lunarDateLabelColor: '#ffffff',
+    //   weekendLabelColor: '#ffffff',
+    //   rangeBackgroundColor: '#ffffff',
+    //   monthLabelColor: '#ffffff',
+    //   selectedTextColor: '#ffffff',
+    //   specialDayLabelColor: '#ff3300',
+    //   weekViewBackgroundColor: '#f2f2f2',
+    //   selectedBackgroundColor: '#ffffff',
+    // },
   },
   yearRangeOffset: 10,
   timeZoneOffset: 7,
 });
 
 export default function App() {
+  const [range, setRange] = useState<{ from: Date; to?: Date } | undefined>(
+    undefined
+  );
+
   return (
     <View style={styles.container}>
+      <Text>
+        {!range
+          ? 'Chọn ngày đi'
+          : `${range?.from.toLocaleDateString()} => ${range?.to?.toLocaleDateString()}`}
+      </Text>
       <Button
         title="Pick Date"
         onPress={() => {
@@ -86,12 +94,21 @@ export default function App() {
             title: 'Chọn ngày',
             textCancel: 'Hủy',
             mode: 'range',
-            initialValue: {
-              from: 1750599452000,
-              to: 1750611660000,
-            },
+            minimumDate: new Date().getTime(),
+            maximumDate: new Date(
+              Date.now() + 365 * 24 * 60 * 60 * 1000
+            ).getTime(),
+            initialValue: range
+              ? {
+                  from: range.from.getTime(),
+                  to: range.to?.getTime(),
+                }
+              : undefined,
             onDone: (a) => {
-              console.log(a);
+              setRange({
+                from: new Date(a.from),
+                to: a.to ? new Date(a.to) : undefined,
+              });
             },
           });
         }}

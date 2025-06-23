@@ -1,222 +1,130 @@
 //
 //  LunarDatePicker.swift
-//  Pods
+//  LunarDatePicker
 //
-//  Created by Nguyen Van Duong on 7/4/25.
+//  Main entry point for React Native Nitro Module
 //
+
 import Foundation
 import UIKit
 
-class LunarDatePicker: HybridLunarDatePickerSpec {
-
-  /// Stored global configuration for the picker
-  private var globalConfig: ConfigParams?
-
-  public func configure(config: ConfigParams) throws {
-    // Store the provided configuration for later use
-    self.globalConfig = config
-  }
-
-  public func present(params: PresentParams) throws {
-    DispatchQueue.main.async {
-      if let windowScene = UIApplication.shared.connectedScenes.first
-        as? UIWindowScene,
-        let rootVC = windowScene.windows.first?.rootViewController
-      {
-
-        let pickerController = self.createPickerController(from: params)
-
-        switch pickerController {
-        case .range(let rangeController):
-          self.configureRangeController(rangeController, config: params)
-          rangeController.present(above: rootVC)
-
-        case .date(let dateController):
-          self.configureDateController(dateController, config: params)
-          dateController.present(above: rootVC)
+/// Main class implementing the HybridLunarDatePickerSpec protocol
+/// This class serves as the bridge between React Native and native iOS implementation
+final class LunarDatePicker: HybridLunarDatePickerSpec {
+    
+    // MARK: - Properties
+    
+    /// Coordinator responsible for managing the presentation flow
+    private let coordinator: LunarDatePickerCoordinator
+    
+    // MARK: - Initialization
+    
+    /// Initializes the LunarDatePicker with default dependencies
+    override init() {
+        self.coordinator = LunarDatePickerCoordinator()
+    }
+    
+    /// Initializes the LunarDatePicker with custom dependencies (for testing)
+    /// - Parameter coordinator: Custom coordinator instance
+    init(coordinator: LunarDatePickerCoordinator) {
+        self.coordinator = coordinator
+    }
+    
+    // MARK: - HybridLunarDatePickerSpec Implementation
+    
+    /// Configures the global settings for the date picker
+    /// - Parameter config: Configuration parameters including themes, languages, etc.
+    /// - Throws: An error if configuration is invalid
+    public func configure(config: ConfigParams) throws {
+        // Validate configuration before applying
+        try validateConfiguration(config)
+        
+        // Apply configuration to coordinator
+        coordinator.configure(with: config)
+    }
+    
+    /// Presents the date picker with the specified parameters
+    /// - Parameter params: Presentation parameters including mode, theme, language, etc.
+    /// - Throws: An error if presentation fails
+    public func present(params: PresentParams) throws {
+        // Ensure we're on the main thread for UI operations
+        guard Thread.isMainThread else {
+            DispatchQueue.main.async { [weak self] in
+                try? self?.present(params: params)
+            }
+            return
         }
-      }
-    }
-  }
-
-  // MARK: - Private Methods
-
-  private func createPickerController(from config: PresentParams)
-    -> PickerControllerType
-  {
-    let pickerConfig = self.buildPickerConfig(from: config)
-
-    if config.mode == .range {
-      let controller = PickerController<PickerRange>(
-        mode: .range,
-        config: pickerConfig
-      )
-      self.configureCommonDateProperties(controller, config: config)
-      self.configureInitialRangeValue(controller, config: config)
-      return .range(controller)
-    } else {
-      let controller = PickerController<Date>(
-        mode: .single,
-        config: pickerConfig
-      )
-      self.configureCommonDateProperties(controller, config: config)
-      self.configureInitialDateValue(controller, config: config)
-      return .date(controller)
-    }
-  }
-
-  private func buildPickerConfig(from params: PresentParams) -> PickerConfig {
-    var pickerConfig = PickerConfig.default
-
-    pickerConfig.controller.title = params.title
-    pickerConfig.controller.cancelButtonTitle = params.textCancel
-
-    if let configThemes = self.globalConfig?.themes,
-      let customTheme = configThemes[params.theme]
-    {
-      pickerConfig.controller.backgroundColor = ColorWrapper(
-        fromHex: customTheme.backgroundColor
-      )
-      pickerConfig.controller.cancelColor = ColorWrapper(
-        fromHex: customTheme.cancelColor
-      )
-      pickerConfig.controller.titleColor = ColorWrapper(
-        fromHex: customTheme.titleColor
-      )
-
-      pickerConfig.dayCell.dateLabelColor = ColorWrapper(
-        fromHex: customTheme.dateLabelColor
-      )
-      pickerConfig.dayCell.weekendLabelColor = ColorWrapper(
-        fromHex: customTheme.weekendLabelColor
-      )
-      pickerConfig.dayCell.lunarDateLabelColor = ColorWrapper(
-        fromHex: customTheme.lunarDateLabelColor
-      )
-      pickerConfig.dayCell.specialDateLabelColor = ColorWrapper(
-        fromHex: customTheme.specialDayLabelColor
-      )
-      pickerConfig.dayCell.rangeBackgroundColor = ColorWrapper(
-        fromHex: customTheme.rangeBackgroundColor
-      )
-      pickerConfig.dayCell.selectedBackgroundColor = ColorWrapper(
-        fromHex: customTheme.selectedBackgroundColor
-      )
-      pickerConfig.dayCell.selectedBackgroundColor = ColorWrapper(
-        fromHex: customTheme.selectedTextColor
-      )
-      pickerConfig.dayCell.rangeBackgroundAlpha =
-        customTheme.rangeBackgroundAlpha
-
-      pickerConfig.monthHeader.labelColor = ColorWrapper(
-        fromHex: customTheme.monthLabelColor
-      )
-
-      pickerConfig.weekView.backgroundColor = ColorWrapper(
-        fromHex: customTheme.weekViewBackgroundColor
-      )
-      pickerConfig.weekView.weekendLabelColor = ColorWrapper(
-        fromHex: customTheme.weekendLabelColor
-      )
-      pickerConfig.weekView.weekLabelColor = ColorWrapper(
-        fromHex: customTheme.dateLabelColor
-      )
+        
+        // Validate presentation parameters
+        try validatePresentationParams(params)
+        
+        // Present using coordinator
+        try coordinator.present(with: params)
     }
 
-    // Language configuration
-    if let configLanguages = self.globalConfig?.languages,
-      let customLanguage = configLanguages[params.language]
-    {
-      pickerConfig.monthHeader.monthNames = customLanguage.monthNames
-      pickerConfig.weekView.weekdayNames = customLanguage.weekdayNames
+    
+    // MARK: - Private Methods
+    
+    /// Validates the configuration parameters
+    /// - Parameter config: Configuration to validate
+    /// - Throws: LunarDatePickerError.invalidConfiguration if validation fails
+    private func validateConfiguration(_ config: ConfigParams) throws {
+        // Validate themes
+      for (_, theme) in config.themes {
+            guard isValidHexColor(theme.backgroundColor),
+                  isValidHexColor(theme.titleColor),
+                  isValidHexColor(theme.cancelColor),
+                  isValidHexColor(theme.dateLabelColor),
+                  isValidHexColor(theme.lunarDateLabelColor),
+                  isValidHexColor(theme.selectedTextColor),
+                  isValidHexColor(theme.weekendLabelColor),
+                  isValidHexColor(theme.specialDayLabelColor),
+                  isValidHexColor(theme.monthLabelColor),
+                  isValidHexColor(theme.weekViewBackgroundColor),
+                  isValidHexColor(theme.selectedBackgroundColor),
+                  isValidHexColor(theme.rangeBackgroundColor) else {
+                throw LunarDatePickerError.invalidConfiguration
+            }
+        }
+        
+        // Validate languages
+      for (_, language) in config.languages {
+            guard language.weekdayNames.count == 7,
+                  language.monthNames.count == 12 else {
+                throw LunarDatePickerError.invalidConfiguration
+            }
+        }
     }
-
-    // TimeZone configuration
-    if let configTimeZone = self.globalConfig?.timeZoneOffset {
-      pickerConfig.calendar.timeZone =
-        TimeZone(secondsFromGMT: Int(configTimeZone * 3600)) ?? TimeZone.current
+    
+    /// Validates the presentation parameters
+    /// - Parameter params: Presentation parameters to validate
+    /// - Throws: LunarDatePickerError.invalidConfiguration if validation fails
+    private func validatePresentationParams(_ params: PresentParams) throws {
+        // Validate date ranges if provided
+        if let minimumDate = params.minimumDate,
+           let maximumDate = params.maximumDate {
+            guard minimumDate < maximumDate else {
+                throw LunarDatePickerError.invalidConfiguration
+            }
+        }
+        
+        // Validate initial value if provided
+        if let initialValue = params.initialValue {
+            if let toDate = initialValue.to {
+                let fromDate = initialValue.from
+                guard fromDate <= toDate else {
+                    throw LunarDatePickerError.invalidConfiguration
+                }
+            }
+        }
     }
-
-    // Range configuration
-    if let configYearRange = self.globalConfig?.yearRangeOffset {
-      pickerConfig.yearRangeOffset = Int(configYearRange)
+    
+    /// Checks if a string is a valid hex color
+    /// - Parameter hex: Hex color string to validate
+    /// - Returns: true if valid hex color, false otherwise
+    private func isValidHexColor(_ hex: String) -> Bool {
+        let hexRegex = "^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{8})$"
+        let hexPredicate = NSPredicate(format: "SELF MATCHES %@", hexRegex)
+        return hexPredicate.evaluate(with: hex)
     }
-
-    return pickerConfig
-  }
-
-  private func configureCommonDateProperties<T: PickerValue>(
-    _ controller: PickerController<T>,
-    config: PresentParams
-  ) {
-    if let maximumDate = config.maximumDate {
-      controller.maximumDate = Date(timeIntervalSince1970: maximumDate / 1000)
-    }
-
-    if let minimumDate = config.minimumDate {
-      controller.minimumDate = Date(timeIntervalSince1970: minimumDate / 1000)
-    }
-  }
-
-  private func configureInitialRangeValue(
-    _ controller: PickerController<PickerRange>,
-    config: PresentParams
-  ) {
-    guard let initialValue = config.initialValue,
-      let fromTimestamp = initialValue.from as Double?,
-      let toTimestamp = initialValue.to as Double?
-    else { return }
-
-    let fromDate = Date(timeIntervalSince1970: fromTimestamp / 1000)
-    let toDate = Date(timeIntervalSince1970: toTimestamp / 1000)
-    controller.initialValue = PickerRange(from: fromDate, to: toDate)
-  }
-
-  private func configureInitialDateValue(
-    _ controller: PickerController<Date>,
-    config: PresentParams
-  ) {
-    guard let initialValue = config.initialValue,
-      let fromTimestamp = initialValue.from as Double?
-    else { return }
-
-    controller.initialValue = Date(timeIntervalSince1970: fromTimestamp / 1000)
-  }
-
-  private func configureRangeController(
-    _ controller: PickerController<PickerRange>,
-    config: PresentParams
-  ) {
-    controller.doneHandler = { selected in
-      guard let selected = selected else { return }
-      let result = Range(
-        from: selected.fromDate.timeIntervalSince1970 * 1000,
-        to: selected.toDate.timeIntervalSince1970 * 1000
-      )
-      config.onDone(result)
-    }
-  }
-
-  private func configureDateController(
-    _ controller: PickerController<Date>,
-    config: PresentParams
-  ) {
-    controller.doneHandler = { selected in
-      guard let selected = selected else { return }
-      let result = Range(
-        selected.timeIntervalSince1970 * 1000,
-        nil
-      )
-      config.onDone(result)
-    }
-  }
-}
-
-// MARK: - Supporting Types
-
-extension LunarDatePicker {
-  enum PickerControllerType {
-    case range(PickerController<PickerRange>)
-    case date(PickerController<Date>)
-  }
 }

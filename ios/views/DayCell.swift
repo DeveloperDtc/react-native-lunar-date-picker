@@ -92,7 +92,6 @@ final class DayCell: JTACDayCell {
     self.config = config
 
     let backgroundColor = config.dayCell.rangeBackgroundColor.toUIColor()
-      .withAlphaComponent(config.dayCell.rangeBackgroundAlpha)
 
     self.rightRangeView.backgroundColor = backgroundColor
     self.leftRangeView.backgroundColor = backgroundColor
@@ -232,12 +231,7 @@ final class DayCell: JTACDayCell {
 
     var config = ViewConfig()
 
-    // Check if the date is a weekend (Saturday or Sunday)
-    if calendar.isDateInWeekend(state.date) {
-      config.dateLabelColor = ColorWrapper.weekendColor  // Set the desired color for weekend days
-    } else {
-      config.dateLabelColor = dateLabelColor  // Default color for other days
-    }
+    config.dateLabelColor = dateLabelColor
 
     config.lunarDateLabelColor = lunarDateLabelColor
 
@@ -460,8 +454,6 @@ extension PickerConfig {
 
     public var specialDateLabelColor: ColorWrapper = ColorWrapper
       .darkLunarDateColor
-
-    public var rangeBackgroundAlpha = 0.2
 
     public var rangeBackgroundColor: ColorWrapper = ColorWrapper.customBlack
 

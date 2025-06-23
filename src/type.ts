@@ -36,10 +36,6 @@ export type CustomStyle = {
   weekViewBackgroundColor: string;
   selectedBackgroundColor: string;
   rangeBackgroundColor: string;
-  /**
-   * 0.0 - 1.0
-   */
-  rangeBackgroundAlpha: number;
 };
 
 export type CustomLanguage = {

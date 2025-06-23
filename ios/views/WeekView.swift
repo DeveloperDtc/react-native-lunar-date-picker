@@ -102,7 +102,7 @@ extension PickerConfig {
 
   public struct WeekView {
 
-    public var weekdayNames: [String] = []
+    public var weekdayNames: [String] = Constants.WeekdayNames.english
 
     public var backgroundColor = ColorWrapper.customWhite
 

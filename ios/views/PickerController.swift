@@ -1,19 +1,21 @@
 //
 //  PickerController.swift
-//  Pods
+//  LunarDatePicker
 //
-//  Created by Nguyen Van Duong on 7/4/25.
+//  Main picker controller for displaying calendar view
 //
 
 import Foundation
 import JTAppleCalendar
 import UIKit
 
-final class PickerController<Value: PickerValue>: UIViewController,
-  JTACMonthViewDelegate, JTACMonthViewDataSource
-{
+/// Generic picker controller that handles both single date and date range selection
+/// - Parameter Value: The type of value being selected (Date or PickerRange)
+final class PickerController<Value: PickerValue>: UIViewController {
 
-  // MARK: - Outlets
+  // MARK: - UI Components
+
+  /// Cancel button in navigation bar
   private lazy var cancelBarButtonItem: UIBarButtonItem = {
     let barButtonItem = UIBarButtonItem(
       title: self.config.controller.cancelButtonTitle,
@@ -21,10 +23,11 @@ final class PickerController<Value: PickerValue>: UIViewController,
       target: self,
       action: #selector(self.cancel)
     )
-    barButtonItem.tintColor = .systemBlue
+    barButtonItem.tintColor = self.config.controller.cancelColor.toUIColor()
     return barButtonItem
   }()
 
+  /// Title label displayed in navigation bar
   private lazy var titleUI: UIView = {
     let titleLabel = UILabel()
     titleLabel.text = self.config.controller.title
@@ -39,6 +42,7 @@ final class PickerController<Value: PickerValue>: UIViewController,
     return titleLabel
   }()
 
+  /// Main calendar view
   private lazy var calendarView: JTACMonthView = {
     let configManager = CalendarConfigurationManager(
       config: self.config,
@@ -51,6 +55,7 @@ final class PickerController<Value: PickerValue>: UIViewController,
     return monthView
   }()
 
+  /// Week day names header view
   private lazy var weekView: WeekView = {
     let view = WeekView(
       calendar: self.config.calendar,
@@ -60,31 +65,35 @@ final class PickerController<Value: PickerValue>: UIViewController,
     return view
   }()
 
-  // MARK: - Variables
+  // MARK: - Properties
 
-  private let config: PickerConfig
-  private let dayCellReuseIdentifier = "DayCellReuseIdentifier"
-  private let monthHeaderReuseIdentifier = "MonthHeaderReuseIdentifier"
-  private var viewConfigs: [IndexPath: DayCell.ViewConfig] = [:]
-  private var privateMinimumDate: Date?
-  private var privateMaximumDate: Date?
+  /// Configuration for the picker
+  internal let config: PickerConfig
+
+  /// Reuse identifiers for collection view cells
+  internal let dayCellReuseIdentifier = "DayCellReuseIdentifier"
+  internal let monthHeaderReuseIdentifier = "MonthHeaderReuseIdentifier"
+
+  /// Cache for cell view configurations
+  internal var viewConfigs: [IndexPath: DayCell.ViewConfig] = [:]
+
+  /// Date constraints
+  internal var privateMinimumDate: Date?
+  internal var privateMaximumDate: Date?
+
+  /// Date formatter for day labels
   private var dayFormatter = DateFormatter()
 
+  /// Currently selected value
   private var value: Value?
 
-  /**
-     The block to execute after "Done" button will be tapped
-     */
+  /// The block to execute after "Done" button will be tapped
   public var doneHandler: ((Value?) -> Void)?
 
-  /**
-     And initial value which will be selected by default
-     */
+  /// And initial value which will be selected by default
   public var initialValue: Value?
 
-  /**
-     Minimal selection date. Dates less then current will be marked as unavailable
-     */
+  /// Minimal selection date. Dates less then current will be marked as unavailable
   public var minimumDate: Date? {
     get {
       self.privateMinimumDate
@@ -94,9 +103,7 @@ final class PickerController<Value: PickerValue>: UIViewController,
     }
   }
 
-  /**
-     Maximum selection date. Dates greater then current will be marked as unavailable
-     */
+  /// Maximum selection date. Dates greater then current will be marked as unavailable
   public var maximumDate: Date? {
     get {
       self.privateMaximumDate
@@ -107,6 +114,7 @@ final class PickerController<Value: PickerValue>: UIViewController,
   }
 
   // MARK: - Lifecycle
+
   public init(config: PickerConfig = .default) {
     self.config = config
     self.dayFormatter.locale = config.calendar.locale
@@ -141,6 +149,8 @@ final class PickerController<Value: PickerValue>: UIViewController,
     self.configureInitialState()
   }
 
+  // MARK: - Public Methods
+
   public func present(
     above viewController: UIViewController,
     animated flag: Bool = true,
@@ -156,6 +166,8 @@ final class PickerController<Value: PickerValue>: UIViewController,
 
     viewController.present(navVc, animated: flag, completion: completion)
   }
+
+  // MARK: - Private Methods
 
   private func configureUI() {
     self.view.backgroundColor = self.config.controller.backgroundColor
@@ -178,7 +190,6 @@ final class PickerController<Value: PickerValue>: UIViewController,
 
     self.view.addSubview(self.weekView)
     self.view.addSubview(self.calendarView)
-
   }
 
   private func configureConstraints() {
@@ -195,6 +206,7 @@ final class PickerController<Value: PickerValue>: UIViewController,
         constant: -Constants.Layout.weekViewSidePadding
       ),
     ])
+
     NSLayoutConstraint.activate([
       self.calendarView.topAnchor.constraint(
         equalTo: self.weekView.bottomAnchor
@@ -235,7 +247,7 @@ final class PickerController<Value: PickerValue>: UIViewController,
     }
   }
 
-  private func configureCell(
+  internal func configureCell(
     _ cell: JTACDayCell,
     forItemAt date: Date,
     cellState: CellState,
@@ -252,14 +264,19 @@ final class PickerController<Value: PickerValue>: UIViewController,
         maximumDate: self.privateMaximumDate,
         rangeValue: self.value as? PickerRange,
         calendar: self.config.calendar,
-        dateLabelColor: self.config.dayCell.dateLabelColor
       )
 
       if newConfig.dateLabelText != nil {
         newConfig.dateLabelText = self.dayFormatter.string(from: date)
       }
 
-      let lunarDate = getVietnameseDate(date, self.config.calendar.timeZone)
+      newConfig.dateLabelColor =
+        self.config.calendar.isDateInWeekend(date)
+        ? self.config.dayCell.weekendLabelColor
+        : self.config.dayCell.dateLabelColor
+
+      let lunarDate = getVietnameseLunarDate(date, self.config.calendar.timeZone)
+
       newConfig.lunarDateLabelText =
         lunarDate.day == 1
         ? "\(lunarDate.day)/\(lunarDate.month)" : "\(lunarDate.day)"
@@ -274,11 +291,10 @@ final class PickerController<Value: PickerValue>: UIViewController,
   }
 
   // MARK: - Actions
+
   @objc
   private func cancel() {
-    self.navigationController?.dismiss(
-      animated: true
-    )
+    self.navigationController?.dismiss(animated: true)
   }
 
   @objc
@@ -295,7 +311,7 @@ final class PickerController<Value: PickerValue>: UIViewController,
     }
   }
 
-  private func handleDateTap(in calendar: JTACMonthView, date: Date) {
+  internal func handleDateTap(in calendar: JTACMonthView, date: Date) {
     switch Value.mode {
     case .single:
       self.value = date as? Value
@@ -308,7 +324,6 @@ final class PickerController<Value: PickerValue>: UIViewController,
       var shouldComplete = false
 
       if let currentValue = self.value as? PickerRange {
-
         let rangeSelected = !currentValue.fromDate.isInSameDay(
           date: currentValue.toDate
         )
@@ -363,9 +378,7 @@ final class PickerController<Value: PickerValue>: UIViewController,
       if shouldComplete {
         done()
       }
-
     }
-
   }
 
   private func selectRange(_ range: PickerRange, in calendar: JTACMonthView) {
@@ -384,149 +397,16 @@ final class PickerController<Value: PickerValue>: UIViewController,
       }
     }
   }
-
-  public func configureCalendar(_ calendar: JTACMonthView)
-    -> ConfigurationParameters
-  {
-    let configManager = CalendarConfigurationManager(
-      config: self.config,
-      minimumDate: self.privateMinimumDate,
-      maximumDate: self.privateMaximumDate
-    )
-    let params = configManager.createConfigurationParameters()
-
-    return params
-  }
-
-  public func calendar(
-    _ calendar: JTACMonthView,
-    headerViewForDateRange range: (start: Date, end: Date),
-    at indexPath: IndexPath
-  ) -> JTACMonthReusableView {
-    let header =
-      calendar.dequeueReusableJTAppleSupplementaryView(
-        withReuseIdentifier: self.monthHeaderReuseIdentifier,
-        for: indexPath
-      ) as! MonthHeader
-    header.applyConfig(self.config.monthHeader)
-    header.configure(for: range.start)
-
-    return header
-  }
-
-  public func calendar(
-    _ calendar: JTACMonthView,
-    cellForItemAt date: Date,
-    cellState: CellState,
-    indexPath: IndexPath
-  ) -> JTACDayCell {
-    let cell = calendar.dequeueReusableJTAppleCell(
-      withReuseIdentifier: self.dayCellReuseIdentifier,
-      for: indexPath
-    )
-    self.configureCell(
-      cell,
-      forItemAt: date,
-      cellState: cellState,
-      indexPath: indexPath
-    )
-    return cell
-  }
-
-  public func calendar(
-    _ calendar: JTACMonthView,
-    willDisplay cell: JTACDayCell,
-    forItemAt date: Date,
-    cellState: CellState,
-    indexPath: IndexPath
-  ) {
-    self.configureCell(
-      cell,
-      forItemAt: date,
-      cellState: cellState,
-      indexPath: indexPath
-    )
-  }
-
-  public func calendar(
-    _ calendar: JTACMonthView,
-    didSelectDate date: Date,
-    cell: JTACDayCell?,
-    cellState: CellState,
-    indexPath: IndexPath
-  ) {
-    if cellState.selectionType == .some(.userInitiated) {
-      self.handleDateTap(in: calendar, date: date)
-    } else if let cell {
-      self.configureCell(
-        cell,
-        forItemAt: date,
-        cellState: cellState,
-        indexPath: indexPath
-      )
-    }
-  }
-
-  public func calendar(
-    _ calendar: JTACMonthView,
-    didDeselectDate date: Date,
-    cell: JTACDayCell?,
-    cellState: CellState,
-    indexPath: IndexPath
-  ) {
-    if cellState.selectionType == .some(.userInitiated), Value.mode == .range {
-      self.handleDateTap(in: calendar, date: date)
-    } else if let cell {
-      self.configureCell(
-        cell,
-        forItemAt: date,
-        cellState: cellState,
-        indexPath: indexPath
-      )
-    }
-  }
-
-  public func calendar(
-    _ calendar: JTACMonthView,
-    shouldSelectDate date: Date,
-    cell: JTACDayCell?,
-    cellState: CellState,
-    indexPath: IndexPath
-  ) -> Bool {
-    self.viewConfigs.removeAll()
-    return true
-  }
-
-  public func calendar(
-    _ calendar: JTACMonthView,
-    shouldDeselectDate date: Date,
-    cell: JTACDayCell?,
-    cellState: CellState,
-    indexPath: IndexPath
-  ) -> Bool {
-    self.viewConfigs.removeAll()
-    return true
-  }
-
-  public func calendarSizeForMonths(_ calendar: JTACMonthView?) -> MonthSize? {
-    MonthSize(defaultSize: Constants.Layout.monthHeaderHeight)
-  }
-
 }
 
+// MARK: - Configuration Extension
+
 extension PickerConfig {
-
   public struct PickerController {
-
     public var title = ""
-
     public var cancelButtonTitle = "Cancel"
-
     public var cancelColor = ColorWrapper.systemBlue
-
     public var titleColor = ColorWrapper.customBlack
-
     public var backgroundColor = ColorWrapper.customWhite
-
   }
 }
