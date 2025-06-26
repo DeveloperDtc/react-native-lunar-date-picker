@@ -1,0 +1,130 @@
+package com.margelo.nitro.lunardatepicker
+
+import java.util.*
+
+/**
+ * Service for building picker configurations
+ */
+class ConfigurationBuilder {
+    
+    /**
+     * Builds a PickerConfig from presentation parameters and global configuration
+     * @param params Presentation parameters
+     * @param globalConfig Global configuration (nullable)
+     * @return Configured PickerConfig
+     */
+    fun buildPickerConfig(params: PresentParams, globalConfig: ConfigParams?): PickerConfig {
+        var pickerConfig = PickerConfig.default.copy()
+        
+        // Apply basic configuration
+        pickerConfig = pickerConfig.copy(
+            controller = pickerConfig.controller.copy(
+                title = params.title,
+                cancelButtonTitle = params.textCancel
+            )
+        )
+        
+        // Apply theme if available
+        globalConfig?.let { config ->
+            config.themes[params.theme]?.let { theme ->
+                pickerConfig = applyTheme(theme, pickerConfig)
+            }
+        }
+        
+        // Apply language if available
+        globalConfig?.let { config ->
+            config.languages[params.language]?.let { language ->
+                pickerConfig = applyLanguage(language, pickerConfig)
+            }
+        }
+        
+        // Apply timezone if available
+        globalConfig?.let { config ->
+            pickerConfig = applyTimeZone(config.timeZoneOffset, pickerConfig)
+        }
+        
+        // Apply year range if available
+        globalConfig?.let { config ->
+            pickerConfig = applyYearRange(config.yearRangeOffset, pickerConfig)
+        }
+        
+        return pickerConfig
+    }
+    
+    /**
+     * Applies a theme to the picker configuration
+     * @param theme Custom style theme
+     * @param config Current picker configuration
+     * @return Updated picker configuration
+     */
+    private fun applyTheme(theme: CustomStyle, config: PickerConfig): PickerConfig {
+        return config.copy(
+            controller = config.controller.copy(
+                backgroundColor = ColorUtils.colorFromHex(theme.backgroundColor),
+                cancelColor = ColorUtils.colorFromHex(theme.cancelColor),
+                titleColor = ColorUtils.colorFromHex(theme.titleColor)
+            ),
+            dayCell = config.dayCell.copy(
+                dateLabelColor = ColorUtils.colorFromHex(theme.dateLabelColor),
+                weekendLabelColor = ColorUtils.colorFromHex(theme.weekendLabelColor),
+                lunarDateLabelColor = ColorUtils.colorFromHex(theme.lunarDateLabelColor),
+                specialDateLabelColor = ColorUtils.colorFromHex(theme.specialDayLabelColor),
+                rangeBackgroundColor = ColorUtils.colorFromHex(theme.rangeBackgroundColor),
+                selectedBackgroundColor = ColorUtils.colorFromHex(theme.selectedBackgroundColor),
+                selectedTextColor = ColorUtils.colorFromHex(theme.selectedTextColor)
+            ),
+            monthHeader = config.monthHeader.copy(
+                labelColor = ColorUtils.colorFromHex(theme.monthLabelColor)
+            ),
+            weekView = config.weekView.copy(
+                backgroundColor = ColorUtils.colorFromHex(theme.weekViewBackgroundColor),
+                weekendLabelColor = ColorUtils.colorFromHex(theme.weekendLabelColor),
+                weekLabelColor = ColorUtils.colorFromHex(theme.dateLabelColor)
+            )
+        )
+    }
+    
+    /**
+     * Applies a language configuration to the picker
+     * @param language Custom language configuration
+     * @param config Current picker configuration
+     * @return Updated picker configuration
+     */
+    private fun applyLanguage(language: CustomLanguage, config: PickerConfig): PickerConfig {
+        return config.copy(
+            monthHeader = config.monthHeader.copy(
+                monthNames = language.monthNames
+            ),
+            weekView = config.weekView.copy(
+                weekdayNames = language.weekdayNames
+            )
+        )
+    }
+    
+    /**
+     * Applies timezone configuration
+     * @param offset Timezone offset in hours
+     * @param config Current picker configuration
+     * @return Updated picker configuration
+     */
+    private fun applyTimeZone(offset: Double, config: PickerConfig): PickerConfig {
+        val timeZone = TimeZone.getTimeZone("GMT${if (offset >= 0) "+" else ""}${offset.toInt()}")
+        return config.copy(
+            calendar = config.calendar.copy(
+                timeZone = timeZone
+            )
+        )
+    }
+    
+    /**
+     * Applies year range configuration
+     * @param offset Year range offset
+     * @param config Current picker configuration
+     * @return Updated picker configuration
+     */
+    private fun applyYearRange(offset: Double, config: PickerConfig): PickerConfig {
+        return config.copy(
+            yearRangeOffset = offset.toInt()
+        )
+    }
+} 

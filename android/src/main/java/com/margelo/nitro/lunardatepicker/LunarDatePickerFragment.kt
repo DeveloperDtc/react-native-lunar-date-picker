@@ -1,0 +1,529 @@
+package com.margelo.nitro.lunardatepicker
+
+import android.app.Dialog
+import android.os.Bundle
+import android.view.*
+import android.widget.*
+import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.RecyclerView
+import com.google.android.material.bottomsheet.BottomSheetBehavior
+import com.google.android.material.bottomsheet.BottomSheetDialog
+import com.google.android.material.bottomsheet.BottomSheetDialogFragment
+import java.util.*
+
+/**
+ * BottomSheetDialogFragment for displaying the lunar date picker as a form sheet
+ */
+class LunarDatePickerFragment : BottomSheetDialogFragment() {
+
+    companion object {
+        private const val TAG = "LunarDatePickerFragment"
+        private const val ARG_CONFIG = "config"
+        private const val ARG_MODE = "mode"
+        private const val ARG_MIN_DATE = "min_date"
+        private const val ARG_MAX_DATE = "max_date"
+        private const val ARG_INITIAL_VALUE = "initial_value"
+
+        fun newInstance(
+            config: PickerConfig,
+            mode: PickerMode,
+            minimumDate: Date? = null,
+            maximumDate: Date? = null,
+            initialValue: Range? = null,
+            onResult: (Range) -> Unit
+        ): LunarDatePickerFragment {
+            val fragment = LunarDatePickerFragment()
+            fragment.onResultCallback = onResult
+
+            val args = Bundle().apply {
+                putSerializable(ARG_CONFIG, config)
+                putSerializable(ARG_MODE, mode)
+                minimumDate?.let { putSerializable(ARG_MIN_DATE, it) }
+                maximumDate?.let { putSerializable(ARG_MAX_DATE, it) }
+                initialValue?.let { putSerializable(ARG_INITIAL_VALUE, SerializableRange.fromRange(it)) }
+            }
+            fragment.arguments = args
+
+            return fragment
+        }
+    }
+
+    // MARK: - Properties
+    private var onResultCallback: ((Range) -> Unit)? = null
+
+    private lateinit var config: PickerConfig
+    private lateinit var mode: PickerMode
+    private var minimumDate: Date? = null
+    private var maximumDate: Date? = null
+    private var initialValue: Range? = null
+
+    private var selectedFromDate: Date? = null
+    private var selectedToDate: Date? = null
+
+    private lateinit var calendarRecyclerView: RecyclerView
+    private lateinit var multiMonthAdapter: MultiMonthCalendarAdapter
+
+    private var currentCalendar: Calendar = Calendar.getInstance()
+    private val dateConverter = DateConverter()
+    private var monthsToDisplay = 12 // Will be set from config.yearRangeOffset
+
+    // MARK: - Lifecycle
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+
+        arguments?.let { args ->
+            config = args.getSerializable(ARG_CONFIG) as PickerConfig
+            mode = args.getSerializable(ARG_MODE) as PickerMode
+            minimumDate = args.getSerializable(ARG_MIN_DATE) as? Date
+            maximumDate = args.getSerializable(ARG_MAX_DATE) as? Date
+            val serializableRange = args.getSerializable(ARG_INITIAL_VALUE) as? SerializableRange
+            initialValue = serializableRange?.toRange()
+        }
+
+        setupInitialSelection()
+        currentCalendar.timeZone = config.calendar.timeZone
+
+        // Calculate monthsToDisplay based on actual date range (will be set in updateMultiMonthCalendar)
+        monthsToDisplay = 0 // Will be calculated in updateMultiMonthCalendar
+    }
+
+    override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {
+        val bottomSheetDialog = BottomSheetDialog(requireContext())
+        val view = createBottomSheetView()
+        bottomSheetDialog.setContentView(view)
+
+        // Force expand the bottom sheet
+        bottomSheetDialog.setOnShowListener { dialog ->
+            val d = dialog as BottomSheetDialog
+            val bottomSheet = d.findViewById<View>(com.google.android.material.R.id.design_bottom_sheet)
+            bottomSheet?.let {
+                val behavior = BottomSheetBehavior.from(it)
+                behavior.state = BottomSheetBehavior.STATE_EXPANDED
+                behavior.skipCollapsed = true
+                behavior.isDraggable = true
+                behavior.peekHeight = 800
+            }
+
+            // Scroll to current date after dialog is shown
+            scrollToCurrentDateIfNeeded()
+        }
+
+        return bottomSheetDialog
+    }
+
+    // MARK: - Private Methods
+
+    private fun createBottomSheetView(): View {
+        val context = requireContext()
+        val rootView = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundColor(config.controller.backgroundColor)
+            setPadding(0, 0, 0, 0)
+        }
+
+        // Handle for drag gesture
+        val handleView = createHandleView()
+        rootView.addView(handleView)
+
+        // Title
+        val titleView = TextView(context).apply {
+            text = config.controller.title
+            textSize = 20f
+            setTextColor(config.controller.titleColor)
+            gravity = Gravity.CENTER
+            setPadding(24, 16, 24, 16)
+        }
+        rootView.addView(titleView)
+
+        // Week view (days of week) - fixed header
+        val weekView = createWeekView()
+        rootView.addView(weekView)
+
+        // Calendar RecyclerView with vertical scroll for multiple months
+        calendarRecyclerView = RecyclerView(context).apply {
+            layoutManager = LinearLayoutManager(context, LinearLayoutManager.VERTICAL, false)
+            setHasFixedSize(false)
+            setPadding(0, 0, 0, 8)
+        }
+
+        multiMonthAdapter = MultiMonthCalendarAdapter(
+            config = config,
+            mode = mode,
+            minimumDate = minimumDate,
+            maximumDate = maximumDate,
+            onDateSelected = ::onDateSelected
+        )
+        calendarRecyclerView.adapter = multiMonthAdapter
+
+        rootView.addView(calendarRecyclerView)
+
+        // Bottom buttons
+        val buttonsLayout = createBottomButtons()
+        rootView.addView(buttonsLayout)
+
+        updateMultiMonthCalendar()
+
+        return rootView
+    }
+
+    private fun createHandleView(): View {
+        val context = requireContext()
+        val handleContainer = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+            setPadding(0, 12, 0, 8)
+        }
+
+        val handle = View(context).apply {
+            layoutParams = LinearLayout.LayoutParams(120, 4)
+            setBackgroundColor(0xFFCCCCCC.toInt())
+        }
+
+        handleContainer.addView(handle)
+        return handleContainer
+    }
+
+
+
+    private fun createWeekView(): LinearLayout {
+        val context = requireContext()
+        val weekLayout = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            setBackgroundColor(config.weekView.backgroundColor)
+            setPadding(16, 12, 16, 12)
+        }
+
+        config.weekView.weekdayNames.forEachIndexed { index, dayName ->
+            val textView = TextView(context).apply {
+                text = dayName
+                gravity = Gravity.CENTER
+                textSize = 14f
+                setTextColor(
+                    if (index == 0 || index == 6) config.weekView.weekendLabelColor
+                    else config.weekView.weekLabelColor
+                )
+                layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+            }
+            weekLayout.addView(textView)
+        }
+
+        return weekLayout
+    }
+
+    private fun createBottomButtons(): LinearLayout {
+        val context = requireContext()
+        val buttonsLayout = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+            setPadding(24, 16, 24, 32)
+            setBackgroundColor(config.controller.backgroundColor)
+        }
+
+        // Cancel button
+        val cancelButton = Button(context).apply {
+            text = config.controller.cancelButtonTitle
+            setTextColor(config.controller.cancelColor)
+            setBackgroundResource(android.R.color.transparent)
+            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+            setOnClickListener { dismiss() }
+            textSize = 16f
+        }
+
+        // Spacer
+        val spacer = View(context).apply {
+            layoutParams = LinearLayout.LayoutParams(32, ViewGroup.LayoutParams.MATCH_PARENT)
+        }
+
+        // Done button
+        val doneButton = Button(context).apply {
+            text = "DONE"
+            setTextColor(config.controller.titleColor)
+            setBackgroundResource(android.R.color.transparent)
+            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+            setOnClickListener { handleDonePressed() }
+            textSize = 16f
+        }
+
+        buttonsLayout.addView(cancelButton)
+        buttonsLayout.addView(spacer)
+        buttonsLayout.addView(doneButton)
+
+        return buttonsLayout
+    }
+
+    private fun setupInitialSelection() {
+        initialValue?.let { value ->
+            selectedFromDate = dateConverter.dateFromJavaScriptTimestamp(value.from)
+            value.to?.let { toTimestamp ->
+                selectedToDate = dateConverter.dateFromJavaScriptTimestamp(toTimestamp)
+            }
+        }
+    }
+
+    private fun updateMultiMonthCalendar() {
+        // Calculate date range
+        val currentCalendar = Calendar.getInstance().apply {
+            timeZone = config.calendar.timeZone
+        }
+
+        // Calculate start date based on minimumDate or yearRangeOffset
+        val startCalendar = Calendar.getInstance().apply {
+            timeZone = config.calendar.timeZone
+
+            if (minimumDate != null) {
+                // Use minimumDate's month as start
+                time = minimumDate
+                set(Calendar.DAY_OF_MONTH, 1)
+            } else {
+                // Use currentDate - yearRangeOffset (start from the current calendar)
+                time = currentCalendar.time
+                add(Calendar.YEAR, -config.yearRangeOffset)
+                set(Calendar.DAY_OF_MONTH, 1)
+            }
+        }
+
+        // Calculate end date based on maximumDate or yearRangeOffset
+        val endCalendar = Calendar.getInstance().apply {
+            timeZone = config.calendar.timeZone
+
+            if (maximumDate != null) {
+                // Use maximumDate's month as end
+                time = maximumDate
+                set(Calendar.DAY_OF_MONTH, getActualMaximum(Calendar.DAY_OF_MONTH))
+            } else {
+                // Use currentDate + yearRangeOffset (start from the current calendar)
+                time = currentCalendar.time
+                add(Calendar.YEAR, config.yearRangeOffset)
+                set(Calendar.DAY_OF_MONTH, getActualMaximum(Calendar.DAY_OF_MONTH))
+            }
+        }
+
+        // Calculate months to display
+        val startYear = startCalendar.get(Calendar.YEAR)
+        val startMonth = startCalendar.get(Calendar.MONTH)
+        val endYear = endCalendar.get(Calendar.YEAR)
+        val endMonth = endCalendar.get(Calendar.MONTH)
+
+        monthsToDisplay = (endYear - startYear) * 12 + (endMonth - startMonth) + 1
+
+        // Update the multi-month adapter
+        multiMonthAdapter.updateMonths(startCalendar, monthsToDisplay, selectedFromDate, selectedToDate)
+    }
+
+    private fun onDateSelected(date: Date) {
+        when (mode) {
+            PickerMode.SINGLE -> {
+                // iOS behavior: Select and close immediately
+                selectedFromDate = date
+                selectedToDate = null
+                multiMonthAdapter.updateSelection(selectedFromDate, selectedToDate)
+
+                // Auto-complete for single mode (like iOS)
+                handleDonePressed()
+                return
+            }
+            PickerMode.RANGE -> {
+                var shouldComplete = false
+
+                when {
+                    // No selection yet - set first date (iOS behavior: same date for from and to)
+                    selectedFromDate == null -> {
+                        selectedFromDate = getStartOfDay(date)
+                        selectedToDate = getStartOfDay(date)
+                        // Don't complete - wait for second selection
+                    }
+
+                    // Special case: We have initialValue.from but no 'to' selected yet
+                    // This means user provided initialValue with 'from' but wants to select 'to'
+                    selectedFromDate != null && selectedToDate == null -> {
+                        if (date.before(selectedFromDate)) {
+                            // User selected earlier date, update from date and continue waiting for to date
+                            selectedFromDate = getStartOfDay(date)
+                            selectedToDate = null
+                            // Don't complete - wait for second selection
+                        } else {
+                            // User selected later date, set as to date and complete
+                            selectedToDate = getEndOfDay(date)
+                            shouldComplete = true
+                        }
+                    }
+
+                    // Already have selection - check if user wants to modify or extend
+                    selectedFromDate != null && selectedToDate != null -> {
+                        val fromDate = selectedFromDate!!
+                        val toDate = selectedToDate!!
+
+                        // Check if current selection is a range (different days) or single day
+                        val rangeSelected = !isSameDay(fromDate, toDate)
+
+                        when {
+                            // If we have a range and user clicks different day - start new range
+                            rangeSelected -> {
+                                selectedFromDate = getStartOfDay(date)
+                                selectedToDate = getStartOfDay(date)
+                                // Don't complete - wait for second selection
+                            }
+
+                            // Same day as current from date - keep it and complete
+                            isSameDay(date, fromDate) -> {
+                                selectedToDate = getEndOfDay(date)
+                                shouldComplete = true
+                            }
+
+                            // Before from date - check if we're in initial state or creating new range
+                            date.before(fromDate) -> {
+                                if (!rangeSelected && isSameDay(fromDate, toDate)) {
+                                    // We're in initial state (from == to), just update from date and wait
+                                    selectedFromDate = getStartOfDay(date)
+                                    selectedToDate = null
+                                    // Don't complete - wait for second selection
+                                } else {
+                                    // We have a real range, create new range
+                                    selectedFromDate = getStartOfDay(date)
+                                    selectedToDate = getEndOfDay(fromDate)
+                                    shouldComplete = true
+                                }
+                            }
+
+                            // After from date - extend range
+                            else -> {
+                                selectedFromDate = fromDate
+                                selectedToDate = getEndOfDay(date)
+                                shouldComplete = true
+                            }
+                        }
+                    }
+
+                    // Should not reach here, but handle just in case
+                    else -> {
+                        selectedFromDate = getStartOfDay(date)
+                        selectedToDate = getStartOfDay(date)
+                    }
+                }
+
+                multiMonthAdapter.updateSelection(selectedFromDate, selectedToDate)
+
+                // Auto-complete for range mode when range is complete (like iOS)
+                if (shouldComplete) {
+                    handleDonePressed()
+                }
+            }
+        }
+    }
+
+    private fun handleDonePressed() {
+        val fromDate = selectedFromDate
+        if (fromDate != null) {
+            val result = when (mode) {
+                PickerMode.SINGLE -> {
+                    dateConverter.rangeFromDate(fromDate)
+                }
+                PickerMode.RANGE -> {
+                    val toDate = selectedToDate
+                    if (toDate != null) {
+                        dateConverter.rangeFromDates(fromDate, toDate)
+                    } else {
+                        dateConverter.rangeFromDate(fromDate)
+                    }
+                }
+            }
+            onResultCallback?.invoke(result)
+        }
+        dismiss()
+    }
+
+    private fun scrollToCurrentDateIfNeeded() {
+        val targetDate = when {
+            // If we have initial value, scroll to the from date
+            initialValue != null -> {
+                dateConverter.dateFromJavaScriptTimestamp(initialValue!!.from)
+            }
+            // If no initial value, scroll to current date or maximum date if it's in the past
+            else -> {
+                val currentDate = Date()
+                maximumDate?.let { maxDate ->
+                    if (maxDate.before(currentDate)) maxDate else currentDate
+                } ?: currentDate
+            }
+        }
+
+        // Try multiple approaches to ensure scroll happens
+        calendarRecyclerView.post {
+            scrollToDate(targetDate)
+
+            // Also try with ViewTreeObserver as backup
+            if (calendarRecyclerView.layoutManager != null && multiMonthAdapter.itemCount > 0) {
+                calendarRecyclerView.postDelayed({
+                    scrollToDate(targetDate)
+                }, 200)
+            } else {
+                calendarRecyclerView.viewTreeObserver.addOnGlobalLayoutListener(object : ViewTreeObserver.OnGlobalLayoutListener {
+                    override fun onGlobalLayout() {
+                        if (multiMonthAdapter.itemCount > 0) {
+                            calendarRecyclerView.viewTreeObserver.removeOnGlobalLayoutListener(this)
+                            calendarRecyclerView.postDelayed({
+                                scrollToDate(targetDate)
+                            }, 100)
+                        }
+                    }
+                })
+            }
+        }
+    }
+
+    private fun scrollToDate(date: Date) {
+        val position = multiMonthAdapter.findMonthPosition(date)
+        if (position >= 0) {
+            // Use scrollToPositionWithOffset to position the month at the top of the screen
+            val layoutManager = calendarRecyclerView.layoutManager as? LinearLayoutManager
+            if (layoutManager != null) {
+                // Scroll to position with offset 0 to place the month at the top
+                layoutManager.scrollToPositionWithOffset(position, 0)
+            } else {
+                // Fallback to regular scroll
+                calendarRecyclerView.scrollToPosition(position)
+            }
+        }
+    }
+
+    // MARK: - Date Helper Methods (similar to iOS logic)
+
+    private fun getStartOfDay(date: Date): Date {
+        val calendar = Calendar.getInstance().apply {
+            timeZone = config.calendar.timeZone
+            time = date
+            set(Calendar.HOUR_OF_DAY, 0)
+            set(Calendar.MINUTE, 0)
+            set(Calendar.SECOND, 0)
+            set(Calendar.MILLISECOND, 0)
+        }
+        return calendar.time
+    }
+
+    private fun getEndOfDay(date: Date): Date {
+        val calendar = Calendar.getInstance().apply {
+            timeZone = config.calendar.timeZone
+            time = date
+            set(Calendar.HOUR_OF_DAY, 23)
+            set(Calendar.MINUTE, 59)
+            set(Calendar.SECOND, 59)
+            set(Calendar.MILLISECOND, 999)
+        }
+        return calendar.time
+    }
+
+    private fun isSameDay(date1: Date, date2: Date): Boolean {
+        val cal1 = Calendar.getInstance().apply {
+            timeZone = config.calendar.timeZone
+            time = date1
+        }
+        val cal2 = Calendar.getInstance().apply {
+            timeZone = config.calendar.timeZone
+            time = date2
+        }
+
+        return cal1.get(Calendar.YEAR) == cal2.get(Calendar.YEAR) &&
+               cal1.get(Calendar.DAY_OF_YEAR) == cal2.get(Calendar.DAY_OF_YEAR)
+    }
+}

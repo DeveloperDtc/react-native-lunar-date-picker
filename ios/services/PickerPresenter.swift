@@ -80,13 +80,19 @@ final class PickerPresenter: PickerPresenting {
         _ controller: PickerController<PickerRange>,
         params: PresentParams
     ) {
-        guard let initialValue = params.initialValue,
-              let toTimestamp = initialValue.to as Double? else { return }
+        guard let initialValue = params.initialValue else { return }
         
         let fromTimestamp = initialValue.from as Double
         let fromDate = dateConverter.dateFromJavaScriptTimestamp(fromTimestamp)
-        let toDate = dateConverter.dateFromJavaScriptTimestamp(toTimestamp)
-        controller.initialValue = PickerRange(from: fromDate, to: toDate)
+        
+        if let toTimestamp = initialValue.to as Double? {
+            // Full range with both from and to
+            let toDate = dateConverter.dateFromJavaScriptTimestamp(toTimestamp)
+            controller.initialValue = PickerRange(from: fromDate, to: toDate)
+        } else {
+            // Only from date provided, create a single-day range
+            controller.initialValue = PickerRange(from: fromDate, to: fromDate)
+        }
     }
     
     private func configureInitialDateValue(

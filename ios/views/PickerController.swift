@@ -328,8 +328,25 @@ final class PickerController<Value: PickerValue>: UIViewController {
           date: currentValue.toDate
         )
 
+        // Special case: We have initialValue.from but no 'to' selected yet
+        // This means user provided initialValue with 'from' and now wants to select 'to'
+        if !rangeSelected && self.initialValue != nil {
+          if date < currentValue.fromDate {
+            // User selected earlier date, update from date and continue waiting for to date
+            newValue = .from(
+              date.startOfDay(in: self.config.calendar),
+              to: date.startOfDay(in: self.config.calendar)
+            )
+            shouldComplete = false
+          } else {
+            // User selected later date, set as to date and complete
+            let newToDate = date.endOfDay(in: self.config.calendar)
+            newValue = .from(currentValue.fromDate, to: newToDate)
+            shouldComplete = true
+          }
+        }
         // nếu không cho thay đổi khoảng và from, to không cùng ngày
-        if rangeSelected {
+        else if rangeSelected {
           newValue = .from(
             date.startOfDay(in: self.config.calendar),
             to: date.endOfDay(in: self.config.calendar)
