@@ -49,12 +49,12 @@ public enum PickerModeRange {
 }
 
 // MARK: - Improved Mode Handling
-public extension PickerValue {
-  static var isRangeMode: Bool {
+extension PickerValue {
+  public static var isRangeMode: Bool {
     return Self.mode == .range
   }
-  
-  static var isSingleMode: Bool {
+
+  public static var isSingleMode: Bool {
     return Self.mode == .single
   }
 }

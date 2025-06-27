@@ -8,5 +8,8 @@
 import UIKit
 
 protocol PickerPresenting {
-    func presentPicker(params: PresentParams, from viewController: UIViewController) throws
-} 
+  func presentPicker(
+    params: PresentParams,
+    from viewController: UIViewController
+  ) throws
+}

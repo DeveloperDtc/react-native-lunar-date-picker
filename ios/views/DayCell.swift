@@ -11,10 +11,45 @@ import UIKit
 
 final class DayCell: JTACDayCell {
 
+  // VIEW 1: Container cho ngày dương lịch và âm lịch
+  lazy var dateContainerView: UIView = {
+    let view = UIView()
+    view.translatesAutoresizingMaskIntoConstraints = false
+    return view
+  }()
+
   lazy var dateLabel: UILabel = {
     let label = UILabel()
     label.textAlignment = .center
     label.translatesAutoresizingMaskIntoConstraints = false
+    label.alpha = 1.0
+    label.font = UIFont.boldSystemFont(
+      ofSize: Constants.FontSize.dateLabel
+    )
+    return label
+  }()
+
+  lazy var lunarDateLabel: UILabel = {
+    let label = UILabel()
+    label.textAlignment = .center
+    label.translatesAutoresizingMaskIntoConstraints = false
+    label.font = UIFont.systemFont(ofSize: Constants.FontSize.lunarDateLabel)
+    label.alpha = 1.0
+    return label
+  }()
+
+  // VIEW 2: Container cho giá tiền
+  lazy var priceContainerView: UIView = {
+    let view = UIView()
+    view.translatesAutoresizingMaskIntoConstraints = false
+    return view
+  }()
+
+  lazy var priceLabel: UILabel = {
+    let label = UILabel()
+    label.textAlignment = .center
+    label.translatesAutoresizingMaskIntoConstraints = false
+    label.font = UIFont.systemFont(ofSize: Constants.FontSize.priceLabel)
     label.alpha = 1.0
     return label
   }()
@@ -23,6 +58,7 @@ final class DayCell: JTACDayCell {
     let view = UIView()
     view.isHidden = true
     view.translatesAutoresizingMaskIntoConstraints = false
+    view.layer.masksToBounds = true
     return view
   }()
 
@@ -42,35 +78,45 @@ final class DayCell: JTACDayCell {
     return view
   }()
 
-  // Thêm UILabel để hiển thị âm lịch
-  lazy var lunarDateLabel: UILabel = {
-    let label = UILabel()
-    label.textAlignment = .center
-    label.translatesAutoresizingMaskIntoConstraints = false
-    label.font = UIFont.systemFont(ofSize: Constants.FontSize.lunarDateLabel)
-    label.alpha = 1.0
-    return label
-  }()
-
   // MARK: - Variables
 
   private var config: PickerConfig = PickerConfig.default
+  private var isPriceContainerAdded: Bool = false
 
-  private enum LocalConstants {
-    //    static let dateLabelUnavailableColor: UIColor = .tertiaryLabel
-    //    static let selectedBackgroundColor: UIColor = Constants.SelectionColors
-    //      .selectedBackground.toUIColor()
-    //    static let selectedLabelColor: UIColor = Constants.SelectionColors
-    //      .selectedText.toUIColor()
-    static let rangeViewCornerRadius: CGFloat = Constants.UI
-      .rangeViewCornerRadius
-    static let rangedBackgroundViewVerticalInset: CGFloat = Constants.UI
-      .rangedBackgroundViewVerticalInset
-    static let dateLabelFontSize: CGFloat = Constants.FontSize.dateLabel
+  // MARK: - Private Methods
+
+  private func setupPriceContainerIfNeeded() {
+    if !isPriceContainerAdded {
+      self.contentView.addSubview(self.priceContainerView)
+      self.priceContainerView.addSubview(self.priceLabel)
+      isPriceContainerAdded = true
+
+      // Setup constraints for VIEW 2
+      NSLayoutConstraint.activate([
+        self.priceContainerView.centerXAnchor.constraint(
+          equalTo: contentView.centerXAnchor
+        ),
+        self.priceContainerView.topAnchor.constraint(
+          equalTo: dateContainerView.bottomAnchor,
+          constant: Constants.Layout.priceLabelTopSpacing
+        ),
+        self.priceContainerView.widthAnchor.constraint(
+          equalTo: contentView.widthAnchor
+        ),
+
+        // Setup constraints for priceLabel inside priceContainerView
+        self.priceLabel.centerXAnchor.constraint(
+          equalTo: priceContainerView.centerXAnchor
+        ),
+        self.priceLabel.topAnchor.constraint(
+          equalTo: priceContainerView.topAnchor
+        ),
+        self.priceLabel.bottomAnchor.constraint(
+          equalTo: priceContainerView.bottomAnchor
+        ),
+      ])
+    }
   }
-
-  private var rangeViewTopAnchorConstraints: [NSLayoutConstraint] = []
-  private var rangeViewBottomAnchorConstraints: [NSLayoutConstraint] = []
 
   // MARK: - Lifecycle
 
@@ -86,6 +132,17 @@ final class DayCell: JTACDayCell {
     fatalError("init(coder:) has not been implemented")
   }
 
+  override func layoutSubviews() {
+    super.layoutSubviews()
+
+    // Update corner radius to make it circular (half of width since it's square)
+    self.selectionBackgroundView.layer.cornerRadius =
+      max(
+        self.selectionBackgroundView.layer.frame.width,
+        self.selectionBackgroundView.layer.frame.height
+      ) / 2
+  }
+
   // MARK: - Configurations
 
   public func applyConfig(_ config: PickerConfig) {
@@ -95,54 +152,66 @@ final class DayCell: JTACDayCell {
 
     self.rightRangeView.backgroundColor = backgroundColor
     self.leftRangeView.backgroundColor = backgroundColor
-    self.rightRangeView.layer.cornerRadius =
-      LocalConstants.rangeViewCornerRadius
-    self.leftRangeView.layer.cornerRadius = LocalConstants.rangeViewCornerRadius
+    self.rightRangeView.layer.cornerRadius = Constants.UI.rangeViewCornerRadius
+    self.leftRangeView.layer.cornerRadius = Constants.UI.rangeViewCornerRadius
     self.selectionBackgroundView.backgroundColor = config.dayCell
       .selectedBackgroundColor.toUIColor()
-    self.dateLabel.font = UIFont.boldSystemFont(
-      ofSize: LocalConstants.dateLabelFontSize
-    )
     self.dateLabel.textColor = config.dayCell.dateLabelColor.toUIColor()
     self.lunarDateLabel.textColor = config.dayCell.lunarDateLabelColor
       .toUIColor()
-    self.selectionBackgroundView.layer.cornerRadius =
-      min(self.frame.width, self.frame.height) / 2
-    self.rangeViewTopAnchorConstraints.forEach({
-      $0.constant = LocalConstants.rangedBackgroundViewVerticalInset
-    })
-    self.rangeViewBottomAnchorConstraints.forEach({
-      $0.constant = -LocalConstants.rangedBackgroundViewVerticalInset
-    })
   }
 
   public func configureSubviews() {
     self.contentView.addSubview(self.leftRangeView)
     self.contentView.addSubview(self.rightRangeView)
-    self.contentView.addSubview(self.selectionBackgroundView)
-    self.contentView.addSubview(self.dateLabel)
-    self.contentView.addSubview(self.lunarDateLabel)  // Thêm âm lịch
-    self.selectionBackgroundView.layer.cornerRadius =
-      .minimum(self.frame.width, self.frame.height) / 2
+
+    // Luôn add VIEW 1 (dateContainerView)
+    self.contentView.addSubview(self.dateContainerView)
+
+    // Add selectionBackgroundView đầu tiên để nó nằm phía sau text
+    self.dateContainerView.addSubview(self.selectionBackgroundView)
+    self.dateContainerView.addSubview(self.dateLabel)
+    self.dateContainerView.addSubview(self.lunarDateLabel)
+
+    // VIEW 2 (priceContainerView) sẽ được add dynamically khi cần thiết
   }
 
   public func configureConstraints() {
-    let inset = LocalConstants.rangedBackgroundViewVerticalInset
-
+    // Constraints cho VIEW 1 (dateContainerView)
     NSLayoutConstraint.activate([
-      self.dateLabel.centerXAnchor.constraint(
+      self.dateContainerView.centerXAnchor.constraint(
         equalTo: contentView.centerXAnchor
       ),
-      self.dateLabel.topAnchor.constraint(
+      self.dateContainerView.topAnchor.constraint(
         equalTo: contentView.topAnchor,
-        constant: Constants.Layout.dateLabelTopPadding
+      ),
+      self.dateContainerView.widthAnchor.constraint(
+        equalTo: contentView.widthAnchor
+      ),
+    ])
+
+    // Constraints cho các element trong dateContainerView
+    NSLayoutConstraint.activate([
+      self.dateLabel.centerXAnchor.constraint(
+        equalTo: dateContainerView.centerXAnchor
+      ),
+      self.dateLabel.topAnchor.constraint(
+        equalTo: dateContainerView.topAnchor
       ),
 
       self.lunarDateLabel.centerXAnchor.constraint(
-        equalTo: contentView.centerXAnchor
+        equalTo: dateContainerView.centerXAnchor
       ),
-      self.lunarDateLabel.topAnchor.constraint(equalTo: dateLabel.bottomAnchor),
+      self.lunarDateLabel.topAnchor.constraint(
+        equalTo: dateLabel.bottomAnchor,
+        constant: Constants.Layout.lunarDateLabelTopSpacing
+      ),
+      self.lunarDateLabel.bottomAnchor.constraint(
+        equalTo: dateContainerView.bottomAnchor
+      ),
     ])
+
+    // Note: priceContainerView constraints sẽ được add dynamically
     NSLayoutConstraint.activate([
       self.leftRangeView.leftAnchor.constraint(
         equalTo: self.contentView.leftAnchor
@@ -150,7 +219,14 @@ final class DayCell: JTACDayCell {
       self.leftRangeView.rightAnchor.constraint(
         equalTo: self.contentView.centerXAnchor
       ),
+      self.leftRangeView.topAnchor.constraint(
+        equalTo: self.dateContainerView.topAnchor
+      ),
+      self.leftRangeView.bottomAnchor.constraint(
+        equalTo: self.dateContainerView.bottomAnchor
+      ),
     ])
+
     NSLayoutConstraint.activate([
       self.rightRangeView.leftAnchor.constraint(
         equalTo: self.contentView.centerXAnchor
@@ -160,63 +236,31 @@ final class DayCell: JTACDayCell {
         equalTo: self.contentView.rightAnchor,
         constant: Constants.Layout.cellPadding
       ),
-    ])
-    NSLayoutConstraint.activate([
-      {
-        let constraint = self.selectionBackgroundView.heightAnchor.constraint(
-          equalToConstant: 100
-        )
-        constraint.priority = .defaultLow
-        return constraint
-      }(),
-      self.selectionBackgroundView.leftAnchor.constraint(
-        greaterThanOrEqualTo: self.contentView.leftAnchor,
-        constant: Constants.Layout.cellPadding
-      ),
-      self.selectionBackgroundView.topAnchor.constraint(
-        greaterThanOrEqualTo: self.contentView.topAnchor,
-        constant: Constants.Layout.cellPadding
-      ),
-      self.selectionBackgroundView.rightAnchor.constraint(
-        lessThanOrEqualTo: self.contentView.rightAnchor,
-        constant: -Constants.Layout.cellPadding
-      ),
-      self.selectionBackgroundView.bottomAnchor.constraint(
-        lessThanOrEqualTo: self.contentView.bottomAnchor,
-        constant: -Constants.Layout.cellPadding
-      ),
-      self.selectionBackgroundView.centerXAnchor.constraint(
-        equalTo: self.contentView.centerXAnchor
-      ),
-      self.selectionBackgroundView.centerYAnchor.constraint(
-        equalTo: self.contentView.centerYAnchor
-      ),
-      self.selectionBackgroundView.widthAnchor.constraint(
-        equalTo: self.selectionBackgroundView.heightAnchor
-      ),
-    ])
-    self.rangeViewTopAnchorConstraints = [
-      self.leftRangeView.topAnchor.constraint(
-        equalTo: self.contentView.topAnchor,
-        constant: inset
-      ),
       self.rightRangeView.topAnchor.constraint(
-        equalTo: self.contentView.topAnchor,
-        constant: inset
-      ),
-    ]
-    self.rangeViewBottomAnchorConstraints = [
-      self.leftRangeView.bottomAnchor.constraint(
-        equalTo: self.contentView.bottomAnchor,
-        constant: -inset
+        equalTo: self.dateContainerView.topAnchor
       ),
       self.rightRangeView.bottomAnchor.constraint(
-        equalTo: self.contentView.bottomAnchor,
-        constant: -inset
+        equalTo: self.dateContainerView.bottomAnchor
       ),
-    ]
-    NSLayoutConstraint.activate(self.rangeViewTopAnchorConstraints)
-    NSLayoutConstraint.activate(self.rangeViewBottomAnchorConstraints)
+    ])
+
+    // Constraints cho selectionBackgroundView trong dateContainerView
+    NSLayoutConstraint.activate([
+      self.selectionBackgroundView.centerXAnchor.constraint(
+        equalTo: self.dateContainerView.centerXAnchor
+      ),
+      self.selectionBackgroundView.centerYAnchor.constraint(
+        equalTo: self.dateContainerView.centerYAnchor
+      ),
+      self.selectionBackgroundView.widthAnchor.constraint(
+        equalTo: self.dateContainerView.heightAnchor,
+        constant: 6
+      ),
+      self.selectionBackgroundView.heightAnchor.constraint(
+        equalTo: self.dateContainerView.heightAnchor,
+        constant: 8
+      ),
+    ])
   }
 
   public static func makeViewConfig(
@@ -368,17 +412,20 @@ final class DayCell: JTACDayCell {
   struct ViewConfig {
     var dateLabelText: String?
     var lunarDateLabelText: String?
+    var priceLabelText: String?
     var isSelectedViewHidden = true
     var isDateEnabled = true
     var rangeView = RangeViewConfig()
     // Thay thế UIColor bằng ColorWrapper
     var dateLabelColor: ColorWrapper = ColorWrapper.label
     var lunarDateLabelColor: ColorWrapper = ColorWrapper.label
+    var priceLabelColor: ColorWrapper = ColorWrapper.label
   }
 
   internal func configure(for config: ViewConfig) {
 
     self.selectionBackgroundView.isHidden = config.isSelectedViewHidden
+
     self.isUserInteractionEnabled =
       config.dateLabelText != nil && config.isDateEnabled
       && config.lunarDateLabelText != nil
@@ -388,6 +435,25 @@ final class DayCell: JTACDayCell {
     if let dateLabelText = config.dateLabelText {
       self.dateLabel.isHidden = false
       self.lunarDateLabel.isHidden = false
+
+      // Add/remove VIEW 2 (priceContainerView) based on whether price text is provided
+      if let priceLabelText = config.priceLabelText {
+        // Setup priceContainerView if needed
+        setupPriceContainerIfNeeded()
+
+        // Show and configure VIEW 2
+        self.priceContainerView.isHidden = false
+        self.priceLabel.text = priceLabelText
+        self.priceLabel.textColor = config.priceLabelColor.toUIColor()
+        self.priceLabel.alpha = 1.0
+
+      } else {
+        // Hide VIEW 2 when no price is needed
+        if isPriceContainerAdded {
+          self.priceContainerView.isHidden = true
+        }
+      }
+
       self.lunarDateLabel.text = config.lunarDateLabelText
       // Sử dụng .toUIColor() để convert ColorWrapper thành UIColor
       self.lunarDateLabel.textColor = config.lunarDateLabelColor.toUIColor()
@@ -395,9 +461,13 @@ final class DayCell: JTACDayCell {
       self.dateLabel.textColor = config.dateLabelColor.toUIColor()
       self.dateLabel.alpha = 1.0
       self.lunarDateLabel.alpha = 1.0
+
       if !config.isDateEnabled {
         self.dateLabel.alpha = 0.4
         self.lunarDateLabel.alpha = 0.4
+        if !self.priceContainerView.isHidden {
+          self.priceLabel.alpha = 0.4
+        }
       } else if !config.isSelectedViewHidden {
         self.dateLabel.textColor = self.config.dayCell.selectedTextColor
           .toUIColor()
@@ -408,6 +478,11 @@ final class DayCell: JTACDayCell {
     } else {
       self.dateLabel.isHidden = true
       self.lunarDateLabel.isHidden = true
+
+      // Hide VIEW 2 when date is not shown
+      if isPriceContainerAdded {
+        self.priceContainerView.isHidden = true
+      }
     }
 
     switch config.rangeView.rightSideState {
@@ -460,6 +535,10 @@ extension PickerConfig {
     public var selectedBackgroundColor: ColorWrapper = ColorWrapper.systemBlue
 
     public var selectedTextColor: ColorWrapper = ColorWrapper.customWhite
+
+    public var priceLabelColor: ColorWrapper = ColorWrapper.systemBlue
+
+    public var cheapestPriceLabelColor: ColorWrapper = ColorWrapper.systemRed
   }
 
 }

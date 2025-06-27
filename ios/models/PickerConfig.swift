@@ -14,12 +14,14 @@ public struct PickerConfig {
   private init() {}
 
   public var calendar: Calendar = .current
-  
+
   public var yearRangeOffset = Constants.Calendar.yearRangeOffset
 
   public var controller = PickerConfig.PickerController()
 
-  public var monthHeader = PickerConfig.MonthHeader(monthNames: Constants.MonthNames.english)
+  public var monthHeader = PickerConfig.MonthHeader(
+    monthNames: Constants.MonthNames.english
+  )
 
   public var dayCell = PickerConfig.DayCell()
 

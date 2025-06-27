@@ -9,117 +9,151 @@ import UIKit
 
 /// Coordinator responsible for managing the lunar date picker presentation flow
 final class LunarDatePickerCoordinator {
-    
-    // MARK: - Properties
-    
-    private let configurationBuilder: ConfigurationProviding
-    private let presenter: PickerPresenter
-    private let dateConverter: DateConverting
-    private var globalConfig: ConfigParams?
-    
-    // MARK: - Initialization
-    
-    init(
-        configurationBuilder: ConfigurationProviding = ConfigurationBuilder(),
-        dateConverter: DateConverting = DateConverter(),
-        presenter: PickerPresenter? = nil
-    ) {
-        self.configurationBuilder = configurationBuilder
-        self.dateConverter = dateConverter
-        self.presenter = presenter ?? PickerPresenter(
-            configurationBuilder: configurationBuilder,
-            dateConverter: dateConverter
-        )
+
+  // MARK: - Properties
+
+  private let configurationBuilder: ConfigurationProviding
+  private let presenter: PickerPresenter
+  private let dateConverter: DateConverting
+  private var globalConfig: ConfigParams?
+  private var currentRangeController: PickerController<PickerRange>?
+  private var currentDateController: PickerController<Date>?
+
+  // MARK: - Initialization
+
+  init(
+    configurationBuilder: ConfigurationProviding = ConfigurationBuilder(),
+    dateConverter: DateConverting = DateConverter(),
+    presenter: PickerPresenter? = nil
+  ) {
+    self.configurationBuilder = configurationBuilder
+    self.dateConverter = dateConverter
+    self.presenter =
+      presenter
+      ?? PickerPresenter(
+        configurationBuilder: configurationBuilder,
+        dateConverter: dateConverter
+      )
+  }
+
+  // MARK: - Public Methods
+
+  /// Configures the global settings for the date picker
+  /// - Parameter config: Global configuration parameters
+  func configure(with config: ConfigParams) {
+    self.globalConfig = config
+  }
+
+  /// Updates prices for the currently displayed calendar
+  /// - Parameter prices: List of price data to update
+  /// - Throws: An error if update fails
+  func updatePrices(_ prices: [PriceData]) throws {
+    if let controller = currentRangeController {
+      controller.updatePrices(prices)
+    } else if let controller = currentDateController {
+      controller.updatePrices(prices)
+    } else {
+      throw LunarDatePickerError.presentationFailed
     }
-    
-    // MARK: - Public Methods
-    
-    /// Configures the global settings for the date picker
-    /// - Parameter config: Global configuration parameters
-    func configure(with config: ConfigParams) {
-        self.globalConfig = config
+  }
+
+  /// Presents the date picker with the specified parameters
+  /// - Parameter params: Presentation parameters
+  /// - Throws: An error if the presentation fails
+  func present(with params: PresentParams) throws {
+    guard let rootViewController = getCurrentRootViewController() else {
+      throw LunarDatePickerError.noRootViewController
     }
-    
-    /// Presents the date picker with the specified parameters
-    /// - Parameter params: Presentation parameters
-    /// - Throws: An error if the presentation fails
-    func present(with params: PresentParams) throws {
-        guard let rootViewController = getCurrentRootViewController() else {
-            throw LunarDatePickerError.noRootViewController
-        }
-        
-        let pickerController = presenter.createPickerController(
-            from: params,
-            globalConfig: globalConfig
-        )
-        
-        switch pickerController {
-        case .range(let controller):
-            configureAndPresent(rangeController: controller, params: params, from: rootViewController)
-        case .date(let controller):
-            configureAndPresent(dateController: controller, params: params, from: rootViewController)
-        }
+
+    let pickerController = presenter.createPickerController(
+      from: params,
+      globalConfig: globalConfig
+    )
+
+    switch pickerController {
+    case .range(let controller):
+      currentRangeController = controller
+      currentDateController = nil
+      configureAndPresent(
+        rangeController: controller,
+        params: params,
+        from: rootViewController
+      )
+    case .date(let controller):
+      currentDateController = controller
+      currentRangeController = nil
+      configureAndPresent(
+        dateController: controller,
+        params: params,
+        from: rootViewController
+      )
     }
-    
-    // MARK: - Private Methods
-    
-    private func getCurrentRootViewController() -> UIViewController? {
-        guard let windowScene = UIApplication.shared.connectedScenes.first as? UIWindowScene,
-              let rootViewController = windowScene.windows.first?.rootViewController else {
-            return nil
-        }
-        return rootViewController
+  }
+
+  // MARK: - Private Methods
+
+  private func getCurrentRootViewController() -> UIViewController? {
+    guard
+      let windowScene = UIApplication.shared.connectedScenes.first
+        as? UIWindowScene,
+      let rootViewController = windowScene.windows.first?.rootViewController
+    else {
+      return nil
     }
-    
-    private func configureAndPresent(
-        rangeController: PickerController<PickerRange>,
-        params: PresentParams,
-        from viewController: UIViewController
-    ) {
-        rangeController.doneHandler = { [weak self] selected in
-            guard let selected = selected,
-                  let self = self else { return }
-            
-            let result = self.dateConverter.rangeFromDates(
-                from: selected.fromDate,
-                to: selected.toDate
-            )
-            params.onDone(result)
-        }
-        rangeController.present(above: viewController)
+    return rootViewController
+  }
+
+  private func configureAndPresent(
+    rangeController: PickerController<PickerRange>,
+    params: PresentParams,
+    from viewController: UIViewController
+  ) {
+    rangeController.doneHandler = { [weak self] selected in
+      guard let selected = selected,
+        let self = self
+      else { return }
+
+      let result = self.dateConverter.rangeFromDates(
+        from: selected.fromDate,
+        to: selected.toDate
+      )
+      params.onDone(result)
     }
-    
-    private func configureAndPresent(
-        dateController: PickerController<Date>,
-        params: PresentParams,
-        from viewController: UIViewController
-    ) {
-        dateController.doneHandler = { [weak self] selected in
-            guard let selected = selected,
-                  let self = self else { return }
-            
-            let result = self.dateConverter.rangeFromDate(selected)
-            params.onDone(result)
-        }
-        dateController.present(above: viewController)
+    rangeController.present(above: viewController)
+  }
+
+  private func configureAndPresent(
+    dateController: PickerController<Date>,
+    params: PresentParams,
+    from viewController: UIViewController
+  ) {
+    dateController.doneHandler = { [weak self] selected in
+      guard let selected = selected,
+        let self = self
+      else { return }
+
+      let result = self.dateConverter.rangeFromDate(selected)
+      params.onDone(result)
     }
+    dateController.present(above: viewController)
+  }
 }
 
 // MARK: - Error Types
 
 enum LunarDatePickerError: LocalizedError {
-    case noRootViewController
-    case invalidConfiguration
-    case presentationFailed
-    
-    var errorDescription: String? {
-        switch self {
-        case .noRootViewController:
-            return "Unable to find root view controller for presentation"
-        case .invalidConfiguration:
-            return "Invalid configuration parameters provided"
-        case .presentationFailed:
-            return "Failed to present the date picker"
-        }
+  case noRootViewController
+  case invalidConfiguration
+  case presentationFailed
+
+  var errorDescription: String? {
+    switch self {
+    case .noRootViewController:
+      return "Unable to find root view controller for presentation"
+    case .invalidConfiguration:
+      return "Invalid configuration parameters provided"
+    case .presentationFailed:
+      return "Failed to present the date picker"
     }
-} 
+  }
+}

@@ -60,7 +60,7 @@ final class WeekView: UIView {
     label.text = symbol.uppercased()
     label.font = .systemFont(
       ofSize: Constants.FontSize.weekLabel,
-      weight: .bold
+      weight: .medium
     )
     label.textAlignment = .center
 

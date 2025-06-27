@@ -160,7 +160,9 @@ func calculateLunarDate(
   return (lunarYear, lunarMonth, lunarDay)
 }
 
-public func getVietnameseLunarDate(_ date: Date, _ timeZone: TimeZone) -> LunarDate {
+public func getVietnameseLunarDate(_ date: Date, _ timeZone: TimeZone)
+  -> LunarDate
+{
   let calendar = Calendar(identifier: .gregorian)
   let comps = calendar.dateComponents([.day, .month, .year], from: date)
   let day = comps.day ?? 0

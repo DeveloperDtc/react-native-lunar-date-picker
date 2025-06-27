@@ -12,11 +12,18 @@ final class CalendarConfigurationManager {
   private let config: PickerConfig
   private let minimumDate: Date?
   private let maximumDate: Date?
+  private let shouldShowPrices: Bool
 
-  init(config: PickerConfig, minimumDate: Date?, maximumDate: Date?) {
+  init(
+    config: PickerConfig,
+    minimumDate: Date?,
+    maximumDate: Date?,
+    shouldShowPrices: Bool = false
+  ) {
     self.config = config
     self.minimumDate = minimumDate
     self.maximumDate = maximumDate
+    self.shouldShowPrices = shouldShowPrices
   }
 
   func createConfigurationParameters() -> ConfigurationParameters {
@@ -90,7 +97,9 @@ final class CalendarConfigurationManager {
     monthView.minimumLineSpacing = Constants.UI.minimumLineSpacing
     monthView.minimumInteritemSpacing = Constants.UI.minimumInteritemSpacing
     monthView.showsVerticalScrollIndicator = false
-    monthView.cellSize = Constants.UI.cellSize
+    monthView.cellSize =
+      shouldShowPrices
+      ? Constants.UI.cellSizeWithPrice : Constants.UI.cellSizeWithoutPrice
     monthView.allowsMultipleSelection = Value.isRangeMode
     monthView.allowsRangedSelection = true
     monthView.rangeSelectionMode = .continuous

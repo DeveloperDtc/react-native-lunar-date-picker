@@ -5,6 +5,12 @@ export interface Range {
 
 export type PickerMode = 'range' | 'single';
 
+export type PriceData = {
+  date: number;
+  price: number;
+  isCheapest?: boolean;
+};
+
 export type PresentParams = {
   theme: string;
   language: string;
@@ -15,6 +21,13 @@ export type PresentParams = {
   minimumDate?: number;
   maximumDate?: number;
   initialValue?: Range;
+  /**
+   * Prices data for calendar dates
+   * - undefined/not provided: Price labels will be completely hidden
+   * - empty array []: Price labels will be shown but with empty text for dates without data
+   * - array with data: Price labels will be shown with actual price data
+   */
+  prices?: PriceData[];
 };
 
 /**
@@ -29,6 +42,8 @@ export type CustomStyle = {
   selectedTextColor: string;
   weekendLabelColor: string;
   specialDayLabelColor: string;
+  priceLabelColor: string;
+  cheapestPriceLabelColor: string;
 
   monthLabelColor: string;
 

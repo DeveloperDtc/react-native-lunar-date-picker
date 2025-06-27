@@ -47,7 +47,8 @@ final class PickerController<Value: PickerValue>: UIViewController {
     let configManager = CalendarConfigurationManager(
       config: self.config,
       minimumDate: self.privateMinimumDate,
-      maximumDate: self.privateMaximumDate
+      maximumDate: self.privateMaximumDate,
+      shouldShowPrices: self.shouldShowPrices
     )
     let monthView = configManager.createCalendarView(for: Value.self)
     monthView.ibCalendarDelegate = self
@@ -76,6 +77,12 @@ final class PickerController<Value: PickerValue>: UIViewController {
 
   /// Cache for cell view configurations
   internal var viewConfigs: [IndexPath: DayCell.ViewConfig] = [:]
+
+  /// Cache for prices
+  private var prices: [Double: PriceData] = [:]
+
+  /// Flag to control whether price labels should be shown
+  internal var shouldShowPrices: Bool = false
 
   /// Date constraints
   internal var privateMinimumDate: Date?
@@ -165,6 +172,26 @@ final class PickerController<Value: PickerValue>: UIViewController {
     }
 
     viewController.present(navVc, animated: flag, completion: completion)
+  }
+
+  /// Updates prices for the calendar
+  /// - Parameter newPrices: List of price data to update
+  public func updatePrices(_ newPrices: [PriceData]) {
+    prices.removeAll()
+    for (index, priceData) in newPrices.enumerated() {
+      // Use index as key since we'll search by date comparison anyway
+      prices[Double(index)] = priceData
+
+      let priceDate = Date(timeIntervalSince1970: priceData.date / 1000)
+    }
+
+    // Refresh calendar view
+    viewConfigs.removeAll()
+
+    // Force reload all visible cells
+    DispatchQueue.main.async {
+      self.calendarView.reloadData()
+    }
   }
 
   // MARK: - Private Methods
@@ -275,7 +302,10 @@ final class PickerController<Value: PickerValue>: UIViewController {
         ? self.config.dayCell.weekendLabelColor
         : self.config.dayCell.dateLabelColor
 
-      let lunarDate = getVietnameseLunarDate(date, self.config.calendar.timeZone)
+      let lunarDate = getVietnameseLunarDate(
+        date,
+        self.config.calendar.timeZone
+      )
 
       newConfig.lunarDateLabelText =
         lunarDate.day == 1
@@ -284,6 +314,45 @@ final class PickerController<Value: PickerValue>: UIViewController {
         lunarDate.day == 1
         ? self.config.dayCell.specialDateLabelColor
         : self.config.dayCell.lunarDateLabelColor
+
+      // Add price information if prices should be shown
+      if shouldShowPrices {
+        // Find price by comparing dates instead of exact timestamps
+        var foundPriceData: PriceData? = nil
+
+        // Create calendar for date comparison
+        let calendar = Calendar.current
+
+        for (_, priceData) in prices {
+          // Convert JS timestamp to Date
+          let priceDate = Date(timeIntervalSince1970: priceData.date / 1000)
+
+          // Compare dates (ignore time)
+          if calendar.isDate(date, inSameDayAs: priceDate) {
+            foundPriceData = priceData
+            break
+          }
+        }
+
+        if let foundData = foundPriceData {
+        } else {
+          for (_, priceData) in prices {
+            let priceDate = Date(timeIntervalSince1970: priceData.date / 1000)
+          }
+        }
+
+        if let priceData = foundPriceData {
+          newConfig.priceLabelText = formatPrice(priceData.price)
+          newConfig.priceLabelColor =
+            (priceData.isCheapest == true)
+            ? self.config.dayCell.cheapestPriceLabelColor
+            : self.config.dayCell.priceLabelColor
+        } else {
+          // If prices should be shown but no data for this date, show empty text
+          newConfig.priceLabelText = ""
+        }
+      }
+      // If prices should not be shown, priceLabelText remains nil
 
       self.viewConfigs[indexPath] = newConfig
       cell.configure(for: newConfig)
@@ -396,6 +465,16 @@ final class PickerController<Value: PickerValue>: UIViewController {
         done()
       }
     }
+  }
+
+  private func formatPrice(_ price: Double) -> String {
+    let millions = price / 1_000_000
+    if millions > 1 {
+      return String(format: "%.2ftr", millions)
+    }
+
+    let k = price / 1_000
+    return String(format: "%.0fk", k)
   }
 
   private func selectRange(_ range: PickerRange, in calendar: JTACMonthView) {
