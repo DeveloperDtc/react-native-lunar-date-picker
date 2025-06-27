@@ -124,6 +124,13 @@ final class DayCell: JTACDayCell {
     configureVisibility(config)
     configureContent(config)
     configureRangeViews(config)
+    
+    // Ensure corner radius is updated for visible selection
+    if !config.isSelectedViewHidden {
+      DispatchQueue.main.async {
+        self.updateSelectionBackgroundCornerRadius()
+      }
+    }
   }
 
   // MARK: - Private Methods
@@ -233,10 +240,26 @@ final class DayCell: JTACDayCell {
   }
 
   private func updateSelectionBackgroundCornerRadius() {
-    selectionBackgroundView.layer.cornerRadius = max(
-      selectionBackgroundView.frame.width,
-      selectionBackgroundView.frame.height
-    ) / 2
+    // Use actual frame if available, otherwise estimate based on constraints
+    let frame = selectionBackgroundView.frame
+    let radius: CGFloat
+    
+    if frame.width > 0 && frame.height > 0 {
+      // Use actual frame
+      radius = max(frame.width, frame.height) / 2
+    } else {
+      // Estimate radius based on dateContainerView or fallback to a reasonable default
+      let containerFrame = dateContainerView.frame
+      if containerFrame.height > 0 {
+        // Based on constraint: heightAnchor = dateContainerView.heightAnchor + 8
+        radius = (containerFrame.height + 8) / 2
+      } else {
+        // Fallback radius for different cell sizes
+        radius = 20 // Reasonable default for circular selection
+      }
+    }
+    
+    selectionBackgroundView.layer.cornerRadius = radius
   }
 
   private func resetCell() {
@@ -263,7 +286,21 @@ final class DayCell: JTACDayCell {
     
     dateLabel.isHidden = !hasDateContent
     lunarDateLabel.isHidden = !hasDateContent
+    
+    let wasHidden = selectionBackgroundView.isHidden
     selectionBackgroundView.isHidden = config.isSelectedViewHidden
+    
+    // Force update corner radius when selection becomes visible
+    if wasHidden && !config.isSelectedViewHidden {
+      setNeedsLayout()
+      layoutIfNeeded()
+      updateSelectionBackgroundCornerRadius()
+      
+      // Additional update on next run loop to ensure frame is ready
+      DispatchQueue.main.async {
+        self.updateSelectionBackgroundCornerRadius()
+      }
+    }
     
     isUserInteractionEnabled = hasDateContent && config.isDateEnabled && config.lunarDateLabelText != nil
     clipsToBounds = !hasDateContent || config.lunarDateLabelText == nil
