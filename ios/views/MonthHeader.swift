@@ -73,8 +73,7 @@ final class MonthHeader: JTACMonthReusableView {
     )
   }
 
-  internal func configure(for date: Date) {
-    let calendar = Calendar.current
+  internal func configure(for date: Date, calendar: Calendar = .current) {
     let monthIndex = calendar.component(.month, from: date) - 1  // Month index is zero-based
     let year = calendar.component(.year, from: date)
 

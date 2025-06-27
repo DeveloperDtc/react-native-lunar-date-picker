@@ -26,61 +26,81 @@ final class CalendarConfigurationManager {
     self.shouldShowPrices = shouldShowPrices
   }
 
-  func createConfigurationParameters() -> ConfigurationParameters {
-    let dateFormatter = DateFormatter()
-    dateFormatter.dateFormat = "yyyy MM dd"
-    dateFormatter.timeZone = config.calendar.timeZone
-    dateFormatter.locale = config.calendar.locale
+  // Cached date formatter for better performance
+  private lazy var dateFormatter: DateFormatter = {
+    let formatter = DateFormatter()
+    formatter.dateFormat = "yyyy MM dd"
+    formatter.timeZone = config.calendar.timeZone
+    formatter.locale = config.calendar.locale
+    return formatter
+  }()
 
+  func createConfigurationParameters() -> ConfigurationParameters {
     let currentDate = Date()
-    let calendar = Calendar.current
+    let calendar = config.calendar
 
     // Calculate date range (10 years before and after)
-    let tenYearsBefore = calendar.date(
+    guard let tenYearsBefore = calendar.date(
       byAdding: .year,
       value: -config.yearRangeOffset,
       to: currentDate
-    )!
+    ),
     let tenYearsAfter = calendar.date(
       byAdding: .year,
       value: config.yearRangeOffset,
       to: currentDate
-    )!
-
-    var startDate = dateFormatter.date(
+    ),
+    let startDate = dateFormatter.date(
       from: dateFormatter.string(from: tenYearsBefore)
-    )!
-    var endDate = dateFormatter.date(
+    ),
+    let endDate = dateFormatter.date(
       from: dateFormatter.string(from: tenYearsAfter)
-    )!
+    ) else {
+      // Fallback to reasonable defaults if date calculation fails
+      let fallbackStart = calendar.date(byAdding: .year, value: -10, to: currentDate) ?? currentDate
+      let fallbackEnd = calendar.date(byAdding: .year, value: 10, to: currentDate) ?? currentDate
+      return ConfigurationParameters(
+        startDate: fallbackStart,
+        endDate: fallbackEnd,
+        numberOfRows: Constants.Calendar.numberOfRows,
+        calendar: calendar,
+        generateInDates: .forAllMonths,
+        generateOutDates: .tillEndOfRow,
+        firstDayOfWeek: nil,
+        hasStrictBoundaries: true
+      )
+    }
+
+    var adjustedStartDate = startDate
+    var adjustedEndDate = endDate
 
     // Adjust end date based on maximum date constraint
     if let maximumDate = self.maximumDate,
-      let endOfNextMonth = self.config.calendar.date(
+      let endOfNextMonth = calendar.date(
         byAdding: .month,
         value: 0,
         to: maximumDate
-      )?.endOfMonth(in: self.config.calendar)
+      )?.endOfMonth(in: calendar)
     {
-      endDate = endOfNextMonth
+      adjustedEndDate = endOfNextMonth
     }
 
     // Adjust start date based on minimum date constraint
     if let minimumDate = self.minimumDate,
-      let startOfPreviousMonth = self.config.calendar.date(
+      let startOfPreviousMonth = calendar.date(
         byAdding: .month,
         value: 0,
         to: minimumDate
-      )?.startOfMonth(in: self.config.calendar)
+      )?.startOfMonth(in: calendar)
     {
-      startDate = startOfPreviousMonth
+      adjustedStartDate = startOfPreviousMonth
     }
 
     return ConfigurationParameters(
-      startDate: startDate,
-      endDate: endDate,
+      startDate: adjustedStartDate,
+      endDate: adjustedEndDate,
       numberOfRows: Constants.Calendar.numberOfRows,
-      calendar: self.config.calendar,
+      calendar: calendar,
       generateInDates: .forAllMonths,
       generateOutDates: .tillEndOfRow,
       firstDayOfWeek: nil,

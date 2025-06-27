@@ -69,6 +69,11 @@ enum Constants {
     ]
   }
 
+  // MARK: - Performance Configuration
+  enum Performance {
+    static let maxCacheSize = 500
+  }
+
   // MARK: - Date Range Configuration
   enum Julian {
     static let dayOffset = 2415021.076998695

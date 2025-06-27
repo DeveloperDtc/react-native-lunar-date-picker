@@ -55,7 +55,7 @@ extension PickerController: JTACMonthViewDataSource {
       ) as! MonthHeader
 
     header.applyConfig(config.monthHeader)
-    header.configure(for: range.start)
+    header.configure(for: range.start, calendar: config.calendar)
 
     return header
   }

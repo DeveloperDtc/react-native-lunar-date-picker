@@ -148,15 +148,6 @@ final class PickerPresenter: PickerPresenting {
     prices: [PriceData],
     shouldShowPrices: Bool
   ) {
-    print("🔍 iOS Debug - configurePricesProperties:")
-    print("  shouldShowPrices: \(shouldShowPrices)")
-    print("  prices count: \(prices.count)")
-    for (index, price) in prices.enumerated() {
-      print(
-        "  price[\(index)]: date=\(price.date), price=\(price.price), isCheapest=\(price.isCheapest ?? false)"
-      )
-    }
-
     controller.shouldShowPrices = shouldShowPrices
     if shouldShowPrices {
       controller.updatePrices(prices)

@@ -23,6 +23,13 @@ final class WeekView: UIView {
 
   private let config: PickerConfig.WeekView
   private let calendar: Calendar
+  
+  // Cached weekend indices for better performance
+  private lazy var weekendIndices: Set<Int> = {
+    let weekendCount = 2 // Last 2 days are typically weekend (SAT, SUN)
+    let totalDays = config.weekdayNames.count
+    return Set((totalDays - weekendCount)..<totalDays)
+  }()
 
   init(calendar: Calendar, config: PickerConfig.WeekView) {
     self.config = config
@@ -45,17 +52,16 @@ final class WeekView: UIView {
   }
 
   private func configureSubviews() {
-
-    for weekdaySymbol in self.config.weekdayNames {
+    for (index, weekdaySymbol) in self.config.weekdayNames.enumerated() {
       self.stackView.addArrangedSubview(
-        self.makeWeekLabel(for: weekdaySymbol)
+        self.makeWeekLabel(for: weekdaySymbol, isWeekend: weekendIndices.contains(index))
       )
     }
 
     self.addSubview(self.stackView)
   }
 
-  func makeWeekLabel(for symbol: String) -> UILabel {
+  func makeWeekLabel(for symbol: String, isWeekend: Bool) -> UILabel {
     let label = UILabel()
     label.text = symbol.uppercased()
     label.font = .systemFont(
@@ -64,7 +70,6 @@ final class WeekView: UIView {
     )
     label.textAlignment = .center
 
-    let isWeekend = isWeekendDay(weekdaySymbol: symbol)
     label.textColor =
       (isWeekend ? self.config.weekendLabelColor : self.config.weekLabelColor)
       .toUIColor()
@@ -90,11 +95,7 @@ final class WeekView: UIView {
     ])
   }
 
-  private func isWeekendDay(weekdaySymbol: String) -> Bool {
-    let weekend = Array(self.config.weekdayNames.suffix(2))
 
-    return weekend.contains(weekdaySymbol)
-  }
 
 }
 

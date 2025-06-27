@@ -10,19 +10,25 @@ import Foundation
 extension Date {
 
   func startOfMonth(in calendar: Calendar = .current) -> Date {
-    calendar.date(
+    guard let startOfMonth = calendar.date(
       from: calendar.dateComponents(
         [.year, .month],
         from: calendar.startOfDay(for: self)
       )
-    )!.startOfDay(in: calendar)
+    ) else {
+      return calendar.startOfDay(for: self)
+    }
+    return startOfMonth.startOfDay(in: calendar)
   }
 
   func endOfMonth(in calendar: Calendar = .current) -> Date {
-    calendar.date(
+    guard let endOfMonth = calendar.date(
       byAdding: DateComponents(month: 1, day: -1),
       to: self.startOfMonth(in: calendar)
-    )!.endOfDay(in: calendar)
+    ) else {
+      return self.endOfDay(in: calendar)
+    }
+    return endOfMonth.endOfDay(in: calendar)
   }
 
   func isInSameDay(in calendar: Calendar = .current, date: Date) -> Bool {
@@ -35,11 +41,24 @@ extension Date {
   }
 
   func startOfDay(in calendar: Calendar = .current) -> Date {
-    calendar.date(bySettingHour: 0, minute: 0, second: 0, of: self)!
+    calendar.startOfDay(for: self)
+  }
+  
+  func startOfDay() -> Date {
+    Calendar.current.startOfDay(for: self)
   }
 
   func endOfDay(in calendar: Calendar = .current) -> Date {
-    calendar.date(bySettingHour: 23, minute: 59, second: 59, of: self)!
+    guard let startOfNextDay = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: self)),
+          let endOfDay = calendar.date(byAdding: .second, value: -1, to: startOfNextDay) else {
+      // Fallback to 23:59:59 if date calculation fails
+      return calendar.date(bySettingHour: 23, minute: 59, second: 59, of: self) ?? self
+    }
+    return endOfDay
+  }
+  
+  func endOfDay() -> Date {
+    endOfDay(in: Calendar.current)
   }
 
 }

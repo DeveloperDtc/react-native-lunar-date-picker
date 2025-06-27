@@ -75,11 +75,23 @@ final class PickerController<Value: PickerValue>: UIViewController {
   internal let dayCellReuseIdentifier = "DayCellReuseIdentifier"
   internal let monthHeaderReuseIdentifier = "MonthHeaderReuseIdentifier"
 
-  /// Cache for cell view configurations
-  internal var viewConfigs: [IndexPath: DayCell.ViewConfig] = [:]
+  /// Cache for cell view configurations with size limit
+  internal var viewConfigs: [IndexPath: DayCell.ViewConfig] = [:] {
+    didSet {
+      // Limit cache size to prevent memory issues
+      if viewConfigs.count > Constants.Performance.maxCacheSize {
+        viewConfigs.removeAll()
+      }
+    }
+  }
 
-  /// Cache for prices
-  private var prices: [Double: PriceData] = [:]
+  /// Optimized price lookup using date-based key for O(1) access
+  private var pricesByDate: [String: PriceData] = [:]
+  
+  /// Reusable calendar instance for better performance
+  private var calendar: Calendar {
+    return self.config.calendar
+  }
 
   /// Flag to control whether price labels should be shown
   internal var shouldShowPrices: Bool = false
@@ -90,6 +102,15 @@ final class PickerController<Value: PickerValue>: UIViewController {
 
   /// Date formatter for day labels
   private var dayFormatter = DateFormatter()
+  
+  /// Date formatter for price keys (reusable)
+  private lazy var dateKeyFormatter: DateFormatter = {
+    let formatter = DateFormatter()
+    formatter.dateFormat = "yyyy-MM-dd"
+    formatter.locale = Locale(identifier: "en_US_POSIX")
+    formatter.timeZone = self.config.calendar.timeZone
+    return formatter
+  }()
 
   /// Currently selected value
   private var value: Value?
@@ -174,21 +195,25 @@ final class PickerController<Value: PickerValue>: UIViewController {
     viewController.present(navVc, animated: flag, completion: completion)
   }
 
-  /// Updates prices for the calendar
+  /// Updates prices for the calendar with optimized O(1) lookup
   /// - Parameter newPrices: List of price data to update
   public func updatePrices(_ newPrices: [PriceData]) {
-    prices.removeAll()
-    for (index, priceData) in newPrices.enumerated() {
-      // Use index as key since we'll search by date comparison anyway
-      prices[Double(index)] = priceData
-
+    pricesByDate.removeAll()
+    
+    // Create O(1) lookup dictionary using date string keys
+    for priceData in newPrices {
       let priceDate = Date(timeIntervalSince1970: priceData.date / 1000)
+      let normalizedDate = priceDate.startOfDay(in: self.config.calendar)
+      let dateKey = dateKeyFormatter.string(from: normalizedDate)
+      pricesByDate[dateKey] = priceData
     }
 
-    // Refresh calendar view
+
+    
+    // Clear cache to force regeneration with new prices
     viewConfigs.removeAll()
 
-    // Force reload all visible cells
+    // Reload calendar on main queue
     DispatchQueue.main.async {
       self.calendarView.reloadData()
     }
@@ -197,8 +222,7 @@ final class PickerController<Value: PickerValue>: UIViewController {
   // MARK: - Private Methods
 
   private func configureUI() {
-    self.view.backgroundColor = self.config.controller.backgroundColor
-      .toUIColor()
+    self.view.backgroundColor = self.config.controller.backgroundColor.toUIColor()
     self.navigationItem.largeTitleDisplayMode = .never
     self.navigationItem.titleView = self.titleUI
     self.navigationItem.leftBarButtonItem = self.cancelBarButtonItem
@@ -266,11 +290,8 @@ final class PickerController<Value: PickerValue>: UIViewController {
     } else {
       let nowDate = Date()
       let targetDate = self.privateMaximumDate ?? nowDate
-      if targetDate < nowDate {
-        self.calendarView.scrollToHeaderForDate(targetDate)
-      } else {
-        self.calendarView.scrollToHeaderForDate(Date())
-      }
+      let scrollDate = targetDate < nowDate ? targetDate : nowDate
+      self.calendarView.scrollToHeaderForDate(scrollDate)
     }
   }
 
@@ -281,81 +302,77 @@ final class PickerController<Value: PickerValue>: UIViewController {
     indexPath: IndexPath
   ) {
     guard let cell = cell as? DayCell else { return }
+    
     cell.applyConfig(self.config)
+    
     if let cachedConfig = self.viewConfigs[indexPath] {
       cell.configure(for: cachedConfig)
     } else {
-      var newConfig = DayCell.makeViewConfig(
-        for: cellState,
-        minimumDate: self.privateMinimumDate,
-        maximumDate: self.privateMaximumDate,
-        rangeValue: self.value as? PickerRange,
-        calendar: self.config.calendar,
-      )
+      let newConfig = createCellConfig(for: cellState, date: date)
+      self.viewConfigs[indexPath] = newConfig
+      cell.configure(for: newConfig)
+    }
+  }
+  
+  /// Creates cell configuration with optimized price lookup
+  private func createCellConfig(for cellState: CellState, date: Date) -> DayCell.ViewConfig {
+    var config = DayCell.makeViewConfig(
+      for: cellState,
+      minimumDate: self.privateMinimumDate,
+      maximumDate: self.privateMaximumDate,
+      rangeValue: self.value as? PickerRange,
+      calendar: self.config.calendar
+    )
 
-      if newConfig.dateLabelText != nil {
-        newConfig.dateLabelText = self.dayFormatter.string(from: date)
+    // Only configure content for dates that belong to current month
+    if cellState.dateBelongsTo == .thisMonth {
+      // Configure date label
+      if config.dateLabelText != nil {
+        config.dateLabelText = self.dayFormatter.string(from: date)
       }
 
-      newConfig.dateLabelColor =
-        self.config.calendar.isDateInWeekend(date)
+      // Configure date label color based on weekend
+      config.dateLabelColor = self.config.calendar.isDateInWeekend(date)
         ? self.config.dayCell.weekendLabelColor
         : self.config.dayCell.dateLabelColor
 
-      let lunarDate = getVietnameseLunarDate(
-        date,
-        self.config.calendar.timeZone
-      )
-
-      newConfig.lunarDateLabelText =
-        lunarDate.day == 1
-        ? "\(lunarDate.day)/\(lunarDate.month)" : "\(lunarDate.day)"
-      newConfig.lunarDateLabelColor =
-        lunarDate.day == 1
-        ? self.config.dayCell.specialDateLabelColor
-        : self.config.dayCell.lunarDateLabelColor
-
-      // Add price information if prices should be shown
+      // Configure lunar date
+      configureLunarDate(for: &config, date: date)
+      
+      // Configure price information if needed
       if shouldShowPrices {
-        // Find price by comparing dates instead of exact timestamps
-        var foundPriceData: PriceData? = nil
-
-        // Create calendar for date comparison
-        let calendar = Calendar.current
-
-        for (_, priceData) in prices {
-          // Convert JS timestamp to Date
-          let priceDate = Date(timeIntervalSince1970: priceData.date / 1000)
-
-          // Compare dates (ignore time)
-          if calendar.isDate(date, inSameDayAs: priceDate) {
-            foundPriceData = priceData
-            break
-          }
-        }
-
-        if let foundData = foundPriceData {
-        } else {
-          for (_, priceData) in prices {
-            let priceDate = Date(timeIntervalSince1970: priceData.date / 1000)
-          }
-        }
-
-        if let priceData = foundPriceData {
-          newConfig.priceLabelText = formatPrice(priceData.price)
-          newConfig.priceLabelColor =
-            (priceData.isCheapest == true)
-            ? self.config.dayCell.cheapestPriceLabelColor
-            : self.config.dayCell.priceLabelColor
-        } else {
-          // If prices should be shown but no data for this date, show empty text
-          newConfig.priceLabelText = ""
-        }
+        configurePriceInfo(for: &config, date: date)
       }
-      // If prices should not be shown, priceLabelText remains nil
+    }
 
-      self.viewConfigs[indexPath] = newConfig
-      cell.configure(for: newConfig)
+    return config
+  }
+  
+  /// Configures lunar date information for the cell
+  private func configureLunarDate(for config: inout DayCell.ViewConfig, date: Date) {
+    let lunarDate = getVietnameseLunarDate(date, self.config.calendar.timeZone)
+    
+    config.lunarDateLabelText = lunarDate.day == 1
+      ? "\(lunarDate.day)/\(lunarDate.month)"
+      : "\(lunarDate.day)"
+    
+    config.lunarDateLabelColor = lunarDate.day == 1
+      ? self.config.dayCell.specialDateLabelColor
+      : self.config.dayCell.lunarDateLabelColor
+  }
+  
+  /// Configures price information with O(1) lookup
+  private func configurePriceInfo(for config: inout DayCell.ViewConfig, date: Date) {
+    let normalizedDate = date.startOfDay(in: self.config.calendar)
+    let dateKey = dateKeyFormatter.string(from: normalizedDate)
+    
+    if let priceData = pricesByDate[dateKey] {
+      config.priceLabelText = formatPrice(priceData.price)
+      config.priceLabelColor = priceData.isCheapest == true
+        ? self.config.dayCell.cheapestPriceLabelColor
+        : self.config.dayCell.priceLabelColor
+    } else {
+      config.priceLabelText = ""
     }
   }
 
@@ -380,90 +397,36 @@ final class PickerController<Value: PickerValue>: UIViewController {
     }
   }
 
+  // MARK: - Range Selection Logic
+  
   internal func handleDateTap(in calendar: JTACMonthView, date: Date) {
     switch Value.mode {
     case .single:
-      self.value = date as? Value
-      self.selectValue(date as? Value, in: calendar)
-      done()
-      return
-
+      handleSingleDateSelection(date: date, calendar: calendar)
     case .range:
-      var newValue: PickerRange!
-      var shouldComplete = false
-
-      if let currentValue = self.value as? PickerRange {
-        let rangeSelected = !currentValue.fromDate.isInSameDay(
-          date: currentValue.toDate
-        )
-
-        // Special case: We have initialValue.from but no 'to' selected yet
-        // This means user provided initialValue with 'from' and now wants to select 'to'
-        if !rangeSelected && self.initialValue != nil {
-          if date < currentValue.fromDate {
-            // User selected earlier date, update from date and continue waiting for to date
-            newValue = .from(
-              date.startOfDay(in: self.config.calendar),
-              to: date.startOfDay(in: self.config.calendar)
-            )
-            shouldComplete = false
-          } else {
-            // User selected later date, set as to date and complete
-            let newToDate = date.endOfDay(in: self.config.calendar)
-            newValue = .from(currentValue.fromDate, to: newToDate)
-            shouldComplete = true
-          }
-        }
-        // nếu không cho thay đổi khoảng và from, to không cùng ngày
-        else if rangeSelected {
-          newValue = .from(
-            date.startOfDay(in: self.config.calendar),
-            to: date.endOfDay(in: self.config.calendar)
-          )
-        }
-        // nếu ngày vừa chọn cùng 1 ngày với ngày from
-        else if date.isInSameDay(
-          in: self.config.calendar,
-          date: currentValue.fromDate
-        ) {
-          let newToDate = date.endOfDay(in: self.config.calendar)
-          newValue = .from(currentValue.fromDate, to: newToDate)
-          shouldComplete = true
-        }
-        // nếu ngày vừa chọn cùng 1 ngày với ngày to
-        else if date.isInSameDay(
-          in: self.config.calendar,
-          date: currentValue.toDate
-        ) {
-          let newFromDate = date.startOfDay(in: self.config.calendar)
-          newValue = .from(newFromDate, to: currentValue.toDate)
-          shouldComplete = true
-        }
-        // nếu ngày vừa chọn nằm trước ngày from
-        else if date < currentValue.fromDate {
-          newValue = .from(
-            date.startOfDay(in: self.config.calendar),
-            to: date.endOfDay(in: self.config.calendar)
-          )
-        } else {
-          let newToDate = date.endOfDay(in: self.config.calendar)
-          newValue = .from(currentValue.fromDate, to: newToDate)
-          shouldComplete = true
-        }
-
-      } else {
-        newValue = .from(
-          date.startOfDay(in: self.config.calendar),
-          to: date.startOfDay(in: self.config.calendar)
-        )
-      }
-
-      self.value = newValue as? Value
-      self.selectValue(newValue as? Value, in: calendar)
-
-      if shouldComplete {
-        done()
-      }
+      handleRangeDateSelection(date: date, calendar: calendar)
+    }
+  }
+  
+  private func handleSingleDateSelection(date: Date, calendar: JTACMonthView) {
+    self.value = date as? Value
+    self.selectValue(date as? Value, in: calendar)
+    done()
+  }
+  
+  private func handleRangeDateSelection(date: Date, calendar: JTACMonthView) {
+    let dateHelper = DateRangeHelper(calendar: self.config.calendar)
+    let newRange = dateHelper.calculateNewRange(
+      currentRange: self.value as? PickerRange,
+      selectedDate: date,
+      hasInitialValue: self.initialValue != nil
+    )
+    
+    self.value = newRange.range as? Value
+    self.selectValue(newRange.range as? Value, in: calendar)
+    
+    if newRange.shouldComplete {
+      done()
     }
   }
 
@@ -504,5 +467,119 @@ extension PickerConfig {
     public var cancelColor = ColorWrapper.systemBlue
     public var titleColor = ColorWrapper.customBlack
     public var backgroundColor = ColorWrapper.customWhite
+  }
+}
+
+// MARK: - Helper Classes
+
+/// Helper class to manage date range selection logic
+private struct DateRangeHelper {
+  let calendar: Calendar
+  
+  struct RangeResult {
+    let range: PickerRange
+    let shouldComplete: Bool
+  }
+  
+  func calculateNewRange(
+    currentRange: PickerRange?,
+    selectedDate: Date,
+    hasInitialValue: Bool
+  ) -> RangeResult {
+    
+    guard let currentValue = currentRange else {
+      return RangeResult(
+        range: .from(
+          selectedDate.startOfDay(in: calendar),
+          to: selectedDate.startOfDay(in: calendar)
+        ),
+        shouldComplete: false
+      )
+    }
+    
+    let rangeSelected = !currentValue.fromDate.isInSameDay(date: currentValue.toDate)
+    
+    // Handle initial value case
+    if !rangeSelected && hasInitialValue {
+      return handleInitialValueCase(currentValue: currentValue, selectedDate: selectedDate)
+    }
+    
+    // Handle range already selected case
+    if rangeSelected {
+      return RangeResult(
+        range: .from(
+          selectedDate.startOfDay(in: calendar),
+          to: selectedDate.endOfDay(in: calendar)
+        ),
+        shouldComplete: false
+      )
+    }
+    
+    // Handle same day selections
+    return handleSameDaySelection(currentValue: currentValue, selectedDate: selectedDate)
+  }
+  
+  private func handleInitialValueCase(currentValue: PickerRange, selectedDate: Date) -> RangeResult {
+    if selectedDate < currentValue.fromDate {
+      return RangeResult(
+        range: .from(
+          selectedDate.startOfDay(in: calendar),
+          to: selectedDate.startOfDay(in: calendar)
+        ),
+        shouldComplete: false
+      )
+    } else {
+      return RangeResult(
+        range: .from(
+          currentValue.fromDate,
+          to: selectedDate.endOfDay(in: calendar)
+        ),
+        shouldComplete: true
+      )
+    }
+  }
+  
+  private func handleSameDaySelection(currentValue: PickerRange, selectedDate: Date) -> RangeResult {
+    // Same day as from date
+    if selectedDate.isInSameDay(in: calendar, date: currentValue.fromDate) {
+      return RangeResult(
+        range: .from(
+          currentValue.fromDate,
+          to: selectedDate.endOfDay(in: calendar)
+        ),
+        shouldComplete: true
+      )
+    }
+    
+    // Same day as to date
+    if selectedDate.isInSameDay(in: calendar, date: currentValue.toDate) {
+      return RangeResult(
+        range: .from(
+          selectedDate.startOfDay(in: calendar),
+          to: currentValue.toDate
+        ),
+        shouldComplete: true
+      )
+    }
+    
+    // Date before from date
+    if selectedDate < currentValue.fromDate {
+      return RangeResult(
+        range: .from(
+          selectedDate.startOfDay(in: calendar),
+          to: selectedDate.endOfDay(in: calendar)
+        ),
+        shouldComplete: false
+      )
+    }
+    
+    // Date after from date
+    return RangeResult(
+      range: .from(
+        currentValue.fromDate,
+        to: selectedDate.endOfDay(in: calendar)
+      ),
+      shouldComplete: true
+    )
   }
 }
