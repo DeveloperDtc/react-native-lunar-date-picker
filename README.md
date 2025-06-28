@@ -327,7 +327,14 @@ yarn example android
 
 ## 🤝 Contributing
 
-See the [contributing guide](CONTRIBUTING.md) to learn how to contribute to the repository and the development workflow.
+We welcome contributions! Please see our [Contributing Guide](CONTRIBUTING.md) to learn how to contribute to the repository and development workflow.
+
+## 📋 Documentation
+
+- **[API Reference](README.md#-api-reference)** - Complete API documentation with examples
+- **[Contributing Guide](CONTRIBUTING.md)** - How to contribute to the project
+- **[Publishing Guide](PUBLISHING.md)** - Steps to publish new versions
+- **[Changelog](CHANGELOG.md)** - Version history and changes
 
 ## 📄 License
 

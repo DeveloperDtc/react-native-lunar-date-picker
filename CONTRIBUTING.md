@@ -1,144 +1,341 @@
-# Contributing
+# Contributing to @datacomvn/lunar-date-picker
 
-Contributions are always welcome, no matter how large or small!
+Thank you for your interest in contributing to the lunar date picker library! This document provides guidelines and information for contributors.
 
-We want this community to be friendly and respectful to each other. Please follow it in all your interactions with the project. Before contributing, please read the [code of conduct](./CODE_OF_CONDUCT.md).
+## 🤝 Code of Conduct
 
-## Development workflow
+This project and everyone participating in it is governed by our [Code of Conduct](CODE_OF_CONDUCT.md). By participating, you are expected to uphold this code.
 
-This project is a monorepo managed using [Yarn workspaces](https://yarnpkg.com/features/workspaces). It contains the following packages:
+## 🚀 Getting Started
 
-- The library package in the root directory.
-- An example app in the `example/` directory.
+### Prerequisites
 
-To get started with the project, run `yarn` in the root directory to install the required dependencies for each package:
+- Node.js 18 or higher
+- Yarn 3.6.1 or higher
+- React Native development environment (iOS/Android)
+- Git
 
-```sh
-yarn
+### Development Setup
+
+1. **Fork and Clone**
+   ```bash
+   git clone https://github.com/YOUR_USERNAME/react-native-lunar-date-picker.git
+   cd react-native-lunar-date-picker
+   ```
+
+2. **Install Dependencies**
+   ```bash
+   yarn install
+   ```
+
+3. **Generate Native Code**
+   ```bash
+   yarn nitrogen
+   ```
+
+4. **Build the Library**
+   ```bash
+   yarn prepare
+   ```
+
+5. **Run Example App**
+   ```bash
+   # iOS
+   yarn example ios
+   
+   # Android
+   yarn example android
+   ```
+
+## 📝 Development Workflow
+
+### Project Structure
+
+```
+├── src/                    # TypeScript source code
+├── android/               # Android native implementation
+├── ios/                   # iOS native implementation  
+├── nitrogen/              # Nitro module specifications
+├── example/               # Example React Native app
+├── lib/                   # Built output (generated)
+└── docs/                  # Documentation
 ```
 
-> Since the project relies on Yarn workspaces, you cannot use [`npm`](https://github.com/npm/cli) for development.
+### Key Technologies
 
-This project uses Nitro Modules. If you're not familiar with how Nitro works, make sure to check the [Nitro Modules Docs](https://nitro.margelo.com/).
+- **Nitro Modules**: For native performance and cross-platform consistency
+- **TypeScript**: For type safety and better developer experience
+- **Kotlin**: For Android native implementation
+- **Swift**: For iOS native implementation
+- **React Native Builder Bob**: For library building and packaging
 
-You need to run [Nitrogen](https://nitro.margelo.com/docs/nitrogen) to generate the boilerplate code required for this project. The example app will not build without this step.
+### Development Commands
 
-Run **Nitrogen** in following cases:
-- When you make changes to any `*.nitro.ts` files.
-- When running the project for the first time (since the generated files are not committed to the repository).
+```bash
+# Development
+yarn typecheck          # Type checking
+yarn lint               # Linting
+yarn test               # Run tests
+yarn nitrogen           # Generate native code
+yarn prepare            # Build library
 
-To invoke **Nitrogen**, use the following command:
+# Example app
+yarn example ios        # Run on iOS
+yarn example android    # Run on Android
 
-```sh
-yarn nitrogen
+# Maintenance
+yarn clean              # Clean build outputs
 ```
 
-The [example app](/example/) demonstrates usage of the library. You need to run it to test any changes you make.
+## 🐛 Reporting Issues
 
-It is configured to use the local version of the library, so any changes you make to the library's source code will be reflected in the example app. Changes to the library's JavaScript code will be reflected in the example app without a rebuild, but native code changes will require a rebuild of the example app.
+### Before Submitting an Issue
 
-If you want to use Android Studio or XCode to edit the native code, you can open the `example/android` or `example/ios` directories respectively in those editors. To edit the Objective-C or Swift files, open `example/ios/LunarDatePickerExample.xcworkspace` in XCode and find the source files at `Pods > Development Pods > react-native-lunar-date-picker`.
+1. **Search existing issues** to avoid duplicates
+2. **Test with the latest version** of the library
+3. **Reproduce the issue** in the example app if possible
+4. **Check platform-specific issues** (iOS vs Android)
 
-To edit the Java or Kotlin files, open `example/android` in Android studio and find the source files at `react-native-lunar-date-picker` under `Android`.
+### Issue Template
 
-You can use various commands from the root directory to work with the project.
+When creating an issue, please include:
 
-To start the packager:
+- **Environment information** (React Native version, platform, device)
+- **Library version** you're using
+- **Clear description** of the expected vs actual behavior
+- **Minimal reproduction steps** or code example
+- **Screenshots or videos** if applicable
+- **Relevant logs or error messages**
 
-```sh
-yarn example start
+## 💻 Contributing Code
+
+### Branching Strategy
+
+- `main`: Stable release branch
+- `develop`: Development branch for next release
+- `feature/[feature-name]`: Feature development
+- `fix/[bug-description]`: Bug fixes
+- `docs/[documentation-topic]`: Documentation updates
+
+### Pull Request Process
+
+1. **Create a feature branch**
+   ```bash
+   git checkout -b feature/your-feature-name
+   ```
+
+2. **Make your changes**
+   - Follow the coding standards below
+   - Add/update tests as needed
+   - Update documentation if necessary
+
+3. **Test your changes**
+   ```bash
+   yarn typecheck
+   yarn lint
+   yarn test
+   yarn example ios
+   yarn example android
+   ```
+
+4. **Commit your changes**
+   - Use [Conventional Commits](https://conventionalcommits.org/) format
+   - Examples:
+     ```
+     feat: add lazy loading support for price data
+     fix: resolve timezone handling in Android date picker
+     docs: update README with new API examples
+     ```
+
+5. **Push and create PR**
+   ```bash
+   git push origin feature/your-feature-name
+   ```
+   Then create a Pull Request on GitHub
+
+### Code Style Guidelines
+
+#### TypeScript/JavaScript
+
+- Use TypeScript for type safety
+- Follow ESLint configuration
+- Use meaningful variable and function names
+- Add JSDoc comments for public APIs
+- Prefer functional programming patterns
+
+```typescript
+/**
+ * Converts a date string to a Date object using the configured timezone
+ * @param dateString - Date in YYYY-MM-DD format
+ * @param timeZone - Timezone for conversion
+ * @returns Date object or null if parsing fails
+ */
+function dateFromString(dateString: string, timeZone: TimeZone): Date | null {
+  // Implementation
+}
 ```
 
-To run the example app on Android:
+#### Kotlin (Android)
 
-```sh
-yarn example android
+- Follow Kotlin coding conventions
+- Use meaningful class and method names
+- Add KDoc comments for public APIs
+- Prefer data classes for models
+- Use proper null safety
+
+```kotlin
+/**
+ * Converts a date string to a Date object using the specified timezone
+ * @param dateString Date string in YYYY-MM-DD format
+ * @param timeZone Optional timezone, defaults to system timezone
+ * @return Date object or null if parsing fails
+ */
+fun dateFromString(dateString: String, timeZone: TimeZone = TimeZone.getDefault()): Date? {
+    // Implementation
+}
 ```
 
-To run the example app on iOS:
+#### Swift (iOS)
 
-```sh
-yarn example ios
+- Follow Swift naming conventions
+- Use meaningful property and method names
+- Add documentation comments
+- Prefer value types over reference types
+- Use proper optionals
+
+```swift
+/**
+ * Converts a date string to a Date object using the specified timezone
+ * - Parameter dateString: Date string in YYYY-MM-DD format
+ * - Parameter timeZone: Optional timezone, defaults to current timezone
+ * - Returns: Date object or nil if parsing fails
+ */
+func dateFromString(_ dateString: String, timeZone: TimeZone? = nil) -> Date? {
+    // Implementation
+}
 ```
 
-To confirm that the app is running with the new architecture, you can check the Metro logs for a message like this:
+## 🧪 Testing
 
-```sh
-Running "LunarDatePickerExample" with {"fabric":true,"initialProps":{"concurrentRoot":true},"rootTag":1}
-```
+### Test Categories
 
-Note the `"fabric":true` and `"concurrentRoot":true` properties.
+1. **Unit Tests**: Test individual functions and components
+2. **Integration Tests**: Test feature workflows
+3. **Platform Tests**: Test iOS and Android implementations
+4. **Example App Tests**: Test real-world usage
 
-Make sure your code passes TypeScript and ESLint. Run the following to verify:
+### Adding Tests
 
-```sh
-yarn typecheck
-yarn lint
-```
+- Add unit tests for new utility functions
+- Add integration tests for new features
+- Test both iOS and Android platforms
+- Update example app to demonstrate new features
 
-To fix formatting errors, run the following:
+### Running Tests
 
-```sh
-yarn lint --fix
-```
-
-Remember to add tests for your change if possible. Run the unit tests by:
-
-```sh
+```bash
+# Run all tests
 yarn test
+
+# Run tests in watch mode
+yarn test --watch
+
+# Run tests with coverage
+yarn test --coverage
 ```
 
-### Commit message convention
+## 📚 Documentation
 
-We follow the [conventional commits specification](https://www.conventionalcommits.org/en) for our commit messages:
+### Types of Documentation
 
-- `fix`: bug fixes, e.g. fix crash due to deprecated method.
-- `feat`: new features, e.g. add new method to the module.
-- `refactor`: code refactor, e.g. migrate from class components to hooks.
-- `docs`: changes into documentation, e.g. add usage example for the module..
-- `test`: adding or updating tests, e.g. add integration tests using detox.
-- `chore`: tooling changes, e.g. change CI config.
+1. **API Documentation**: In-code JSDoc/KDoc comments
+2. **User Guide**: README.md with examples
+3. **Developer Guide**: This CONTRIBUTING.md
+4. **Change Log**: CHANGELOG.md with version history
 
-Our pre-commit hooks verify that your commit message matches this format when committing.
+### Documentation Standards
 
-### Linting and tests
+- Keep README.md up to date with new features
+- Add examples for new APIs
+- Update CHANGELOG.md with all changes
+- Include TypeScript type definitions
+- Add comments for complex logic
 
-[ESLint](https://eslint.org/), [Prettier](https://prettier.io/), [TypeScript](https://www.typescriptlang.org/)
+## 🔄 Release Process
 
-We use [TypeScript](https://www.typescriptlang.org/) for type checking, [ESLint](https://eslint.org/) with [Prettier](https://prettier.io/) for linting and formatting the code, and [Jest](https://jestjs.io/) for testing.
+### Version Types
 
-Our pre-commit hooks verify that the linter and tests pass when committing.
+- **Patch** (0.0.x): Bug fixes and minor improvements
+- **Minor** (0.x.0): New features, backward compatible
+- **Major** (x.0.0): Breaking changes
 
-### Publishing to npm
+### Release Checklist
 
-We use [release-it](https://github.com/release-it/release-it) to make it easier to publish new versions. It handles common tasks like bumping version based on semver, creating tags and releases etc.
+1. Update CHANGELOG.md
+2. Run full test suite
+3. Test example app on both platforms
+4. Update version in package.json
+5. Create and test build
+6. Publish to npm
+7. Create GitHub release
+8. Update documentation
 
-To publish new versions, run the following:
+See [PUBLISHING.md](PUBLISHING.md) for detailed release instructions.
 
-```sh
-yarn release
-```
+## 🎯 Feature Development Guidelines
 
-### Scripts
+### Before Starting a New Feature
 
-The `package.json` file contains various scripts for common tasks:
+1. **Discuss the feature** in an issue first
+2. **Check existing PRs** to avoid duplicate work
+3. **Consider platform differences** between iOS and Android
+4. **Plan for backward compatibility**
 
-- `yarn`: setup project by installing dependencies.
-- `yarn typecheck`: type-check files with TypeScript.
-- `yarn lint`: lint files with ESLint.
-- `yarn test`: run unit tests with Jest.
-- `yarn example start`: start the Metro server for the example app.
-- `yarn example android`: run the example app on Android.
-- `yarn example ios`: run the example app on iOS.
+### Architecture Considerations
 
-### Sending a pull request
+- **Cross-platform consistency**: Ensure identical behavior on iOS and Android
+- **Performance**: Consider impact on rendering and memory usage
+- **API design**: Keep APIs simple and intuitive
+- **Timezone awareness**: All date operations should respect configured timezone
+- **Native performance**: Leverage Nitro Modules for optimal performance
 
-> **Working on your first pull request?** You can learn how from this _free_ series: [How to Contribute to an Open Source Project on GitHub](https://app.egghead.io/playlists/how-to-contribute-to-an-open-source-project-on-github).
+### Common Development Tasks
 
-When you're sending a pull request:
+#### Adding a New API Method
 
-- Prefer small pull requests focused on one change.
-- Verify that linters and tests are passing.
-- Review the documentation to make sure it looks good.
-- Follow the pull request template when opening a pull request.
-- For pull requests that change the API or implementation, discuss with maintainers first by opening an issue.
+1. Define TypeScript interface in `src/type.ts`
+2. Add method to `src/LunarDatePicker.nitro.ts`
+3. Implement in Android (`android/src/main/java/...`)
+4. Implement in iOS (`ios/...`)
+5. Run `yarn nitrogen` to generate bindings
+6. Add example usage to example app
+7. Update documentation
+
+#### Modifying Date Handling
+
+1. Ensure timezone awareness in all implementations
+2. Test with different timezone configurations
+3. Verify lunar calendar calculations remain accurate
+4. Test edge cases (DST transitions, leap years)
+
+## 🏆 Recognition
+
+Contributors will be recognized in:
+
+- README.md contributors section
+- Release notes for significant contributions
+- GitHub contributor graphs
+
+## 📞 Getting Help
+
+- **GitHub Issues**: For bugs and feature requests
+- **GitHub Discussions**: For questions and community support
+- **Email**: duongnv.datacom@gmail.com for urgent issues
+
+## 📄 License
+
+By contributing, you agree that your contributions will be licensed under the MIT License.
+
+---
+
+Thank you for contributing to make this library better! 🚀

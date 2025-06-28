@@ -1,0 +1,79 @@
+# Changelog
+
+All notable changes to this project will be documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+### Added
+- Comprehensive timezone support across iOS and Android platforms
+- Hash-based change detection for price updates to prevent unnecessary re-renders
+- Partial price updates with `merge` mode for efficient month-specific updates
+- Enhanced documentation with timezone configuration examples
+- Performance optimizations for calendar rendering
+- Better package metadata and keywords for npm discoverability
+
+### Fixed
+- Android date formatting now respects timezone from configuration
+- Calendar operations consistently use configured timezone across all components
+- Variable naming conflict in `CalendarDayView.kt` that caused compilation errors
+- Month visibility detection now uses proper timezone for accurate callbacks
+
+### Changed
+- All `Calendar.getInstance()` calls now use configured timezone instead of system default
+- Price update mechanism optimized to only re-render affected components
+- README updated with comprehensive timezone and performance documentation
+- Package description enhanced to better reflect library capabilities
+
+### Technical Details
+- Updated `DateConverter.kt` to ensure all date formatting uses configured timezone
+- Modified `MultiMonthCalendarAdapter.kt` to use `DateConverter` methods instead of direct formatting
+- Enhanced `CalendarDayView.kt` with proper timezone handling for weekend detection and date comparisons
+- Improved `LunarDatePickerFragment.kt` to initialize calendar with correct timezone from the start
+
+## [0.1.1] - 2024-01-XX
+
+### Added
+- Initial release with lunar calendar support
+- Cross-platform compatibility for iOS and Android
+- Customizable themes and multi-language support
+- Price integration with highlighting for cheapest dates
+- Lazy loading capabilities with month visibility callbacks
+- Single date and date range selection modes
+
+### Features
+- Built with Nitro Modules for native performance
+- Vietnamese lunar calendar calculations
+- Flexible date selection (single/range modes)
+- Rich customization options for themes and colors
+- Price display integration with special highlighting
+- Month-based lazy loading with visibility callbacks
+
+---
+
+## How to Update This Changelog
+
+When making changes to the library:
+
+1. **Add new entries to the `[Unreleased]` section**
+2. **Use appropriate categories:**
+   - `Added` for new features
+   - `Changed` for changes in existing functionality
+   - `Deprecated` for soon-to-be removed features
+   - `Removed` for now removed features
+   - `Fixed` for any bug fixes
+   - `Security` for vulnerability fixes
+
+3. **When releasing a new version:**
+   - Change `[Unreleased]` to the version number and date
+   - Add a new `[Unreleased]` section at the top
+   - Update the version links at the bottom
+
+4. **Follow conventional commit format in descriptions**
+
+## Version Links
+
+[Unreleased]: https://github.com/DeveloperDtc/react-native-lunar-date-picker/compare/v0.1.1...HEAD
+[0.1.1]: https://github.com/DeveloperDtc/react-native-lunar-date-picker/releases/tag/v0.1.1 
