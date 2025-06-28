@@ -190,6 +190,7 @@ final class PickerController<Value: PickerValue>: UIViewController {
     self.configureSubviews()
     self.configureConstraints()
     self.configureInitialState()
+    self.setupCalendarContentInsets()
   }
 
   // MARK: - Public Methods
@@ -323,9 +324,14 @@ final class PickerController<Value: PickerValue>: UIViewController {
 
     NSLayoutConstraint.activate([
       self.calendarView.bottomAnchor.constraint(
-        equalTo: self.view.safeAreaLayoutGuide.bottomAnchor
+        equalTo: self.view.bottomAnchor
       )
     ])
+  }
+  
+  private func setupCalendarContentInsets() {
+    self.calendarView.contentInset.bottom = 20
+    self.calendarView.verticalScrollIndicatorInsets.bottom = 20
   }
 
   private func configureInitialState() {
