@@ -63,19 +63,19 @@ final class LunarDatePicker: HybridLunarDatePickerSpec {
   }
 
   /// Updates prices for the currently displayed calendar
-  /// - Parameter prices: List of price data to update
+  /// - Parameter params: Price update parameters with mode and data
   /// - Throws: An error if update fails
-  public func updatePrices(prices: [PriceData]) throws {
+  public func updatePrices(params: PriceUpdateParams) throws {
     // Ensure we're on the main thread for UI operations
     guard Thread.isMainThread else {
       DispatchQueue.main.async { [weak self] in
-        try? self?.updatePrices(prices: prices)
+        try? self?.updatePrices(params: params)
       }
       return
     }
 
     // Update using coordinator
-    try coordinator.updatePrices(prices)
+    try coordinator.updatePrices(params)
   }
 
   // MARK: - Private Methods

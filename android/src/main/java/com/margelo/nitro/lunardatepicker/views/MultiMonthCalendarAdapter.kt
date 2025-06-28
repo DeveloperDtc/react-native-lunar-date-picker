@@ -23,7 +23,8 @@ class MultiMonthCalendarAdapter(
   private val mode: PickerMode,
   private val minimumDate: Date?,
   private val maximumDate: Date?,
-  private val onDateSelected: (Date) -> Unit
+  private val onDateSelected: (Date) -> Unit,
+  private val onMonthVisible: ((String) -> Unit)? = null
 ) : RecyclerView.Adapter<MultiMonthCalendarAdapter.MonthViewHolder>() {
 
   private var months: List<MonthData> = emptyList()
@@ -33,6 +34,9 @@ class MultiMonthCalendarAdapter(
   private var pricesByDate: Map<String, PriceData> = emptyMap()
   private val dateConverter = DateConverter()
   private var lastPricesHash: Int = 0
+  
+  // Track visible months to avoid duplicate callbacks
+  private val visibleMonths = mutableSetOf<String>()
   
   // Reusable instances to minimize allocations
   private val reusableCalendar: Calendar = Calendar.getInstance().apply {
@@ -127,6 +131,44 @@ class MultiMonthCalendarAdapter(
   }
 
   /**
+   * Updates prices for a specific month (partial update)
+   */
+  fun updatePricesPartial(monthData: MonthPriceData) {
+    // Create new prices map by merging existing data with new month data
+    val currentPricesMap = pricesByDate.toMutableMap()
+    
+    // Remove old prices for this month
+    val monthPrefix = monthData.month // "2024-01"
+    currentPricesMap.entries.removeIf { it.key.startsWith(monthPrefix) }
+    
+    // Add new prices for this month
+    monthData.prices.toList().forEach { priceData ->
+      currentPricesMap[priceData.date] = priceData
+    }
+    
+    // Update with new data
+    pricesByDate = currentPricesMap
+    shouldShowPrices = true
+    
+    // Find and notify only the affected month
+    runOnMainThread {
+      notifyMonthChanged(monthData.month)
+    }
+  }
+  
+  /**
+   * Notifies only the specific month that changed
+   */
+  private fun notifyMonthChanged(monthKey: String) {
+    val position = months.indexOfFirst { monthData ->
+      formatMonthKey(monthData.calendar) == monthKey
+    }
+    if (position >= 0) {
+      notifyItemChanged(position)
+    }
+  }
+
+  /**
    * Finds the position of the month containing the given date
    * @return position index or -1 if not found
    */
@@ -150,6 +192,13 @@ class MultiMonthCalendarAdapter(
   override fun onBindViewHolder(holder: MonthViewHolder, position: Int) {
     val monthData = months[position]
     holder.bind(monthData)
+    
+    // Detect month visibility for lazy loading
+    val monthKey = formatMonthKey(monthData.calendar)
+    if (!visibleMonths.contains(monthKey)) {
+      visibleMonths.add(monthKey)
+      onMonthVisible?.invoke(monthKey)
+    }
   }
 
   override fun getItemCount(): Int = months.size
@@ -291,6 +340,20 @@ class MultiMonthCalendarAdapter(
       reusableCalendar.get(Calendar.DAY_OF_MONTH)
     )
   }
+  
+  /**
+   * Formats calendar to month key for month visibility detection
+   */
+  @SuppressLint("DefaultLocale")
+  private fun formatMonthKey(calendar: Calendar): String {
+    return String.format(
+      "%04d-%02d",
+      calendar.get(Calendar.YEAR),
+      calendar.get(Calendar.MONTH) + 1
+    )
+  }
+  
+
 
   /**
    * ViewHolder for month view

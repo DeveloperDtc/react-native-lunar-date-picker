@@ -18,6 +18,9 @@ final class LunarDatePickerCoordinator {
   private var globalConfig: ConfigParams?
   private var currentRangeController: PickerController<PickerRange>?
   private var currentDateController: PickerController<Date>?
+  
+  // Store the onMonthVisible callback
+  private var onMonthVisibleCallback: ((String) -> Void)?
 
   // MARK: - Initialization
 
@@ -45,16 +48,22 @@ final class LunarDatePickerCoordinator {
   }
 
   /// Updates prices for the currently displayed calendar
-  /// - Parameter prices: List of price data to update
+  /// - Parameter params: Price update parameters with mode and data
   /// - Throws: An error if update fails
-  func updatePrices(_ prices: [PriceData]) throws {
+  func updatePrices(_ params: PriceUpdateParams) throws {
     if let controller = currentRangeController {
-      controller.updatePrices(prices)
+      controller.updatePrices(params)
     } else if let controller = currentDateController {
-      controller.updatePrices(prices)
+      controller.updatePrices(params)
     } else {
       throw LunarDatePickerError.presentationFailed
     }
+  }
+  
+  /// Called when a month becomes visible in the calendar
+  /// - Parameter month: Month in format "YYYY-MM"
+  func notifyMonthVisible(_ month: String) {
+    onMonthVisibleCallback?(month)
   }
 
   /// Presents the date picker with the specified parameters
@@ -65,9 +74,15 @@ final class LunarDatePickerCoordinator {
       throw LunarDatePickerError.noRootViewController
     }
 
+    // Store the onMonthVisible callback
+    onMonthVisibleCallback = params.onMonthVisible
+
     let pickerController = presenter.createPickerController(
       from: params,
-      globalConfig: globalConfig
+      globalConfig: globalConfig,
+      onMonthVisible: params.onMonthVisible != nil ? { [weak self] month in
+        self?.notifyMonthVisible(month)
+      } : nil
     )
 
     switch pickerController {
@@ -113,6 +128,9 @@ final class LunarDatePickerCoordinator {
         let self = self
       else { return }
 
+      // Clear callback on completion
+      self.onMonthVisibleCallback = nil
+
       let result = self.dateConverter.rangeFromDates(
         from: selected.fromDate,
         to: selected.toDate
@@ -131,6 +149,9 @@ final class LunarDatePickerCoordinator {
       guard let selected = selected,
         let self = self
       else { return }
+
+      // Clear callback on completion
+      self.onMonthVisibleCallback = nil
 
       let result = self.dateConverter.rangeFromDate(selected)
       params.onDone(result)

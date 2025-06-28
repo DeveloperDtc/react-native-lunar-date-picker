@@ -1,6 +1,6 @@
 import { NitroModules } from 'react-native-nitro-modules';
 import type { LunarDatePicker } from './LunarDatePicker.nitro';
-import type { ConfigParams, PresentParams, PriceData } from './type';
+import type { ConfigParams, PresentParams, PriceUpdateParams } from './type';
 
 const LunarDatePickerHybridObject =
   NitroModules.createHybridObject<LunarDatePicker>('LunarDatePicker');
@@ -16,8 +16,8 @@ export function configure(config: ConfigParams): void {
   LunarDatePickerHybridObject.configure(config);
 }
 
-export function updatePrices(prices: PriceData[]): void {
-  LunarDatePickerHybridObject.updatePrices(prices);
+export function updatePrices(params: PriceUpdateParams): void {
+  LunarDatePickerHybridObject.updatePrices(params);
 }
 
 export * from './type';

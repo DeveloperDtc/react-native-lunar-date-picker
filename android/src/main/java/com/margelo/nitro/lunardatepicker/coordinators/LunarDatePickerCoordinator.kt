@@ -27,6 +27,9 @@ class LunarDatePickerCoordinator(
   private var globalConfig: ConfigParams? = null
   private var currentFragment: LunarDatePickerFragment? = null
   private var pendingPrices: List<PriceData>? = null
+  
+  // Store the onMonthVisible callback
+  private var onMonthVisibleCallback: ((String) -> Unit)? = null
 
   // MARK: - Public Methods
 
@@ -41,14 +44,35 @@ class LunarDatePickerCoordinator(
 
   /**
    * Updates prices for the currently active date picker
-   * @param prices List of price data to update
+   * @param params Price update parameters with mode and data
    */
-  fun updatePrices(prices: List<PriceData>) {
-    // Store prices for later use when fragment is created
-    pendingPrices = prices
-    
-    // Update active fragment if available
-    currentFragment?.updatePrices(prices)
+  fun updatePrices(params: PriceUpdateParams) {
+    when (params.mode) {
+      UpdateMode.REPLACE -> {
+        // Full replace mode (backward compatibility)
+        val prices = params.allPrices?.toList() ?: emptyList()
+        pendingPrices = prices
+        currentFragment?.updatePrices(prices)
+      }
+      
+      UpdateMode.MERGE -> {
+        // Partial merge mode
+        params.monthData?.let { monthData ->
+          currentFragment?.updatePricesPartial(monthData) ?: run {
+            // Store for later if fragment not ready
+            pendingPrices = monthData.prices.toList()
+          }
+        }
+      }
+    }
+  }
+  
+  /**
+   * Called when a month becomes visible in the calendar
+   * @param month Month in format "YYYY-MM"
+   */
+  fun notifyMonthVisible(month: String) {
+    onMonthVisibleCallback?.invoke(month)
   }
 
   /**
@@ -109,6 +133,9 @@ class LunarDatePickerCoordinator(
     config: PickerConfig
   ) {
     try {
+      // Store the onMonthVisible callback
+      onMonthVisibleCallback = params.onMonthVisible
+      
       val pickerFragment = LunarDatePickerFragment.newInstance(
         config = config,
         mode = PickerMode.RANGE,
@@ -117,8 +144,12 @@ class LunarDatePickerCoordinator(
         initialValue = params.initialValue,
         onResult = { result ->
           currentFragment = null
+          onMonthVisibleCallback = null
           params.onDone(result)
-        }
+        },
+        onMonthVisible = if (params.onMonthVisible != null) { month ->
+          notifyMonthVisible(month)
+        } else null
       )
 
       currentFragment = pickerFragment
@@ -154,6 +185,9 @@ class LunarDatePickerCoordinator(
     config: PickerConfig
   ) {
     try {
+      // Store the onMonthVisible callback
+      onMonthVisibleCallback = params.onMonthVisible
+      
       val pickerFragment = LunarDatePickerFragment.newInstance(
         config = config,
         mode = PickerMode.SINGLE,
@@ -162,8 +196,12 @@ class LunarDatePickerCoordinator(
         initialValue = params.initialValue,
         onResult = { result ->
           currentFragment = null
+          onMonthVisibleCallback = null
           params.onDone(result)
-        }
+        },
+        onMonthVisible = if (params.onMonthVisible != null) { month ->
+          notifyMonthVisible(month)
+        } else null
       )
 
       currentFragment = pickerFragment

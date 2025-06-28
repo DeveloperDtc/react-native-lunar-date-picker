@@ -54,7 +54,8 @@ final class PickerPresenter: PickerPresenting {
 
   func createPickerController(
     from params: PresentParams,
-    globalConfig: ConfigParams?
+    globalConfig: ConfigParams?,
+    onMonthVisible: ((String) -> Void)? = nil
   ) -> PickerControllerType {
     // Determine if prices should be shown
     // nil = don't show prices, empty array = show prices but empty
@@ -75,7 +76,8 @@ final class PickerPresenter: PickerPresenting {
       configurePricesProperties(
         controller,
         prices: pricesData,
-        shouldShowPrices: shouldShowPrices
+        shouldShowPrices: shouldShowPrices,
+        onMonthVisible: onMonthVisible
       )
       return .range(controller)
     } else {
@@ -87,7 +89,8 @@ final class PickerPresenter: PickerPresenting {
       configurePricesProperties(
         controller,
         prices: pricesData,
-        shouldShowPrices: shouldShowPrices
+        shouldShowPrices: shouldShowPrices,
+        onMonthVisible: onMonthVisible
       )
       return .date(controller)
     }
@@ -146,11 +149,19 @@ final class PickerPresenter: PickerPresenting {
   private func configurePricesProperties<T: PickerValue>(
     _ controller: PickerController<T>,
     prices: [PriceData],
-    shouldShowPrices: Bool
+    shouldShowPrices: Bool,
+    onMonthVisible: ((String) -> Void)? = nil
   ) {
     controller.shouldShowPrices = shouldShowPrices
+    controller.onMonthVisible = onMonthVisible
     if shouldShowPrices {
-      controller.updatePrices(prices)
+      // Use old format for initial prices (backward compatibility)
+      let priceUpdateParams = PriceUpdateParams(
+        mode: .replace,
+        monthData: nil,
+        allPrices: prices
+      )
+      controller.updatePrices(priceUpdateParams)
     }
   }
 

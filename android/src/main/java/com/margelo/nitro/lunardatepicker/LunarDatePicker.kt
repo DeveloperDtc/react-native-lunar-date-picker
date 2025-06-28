@@ -66,11 +66,11 @@ class LunarDatePicker : HybridLunarDatePickerSpec() {
 
   /**
    * Updates prices for the currently displayed date picker
-   * @param prices Array of price data to update
+   * @param params Price update parameters with mode and data
    */
-  override fun updatePrices(prices: Array<PriceData>) {
+  override fun updatePrices(params: PriceUpdateParams) {
     try {
-      coordinator.updatePrices(prices.toList())
+      coordinator.updatePrices(params)
     } catch (e: Exception) {
       Log.e(TAG, "Failed to update prices: ${e.message}", e)
     }

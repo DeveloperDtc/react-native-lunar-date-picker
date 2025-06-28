@@ -36,10 +36,12 @@ class LunarDatePickerFragment : BottomSheetDialogFragment() {
       minimumDate: Date? = null,
       maximumDate: Date? = null,
       initialValue: Range? = null,
-      onResult: (Range) -> Unit
+      onResult: (Range) -> Unit,
+      onMonthVisible: ((String) -> Unit)? = null
     ): LunarDatePickerFragment {
       val fragment = LunarDatePickerFragment()
       fragment.onResultCallback = onResult
+      fragment.onMonthVisibleCallback = onMonthVisible
 
       val args = Bundle().apply {
         putSerializable(ARG_CONFIG, config)
@@ -56,6 +58,7 @@ class LunarDatePickerFragment : BottomSheetDialogFragment() {
 
   // MARK: - Properties
   private var onResultCallback: ((Range) -> Unit)? = null
+  private var onMonthVisibleCallback: ((String) -> Unit)? = null
 
   private lateinit var config: PickerConfig
   private lateinit var mode: PickerMode
@@ -178,7 +181,8 @@ class LunarDatePickerFragment : BottomSheetDialogFragment() {
       mode = mode,
       minimumDate = minimumDate,
       maximumDate = maximumDate,
-      onDateSelected = ::onDateSelected
+      onDateSelected = ::onDateSelected,
+      onMonthVisible = onMonthVisibleCallback
     )
     calendarRecyclerView.adapter = multiMonthAdapter
 
@@ -306,6 +310,19 @@ class LunarDatePickerFragment : BottomSheetDialogFragment() {
     } else {
       pendingPrices = prices
       pendingShowPrices = showPrices
+    }
+  }
+  
+  /**
+   * Updates prices for a specific month (partial update)
+   */
+  fun updatePricesPartial(monthData: MonthPriceData) {
+    if (::multiMonthAdapter.isInitialized) {
+      multiMonthAdapter.updatePricesPartial(monthData)
+    } else {
+      // Store for later - merge with existing pending prices
+      pendingPrices = monthData.prices.toList()
+      pendingShowPrices = true
     }
   }
 

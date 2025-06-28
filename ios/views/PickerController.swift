@@ -95,6 +95,9 @@ final class PickerController<Value: PickerValue>: UIViewController {
 
   /// Flag to control whether price labels should be shown
   internal var shouldShowPrices: Bool = false
+  
+  /// Callback for month visibility detection
+  internal var onMonthVisible: ((String) -> Void)?
 
   /// Date constraints
   internal var privateMinimumDate: Date?
@@ -111,6 +114,18 @@ final class PickerController<Value: PickerValue>: UIViewController {
     formatter.timeZone = self.config.calendar.timeZone
     return formatter
   }()
+  
+  /// Date formatter for month keys (reusable)
+  internal lazy var monthKeyFormatter: DateFormatter = {
+    let formatter = DateFormatter()
+    formatter.dateFormat = "yyyy-MM"
+    formatter.locale = Locale(identifier: "en_US_POSIX")
+    formatter.timeZone = self.config.calendar.timeZone
+    return formatter
+  }()
+  
+  /// Track visible months to avoid duplicate callbacks
+  internal var visibleMonths: Set<String> = []
 
   /// Currently selected value
   private var value: Value?
@@ -196,8 +211,24 @@ final class PickerController<Value: PickerValue>: UIViewController {
   }
 
   /// Updates prices for the calendar with optimized O(1) lookup
-  /// - Parameter newPrices: List of price data to update
-  public func updatePrices(_ newPrices: [PriceData]) {
+  /// - Parameter params: Price update parameters with mode and data
+  public func updatePrices(_ params: PriceUpdateParams) {
+    switch params.mode {
+    case .replace:
+      // Full replace mode (backward compatibility)
+      let prices = params.allPrices ?? []
+      updatePricesReplace(prices)
+      
+    case .merge:
+      // Partial merge mode
+      if let monthData = params.monthData {
+        updatePricesForMonth(monthData)
+      }
+    }
+  }
+  
+  /// Full replace prices (backward compatibility)
+  private func updatePricesReplace(_ newPrices: [PriceData]) {
     pricesByDate.removeAll()
     
     // Create O(1) lookup dictionary using date string keys
@@ -214,6 +245,28 @@ final class PickerController<Value: PickerValue>: UIViewController {
       self.calendarView.reloadData()
     }
   }
+  
+  /// Update prices for specific month (partial update)
+  private func updatePricesForMonth(_ monthData: MonthPriceData) {
+    // Remove old prices for this month
+    let monthPrefix = monthData.month
+    pricesByDate = pricesByDate.filter { !$0.key.hasPrefix(monthPrefix) }
+    
+    // Add new prices
+    for priceData in monthData.prices {
+      pricesByDate[priceData.date] = priceData
+    }
+    
+    // Clear ALL cache to ensure fresh data (more aggressive approach)
+    viewConfigs.removeAll()
+    
+    // Reload calendar on main thread
+    DispatchQueue.main.async {
+      self.calendarView.reloadData()
+    }
+  }
+  
+
 
   // MARK: - Private Methods
 
@@ -338,6 +391,9 @@ final class PickerController<Value: PickerValue>: UIViewController {
       // Configure price information if needed
       if shouldShowPrices {
         configurePriceInfo(for: &config, date: date)
+      } else {
+        // Ensure price is cleared when prices are disabled
+        config.priceLabelText = ""
       }
     }
 

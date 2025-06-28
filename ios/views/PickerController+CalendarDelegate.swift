@@ -56,6 +56,13 @@ extension PickerController: JTACMonthViewDataSource {
 
     header.applyConfig(config.monthHeader)
     header.configure(for: range.start, calendar: config.calendar)
+    
+    // Detect month visibility for lazy loading
+    let monthKey = monthKeyFormatter.string(from: range.start)
+    if !visibleMonths.contains(monthKey) {
+      visibleMonths.insert(monthKey)
+      onMonthVisible?(monthKey)
+    }
 
     return header
   }

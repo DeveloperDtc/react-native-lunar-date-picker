@@ -5,13 +5,23 @@ export interface Range {
 
 export type PickerMode = 'range' | 'single';
 
+export type UpdateMode = 'replace' | 'merge';
+
 export type PriceData = {
-  /**
-   * Format: YYYY-MM-DD
-   */
-  date: string;
+  date: string; // YYYY-MM-DD
   price: number;
   isCheapest?: boolean;
+};
+
+export type MonthPriceData = {
+  month: string; // YYYY-MM
+  prices: PriceData[];
+};
+
+export type PriceUpdateParams = {
+  mode: UpdateMode;
+  monthData?: MonthPriceData;
+  allPrices?: PriceData[];
 };
 
 export type PresentParams = {
@@ -31,6 +41,25 @@ export type PresentParams = {
    * - array with data: Price labels will be shown with actual price data
    */
   prices?: PriceData[];
+
+  /**
+   * Callback được gọi khi một tháng mới được hiển thị trên màn hình
+   * @param month - Tháng theo format "YYYY-MM" (ví dụ: "2024-01")
+   *
+   * Use case: Dùng để lazy load prices cho tháng đó khi user scroll
+   *
+   * @example
+   * ```typescript
+   * onMonthVisible: async (month) => {
+   *   const prices = await fetchPricesForMonth(month);
+   *   updatePrices({
+   *     mode: 'merge',
+   *     monthData: { month, prices }
+   *   });
+   * }
+   * ```
+   */
+  onMonthVisible?: (month: string) => void;
 };
 
 /**

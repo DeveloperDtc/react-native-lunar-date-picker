@@ -1,320 +1,172 @@
-import { useEffect, useState } from 'react';
-import { Button, StyleSheet, Text, View } from 'react-native';
+import { useCallback, useEffect, useState } from 'react';
+import { Alert, StyleSheet, Text, View } from 'react-native';
 import {
   configure,
   pickDate,
   updatePrices,
 } from 'react-native-lunar-date-picker';
 
-configure({
-  languages: {
-    vi: {
-      monthNames: [
-        'Tháng 1',
-        'Tháng 2',
-        'Tháng 3',
-        'Tháng 4',
-        'Tháng 5',
-        'Tháng 6',
-        'Tháng 7',
-        'Tháng 8',
-        'Tháng 9',
-        'Tháng 10',
-        'Tháng 11',
-        'Tháng 12',
-      ],
-      weekdayNames: ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'],
-    },
-    en: {
-      monthNames: [
-        'January',
-        'February',
-        'March',
-        'April',
-        'May',
-        'June',
-        'July',
-        'August',
-        'September',
-        'October',
-        'November',
-        'December',
-      ],
-      weekdayNames: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
-    },
-  },
-  themes: {
-    light: {
-      backgroundColor: '#ffffff',
-      cancelColor: '#2563EB',
-      titleColor: '#000000',
-      dateLabelColor: '#030712',
-      lunarDateLabelColor: '#6B7280',
-      weekendLabelColor: '#E27B00',
-      rangeBackgroundColor: '#EFF6FF',
-      monthLabelColor: '#030712',
-      selectedTextColor: '#FFFFFF',
-      specialDayLabelColor: '#ff3300',
-      weekViewBackgroundColor: '#F3F4F6',
-      selectedBackgroundColor: '#3B82F6',
-      cheapestPriceLabelColor: '#00b300',
-      priceLabelColor: '#ff9933',
-    },
-    dark: {
-      backgroundColor: '#000000',
-      cancelColor: '#ffffff',
-      titleColor: '#ffffff',
-      dateLabelColor: '#ffffff',
-      lunarDateLabelColor: '#ffffff',
-      weekendLabelColor: '#ff3300',
-      rangeBackgroundColor: '#00264d',
-      monthLabelColor: '#ffffff',
-      selectedTextColor: '#000000',
-      specialDayLabelColor: '#ff3300',
-      weekViewBackgroundColor: '#000000',
-      selectedBackgroundColor: '#3399ff',
-      cheapestPriceLabelColor: '#00b300',
-      priceLabelColor: '#ff9933',
-    },
-  },
-  yearRangeOffset: 2,
-  timeZoneOffset: 7,
-});
+// Imports
+import { ButtonGroup } from './components/ButtonGroup';
+import { InstructionsPanel } from './components/InstructionsPanel';
+import { LazyLoadingStatus } from './components/LazyLoadingStatus';
+import { PICKER_CONFIG, UPDATE_INTERVAL } from './constants';
+import { useMonthLoading } from './hooks/useMonthLoading';
+import { fetchPricesForMonth } from './services/mockApi';
+import type { DateRange, PriceConfig } from './types';
+import {
+  createDateFromDaysOffset,
+  formatDateToString,
+  generateRandomPrice,
+  generateSamplePrices,
+} from './utils';
 
 export default function App() {
-  const [range, setRange] = useState<{ from: Date; to?: Date } | undefined>(
-    undefined
+  const [range, setRange] = useState<DateRange | undefined>(undefined);
+  const [priceConfig, setPriceConfig] = useState<PriceConfig>('none');
+  const monthLoading = useMonthLoading();
+
+  // Initialize picker configuration
+  useEffect(() => {
+    configure(PICKER_CONFIG);
+  }, []);
+
+  const handleMonthVisible = useCallback(
+    async (month: string) => {
+      console.log(`👀 Month became visible: ${month}`);
+
+      monthLoading.updateVisibleMonths(month);
+
+      if (monthLoading.isMonthProcessed(month)) {
+        console.log(`⏭️ Month ${month} already loaded/loading, skipping...`);
+        return;
+      }
+
+      monthLoading.addLoadingMonth(month);
+
+      try {
+        const prices = await fetchPricesForMonth(month);
+
+        updatePrices({
+          mode: 'merge',
+          monthData: { month, prices },
+        });
+
+        monthLoading.addLoadedMonth(month);
+        console.log(
+          `🎉 Successfully loaded and updated prices for month: ${month}`
+        );
+      } catch (error) {
+        console.error(`❌ Failed to load prices for month ${month}:`, error);
+        Alert.alert('Error', `Failed to load prices for ${month}`);
+      } finally {
+        monthLoading.removeLoadingMonth(month);
+      }
+    },
+    [monthLoading]
   );
-  const [priceConfig, setPriceConfig] = useState<
-    'none' | 'empty' | 'with-data'
-  >('none');
 
-  // Helper function to format Date to YYYY-MM-DD string
-  const formatDateToString = (date: Date): string => {
-    const isoString = date.toISOString();
-    const datePart = isoString.split('T')[0];
-    return datePart || isoString.substring(0, 10); // Fallback just in case
-  };
+  const createBaseConfig = useCallback(() => {
+    const now = Date.now();
+    const oneYear = 365 * 24 * 60 * 60 * 1000;
 
-  const handleDatePick = (priceConfig: 'none' | 'empty' | 'with-data') => {
-    const baseConfig = {
+    return {
       theme: 'light' as const,
       language: 'vi' as const,
       title: 'Chọn ngày',
       textCancel: 'Hủy',
       mode: 'range' as const,
-      minimumDate: new Date().getTime(),
-      maximumDate: new Date(Date.now() + 365 * 24 * 60 * 60 * 1000).getTime(),
+      minimumDate: now,
+      maximumDate: now + oneYear,
       initialValue: range
         ? {
             from: range.from.getTime(),
             to: range.to?.getTime(),
           }
         : undefined,
-      onDone: (a: any) => {
+      onDone: (result: any) => {
         setRange({
-          from: new Date(a.from),
-          to: a.to ? new Date(a.to) : undefined,
+          from: new Date(result.from),
+          to: result.to ? new Date(result.to) : undefined,
         });
       },
     };
+  }, [range]);
 
-    const configs = {
-      // Không truyền prices - ẩn hoàn toàn price labels
+  const createPickerConfigs = useCallback(() => {
+    const baseConfig = createBaseConfig();
+
+    return {
       'none': baseConfig,
-
-      // Truyền mảng rỗng - hiển thị price labels nhưng text rỗng
-      'empty': {
+      'empty': { ...baseConfig, prices: [] },
+      'with-data': { ...baseConfig, prices: generateSamplePrices() },
+      'lazy-loading': {
         ...baseConfig,
         prices: [],
-      },
-
-      // Truyền có dữ liệu - hiển thị price labels với data
-      'with-data': {
-        ...baseConfig,
-        prices: [
-          {
-            date: formatDateToString(new Date()), // Today
-            price: Math.floor(Math.random() * (10000000 - 100000 + 1)) + 100000,
-            isCheapest: true,
-          },
-          {
-            date: formatDateToString(
-              new Date(Date.now() + 24 * 60 * 60 * 1000)
-            ), // Tomorrow
-            price: Math.floor(Math.random() * (10000000 - 100000 + 1)) + 100000,
-          },
-          {
-            date: formatDateToString(
-              new Date(Date.now() + 2 * 24 * 60 * 60 * 1000)
-            ), // Day after tomorrow
-            price: Math.floor(Math.random() * (10000000 - 100000 + 1)) + 100000,
-          },
-          {
-            date: formatDateToString(
-              new Date(Date.now() + 7 * 24 * 60 * 60 * 1000)
-            ), // Next week
-            price: Math.floor(Math.random() * (10000000 - 100000 + 1)) + 100000,
-          },
-          {
-            date: formatDateToString(
-              new Date(Date.now() + 3 * 24 * 60 * 60 * 1000)
-            ),
-            price: Math.floor(Math.random() * (10000000 - 100000 + 1)) + 100000,
-          },
-          {
-            date: formatDateToString(
-              new Date(Date.now() + 4 * 24 * 60 * 60 * 1000)
-            ),
-            price: Math.floor(Math.random() * (10000000 - 100000 + 1)) + 100000,
-          },
-          {
-            date: formatDateToString(
-              new Date(Date.now() + 5 * 24 * 60 * 60 * 1000)
-            ),
-            price: Math.floor(Math.random() * (10000000 - 100000 + 1)) + 100000,
-          },
-          {
-            date: formatDateToString(
-              new Date(Date.now() + 6 * 24 * 60 * 60 * 1000)
-            ),
-            price: Math.floor(Math.random() * (10000000 - 100000 + 1)) + 100000,
-          },
-          {
-            date: formatDateToString(
-              new Date(Date.now() + 8 * 24 * 60 * 60 * 1000)
-            ),
-            price: Math.floor(Math.random() * (10000000 - 100000 + 1)) + 100000,
-          },
-          {
-            date: formatDateToString(
-              new Date(Date.now() + 9 * 24 * 60 * 60 * 1000)
-            ),
-            price: Math.floor(Math.random() * (10000000 - 100000 + 1)) + 100000,
-          },
-          {
-            date: formatDateToString(
-              new Date(Date.now() + 10 * 24 * 60 * 60 * 1000)
-            ),
-            price: Math.floor(Math.random() * (10000000 - 100000 + 1)) + 100000,
-          },
-          {
-            date: formatDateToString(
-              new Date(Date.now() + 11 * 24 * 60 * 60 * 1000)
-            ),
-            price: Math.floor(Math.random() * (10000000 - 100000 + 1)) + 100000,
-          },
-          {
-            date: formatDateToString(
-              new Date(Date.now() + 12 * 24 * 60 * 60 * 1000)
-            ),
-            price: Math.floor(Math.random() * (10000000 - 100000 + 1)) + 100000,
-          },
-          {
-            date: formatDateToString(
-              new Date(Date.now() + 13 * 24 * 60 * 60 * 1000)
-            ),
-            price: Math.floor(Math.random() * (10000000 - 100000 + 1)) + 100000,
-          },
-          {
-            date: formatDateToString(
-              new Date(Date.now() + 14 * 24 * 60 * 60 * 1000)
-            ),
-            price: Math.floor(Math.random() * (10000000 - 100000 + 1)) + 100000,
-          },
-          {
-            date: formatDateToString(
-              new Date(Date.now() + 15 * 24 * 60 * 60 * 1000)
-            ),
-            price: Math.floor(Math.random() * (10000000 - 100000 + 1)) + 100000,
-          },
-          {
-            date: formatDateToString(
-              new Date(Date.now() + 16 * 24 * 60 * 60 * 1000)
-            ),
-            price: Math.floor(Math.random() * (10000000 - 100000 + 1)) + 100000,
-          },
-          {
-            date: formatDateToString(
-              new Date(Date.now() + 17 * 24 * 60 * 60 * 1000)
-            ),
-            price: Math.floor(Math.random() * (10000000 - 100000 + 1)) + 100000,
-          },
-        ],
+        onMonthVisible: handleMonthVisible,
       },
     };
+  }, [createBaseConfig, handleMonthVisible]);
 
-    pickDate(configs[priceConfig]);
-    setPriceConfig(priceConfig);
-  };
+  const handleDatePick = useCallback(
+    (configType: PriceConfig) => {
+      const configs = createPickerConfigs();
 
+      if (configType === 'lazy-loading') {
+        monthLoading.resetState();
+        console.log('🚀 Starting lazy loading session...');
+      }
+
+      pickDate(configs[configType]);
+      setPriceConfig(configType);
+    },
+    [createPickerConfigs, monthLoading]
+  );
+
+  // Periodic price updates for empty config
   useEffect(() => {
-    let timeId: NodeJS.Timeout;
-    if (priceConfig === 'empty') {
-      timeId = setInterval(() => {
-        updatePrices([
-          // { date: new Date().getTime(), price: 100_000, isCheapest: true },
-          {
-            date: formatDateToString(
-              new Date(
-                Date.now() +
-                  Math.floor(Math.random() * 30) * 24 * 60 * 60 * 1000
-              )
-            ),
-            price: Math.floor(Math.random() * (10000000 - 100000 + 1)) + 100000,
-          },
-          {
-            date: formatDateToString(
-              new Date(
-                Date.now() +
-                  Math.floor(Math.random() * 30) * 24 * 60 * 60 * 1000
-              )
-            ),
-            price: Math.floor(Math.random() * (10000000 - 100000 + 1)) + 100000,
-          },
-          {
-            date: formatDateToString(
-              new Date(
-                Date.now() +
-                  Math.floor(Math.random() * 30) * 24 * 60 * 60 * 1000
-              )
-            ),
-            price: Math.floor(Math.random() * (10000000 - 100000 + 1)) + 100000,
-          },
-        ]);
-      }, 3000);
-    }
+    if (priceConfig !== 'empty') return;
 
-    return () => {
-      if (timeId !== undefined) clearInterval(timeId);
-    };
+    const interval = setInterval(() => {
+      const randomPrices = Array.from({ length: 3 }, () => ({
+        date: formatDateToString(
+          createDateFromDaysOffset(Math.floor(Math.random() * 30))
+        ),
+        price: generateRandomPrice(),
+      }));
+
+      updatePrices({
+        mode: 'replace',
+        allPrices: randomPrices,
+      });
+    }, UPDATE_INTERVAL);
+
+    return () => clearInterval(interval);
   }, [priceConfig]);
+
+  const formatDateRange = useCallback(() => {
+    if (!range) return 'Chọn ngày đi';
+    const fromDate = range.from.toLocaleDateString();
+    const toDate = range.to?.toLocaleDateString() || fromDate;
+    return `${fromDate} => ${toDate}`;
+  }, [range]);
 
   return (
     <View style={styles.container}>
-      <Text style={styles.title}>Test Price Display Logic</Text>
-      <Text style={styles.result}>
-        {!range
-          ? 'Chọn ngày đi'
-          : `${range?.from.toLocaleDateString()} => ${range?.to?.toLocaleDateString()}`}
-      </Text>
+      <Text style={styles.title}>Test Lunar Date Picker</Text>
+      <Text style={styles.result}>{formatDateRange()}</Text>
 
-      <View style={styles.buttonContainer}>
-        <Button
-          title="No Prices (ẩn price labels)"
-          onPress={() => handleDatePick('none')}
+      {priceConfig === 'lazy-loading' && (
+        <LazyLoadingStatus
+          loadedMonths={monthLoading.loadedMonths}
+          loadingMonths={monthLoading.loadingMonths}
+          visibleMonths={monthLoading.visibleMonths}
         />
+      )}
 
-        <Button
-          title="Empty Prices (hiện labels, text rỗng)"
-          onPress={() => handleDatePick('empty')}
-        />
+      <ButtonGroup onPress={handleDatePick} />
 
-        <Button
-          title="With Prices (hiện labels với data)"
-          onPress={() => handleDatePick('with-data')}
-        />
-      </View>
+      {priceConfig === 'lazy-loading' && <InstructionsPanel />}
     </View>
   );
 }
@@ -333,11 +185,7 @@ const styles = StyleSheet.create({
   },
   result: {
     fontSize: 16,
-    marginBottom: 30,
+    marginBottom: 20,
     textAlign: 'center',
-  },
-  buttonContainer: {
-    gap: 15,
-    width: '100%',
   },
 });
