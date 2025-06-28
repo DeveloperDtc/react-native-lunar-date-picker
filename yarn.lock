@@ -1750,6 +1750,62 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@datacomvn/lunar-date-picker-example@workspace:example":
+  version: 0.0.0-use.local
+  resolution: "@datacomvn/lunar-date-picker-example@workspace:example"
+  dependencies:
+    "@babel/core": ^7.25.2
+    "@babel/preset-env": ^7.25.3
+    "@babel/runtime": ^7.25.0
+    "@react-native-community/cli": ^15.0.1
+    "@react-native-community/cli-platform-android": 15.0.1
+    "@react-native-community/cli-platform-ios": 15.0.1
+    "@react-native/babel-preset": 0.78.2
+    "@react-native/metro-config": 0.78.2
+    "@react-native/typescript-config": 0.78.2
+    "@types/react": ^19.0.0
+    react: 19.0.0
+    react-native: 0.78.2
+    react-native-builder-bob: ^0.40.0
+    react-native-nitro-modules: ^0.26.2
+  languageName: unknown
+  linkType: soft
+
+"@datacomvn/lunar-date-picker@workspace:.":
+  version: 0.0.0-use.local
+  resolution: "@datacomvn/lunar-date-picker@workspace:."
+  dependencies:
+    "@commitlint/config-conventional": ^19.6.0
+    "@eslint/compat": ^1.2.7
+    "@eslint/eslintrc": ^3.3.0
+    "@eslint/js": ^9.22.0
+    "@evilmartians/lefthook": ^1.5.0
+    "@react-native/eslint-config": ^0.78.0
+    "@release-it/conventional-changelog": ^9.0.2
+    "@types/jest": ^29.5.5
+    "@types/react": ^19.0.0
+    commitlint: ^19.6.1
+    del-cli: ^5.1.0
+    eslint: ^9.22.0
+    eslint-config-prettier: ^10.1.1
+    eslint-plugin-prettier: ^5.2.3
+    jest: ^29.7.0
+    nitro-codegen: ^0.26.2
+    prettier: ^3.0.3
+    react: 19.0.0
+    react-native: 0.78.2
+    react-native-builder-bob: ^0.40.0
+    react-native-nitro-modules: ^0.26.2
+    release-it: ^17.10.0
+    turbo: ^1.10.7
+    typescript: ^5.2.2
+  peerDependencies:
+    react: "*"
+    react-native: "*"
+    react-native-nitro-modules: ^0.26.2
+  languageName: unknown
+  linkType: soft
+
 "@eslint-community/eslint-utils@npm:^4.2.0, @eslint-community/eslint-utils@npm:^4.4.0":
   version: 4.7.0
   resolution: "@eslint-community/eslint-utils@npm:4.7.0"
@@ -10269,62 +10325,6 @@ __metadata:
   checksum: 90869f3835597ba2b6a0cf6f5922120693d33c1b89da16f798731b3c4b99697f652948581f559c159ba380ee1f7ccd09cb6ce45b8b2749f1987c569ed3116661
   languageName: node
   linkType: hard
-
-"react-native-lunar-date-picker-example@workspace:example":
-  version: 0.0.0-use.local
-  resolution: "react-native-lunar-date-picker-example@workspace:example"
-  dependencies:
-    "@babel/core": ^7.25.2
-    "@babel/preset-env": ^7.25.3
-    "@babel/runtime": ^7.25.0
-    "@react-native-community/cli": ^15.0.1
-    "@react-native-community/cli-platform-android": 15.0.1
-    "@react-native-community/cli-platform-ios": 15.0.1
-    "@react-native/babel-preset": 0.78.2
-    "@react-native/metro-config": 0.78.2
-    "@react-native/typescript-config": 0.78.2
-    "@types/react": ^19.0.0
-    react: 19.0.0
-    react-native: 0.78.2
-    react-native-builder-bob: ^0.40.0
-    react-native-nitro-modules: ^0.26.2
-  languageName: unknown
-  linkType: soft
-
-"react-native-lunar-date-picker@workspace:.":
-  version: 0.0.0-use.local
-  resolution: "react-native-lunar-date-picker@workspace:."
-  dependencies:
-    "@commitlint/config-conventional": ^19.6.0
-    "@eslint/compat": ^1.2.7
-    "@eslint/eslintrc": ^3.3.0
-    "@eslint/js": ^9.22.0
-    "@evilmartians/lefthook": ^1.5.0
-    "@react-native/eslint-config": ^0.78.0
-    "@release-it/conventional-changelog": ^9.0.2
-    "@types/jest": ^29.5.5
-    "@types/react": ^19.0.0
-    commitlint: ^19.6.1
-    del-cli: ^5.1.0
-    eslint: ^9.22.0
-    eslint-config-prettier: ^10.1.1
-    eslint-plugin-prettier: ^5.2.3
-    jest: ^29.7.0
-    nitro-codegen: ^0.26.2
-    prettier: ^3.0.3
-    react: 19.0.0
-    react-native: 0.78.2
-    react-native-builder-bob: ^0.40.0
-    react-native-nitro-modules: ^0.26.2
-    release-it: ^17.10.0
-    turbo: ^1.10.7
-    typescript: ^5.2.2
-  peerDependencies:
-    react: "*"
-    react-native: "*"
-    react-native-nitro-modules: ^0.26.2
-  languageName: unknown
-  linkType: soft
 
 "react-native-monorepo-config@npm:^0.1.8":
   version: 0.1.9

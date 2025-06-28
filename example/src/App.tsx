@@ -4,7 +4,7 @@ import {
   configure,
   pickDate,
   updatePrices,
-} from 'react-native-lunar-date-picker';
+} from '@datacomvn/lunar-date-picker';
 
 // Imports
 import { ButtonGroup } from './components/ButtonGroup';

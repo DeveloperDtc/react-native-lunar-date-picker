@@ -1,9 +1,10 @@
 {
-  "name": "react-native-lunar-date-picker",
-  "version": "0.1.0",
-  "description": "React Native lunar date picker of Datacom Vietnam",
+  "name": "@datacomvn/lunar-date-picker",
+  "version": "0.1.1",
+  "description": "Lunar date picker for all app of Datacom Vietnam",
   "source": "./src/index.tsx",
   "main": "./lib/module/index.js",
+  "types": "./lib/typescript/src/index.d.ts",
   "exports": {
     ".": {
       "types": "./lib/typescript/src/index.d.ts",
@@ -12,8 +13,7 @@
     "./package.json": "./package.json"
   },
   "files": [
-    "src",
-    "lib",
+    "lib/**/*",
     "android",
     "ios",
     "cpp",
@@ -29,17 +29,20 @@
     "!**/__tests__",
     "!**/__fixtures__",
     "!**/__mocks__",
-    "!**/.*"
+    "!**/.*",
+    "!/src",
+    "!example",
+    "!.github"
   ],
   "scripts": {
-    "example": "yarn workspace react-native-lunar-date-picker-example",
+    "example": "yarn workspace @datacomvn/lunar-date-picker-example",
     "test": "jest",
     "typecheck": "tsc",
     "lint": "eslint \"**/*.{js,ts,tsx}\"",
     "clean": "del-cli android/build example/android/build example/android/app/build example/ios/build lib",
-    "prepare": "bob build",
     "nitrogen": "nitro-codegen",
-    "release": "release-it"
+    "prepare": "bob build",
+    "publish": "npm publish --access public"
   },
   "keywords": [
     "react-native",
