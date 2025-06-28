@@ -8,8 +8,8 @@ A powerful and feature-rich React Native lunar date picker component built with 
 
 ## ✨ Features
 
-- 🌙 **Lunar calendar support** - Display both solar and lunar dates
-- 📱 **Cross-platform** - Works seamlessly on iOS and Android
+- 🌙 **Lunar calendar support** - Display both solar and lunar dates with proper timezone handling
+- 📱 **Cross-platform** - Works seamlessly on iOS and Android with identical behavior
 - ⚡ **High performance** - Built with Nitro Modules for native performance
 - 🎨 **Customizable themes** - Light/dark themes with full customization
 - 🌍 **Multi-language support** - Vietnamese, English, and extensible for other languages
@@ -17,6 +17,8 @@ A powerful and feature-rich React Native lunar date picker component built with 
 - 💰 **Price integration** - Display prices for specific dates with highlighting
 - 🔄 **Lazy loading** - Efficient price loading with month visibility callbacks
 - 🎯 **Smart updates** - Replace or merge price data without full re-render
+- ⏰ **Timezone aware** - Proper timezone support for accurate date handling across regions
+- 🚀 **Optimized rendering** - Hash-based change detection and partial updates for better performance
 
 ## 📦 Installation
 
@@ -56,7 +58,7 @@ const pickerConfig = {
     },
   },
   yearRangeOffset: 2,
-  timeZoneOffset: 7,
+  timeZoneOffset: 7, // GMT+7 for Vietnam - affects all date operations and lunar calculations
 };
 
 // Configure once in your app initialization
@@ -75,9 +77,11 @@ const openDatePicker = () => {
     title: 'Chọn ngày',
     textCancel: 'Hủy',
     mode: 'range', // or 'single'
+    minimumDate: '2024-01-01',    // Optional: minimum selectable date
+    maximumDate: '2024-12-31',    // Optional: maximum selectable date
     onDone: (result) => {
       console.log('Selected range:', result);
-      // result: { from: timestamp, to?: timestamp }
+      // result: { from: "2024-01-15", to?: "2024-01-20" }
     },
   });
 };
@@ -111,8 +115,8 @@ interface PresentParams {
   textCancel: string;              // Cancel button text
   mode: 'range' | 'single';        // Selection mode
   onDone: (result: Range) => void; // Selection callback
-  minimumDate?: number;            // Minimum selectable date (timestamp)
-  maximumDate?: number;            // Maximum selectable date (timestamp)
+  minimumDate?: string;            // Minimum selectable date (YYYY-MM-DD)
+  maximumDate?: string;            // Maximum selectable date (YYYY-MM-DD)
   initialValue?: Range;            // Initial selected range
   prices?: PriceData[];            // Price data for dates
   onMonthVisible?: (month: string) => void; // Month visibility callback
@@ -126,6 +130,15 @@ interface PriceData {
   date: string;        // Date in YYYY-MM-DD format
   price: number;       // Price value
   isCheapest?: boolean; // Highlight as cheapest price
+}
+```
+
+#### `Range`
+
+```typescript
+interface Range {
+  from: string;    // Start date in YYYY-MM-DD format
+  to?: string;     // End date in YYYY-MM-DD format (optional for single mode)
 }
 ```
 
@@ -145,6 +158,28 @@ interface MonthPriceData {
 ```
 
 ## 🎯 Advanced Usage
+
+### Timezone Configuration
+
+The picker properly handles timezones for accurate date operations and lunar calendar calculations:
+
+```javascript
+configure({
+  timeZoneOffset: 7, // GMT+7 for Vietnam
+  // All date formatting, lunar calculations, and price mapping 
+  // will use this timezone consistently across iOS and Android
+});
+
+// Dates will be formatted according to the configured timezone
+pickDate({
+  minimumDate: '2024-01-01', // Interpreted in GMT+7
+  maximumDate: '2024-12-31', // Interpreted in GMT+7
+  onDone: (result) => {
+    // result.from and result.to are in YYYY-MM-DD format using GMT+7
+    console.log('Selected:', result);
+  },
+});
+```
 
 ### Price Integration
 
@@ -190,16 +225,16 @@ pickDate({
 
 ### Dynamic Price Updates
 
-Update prices without closing the picker:
+Update prices without closing the picker. The picker includes smart optimizations to prevent unnecessary re-renders:
 
 ```javascript
-// Replace all prices
+// Replace all prices (with hash-based change detection)
 updatePrices({
   mode: 'replace',
   allPrices: newPriceData,
 });
 
-// Add/update prices for specific month
+// Add/update prices for specific month (partial update - only re-renders affected month)
 updatePrices({
   mode: 'merge',
   monthData: {
@@ -208,6 +243,15 @@ updatePrices({
   },
 });
 ```
+
+### Performance Optimizations
+
+The picker includes several performance improvements:
+
+- **Hash-based change detection**: Prevents unnecessary re-renders when price data hasn't changed
+- **Partial month updates**: Only re-renders the specific month when using merge mode
+- **Timezone-aware caching**: Consistent date formatting and lunar calculations
+- **Efficient month visibility detection**: Prevents duplicate API calls for already-loaded months
 
 ### Theme Customization
 
@@ -239,7 +283,7 @@ configure({
 
 ## 🏃‍♂️ Running the Example
 
-The example app demonstrates all features including lazy loading:
+The example app demonstrates all features including lazy loading, timezone handling, and performance optimizations:
 
 ```sh
 cd example
@@ -249,6 +293,14 @@ npx react-native run-ios
 # Android
 npx react-native run-android
 ```
+
+### Example App Features
+
+- **Basic Usage**: Single and range date selection
+- **Price Integration**: Static price display with cheapest highlighting  
+- **Lazy Loading**: Real-time month visibility detection with simulated API calls
+- **Performance Testing**: Test scenarios for re-render optimization
+- **Timezone Demo**: See how timezone affects date formatting and lunar calculations
 
 ## 🛠️ Development
 

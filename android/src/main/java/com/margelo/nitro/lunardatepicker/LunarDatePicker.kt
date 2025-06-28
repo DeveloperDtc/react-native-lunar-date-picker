@@ -9,6 +9,7 @@ import kotlinx.coroutines.launch
 // Module imports
 import com.margelo.nitro.lunardatepicker.coordinators.*
 import com.margelo.nitro.lunardatepicker.exceptions.*
+import com.margelo.nitro.lunardatepicker.utils.DateConverter
 
 @DoNotStrip
 class LunarDatePicker : HybridLunarDatePickerSpec() {
@@ -20,6 +21,9 @@ class LunarDatePicker : HybridLunarDatePickerSpec() {
   // MARK: - Properties
   private val coordinator: LunarDatePickerCoordinator by lazy {
     LunarDatePickerCoordinator()
+  }
+  private val dateConverter: DateConverter by lazy {
+    DateConverter()
   }
 
   // MARK: - HybridLunarDatePickerSpec Implementation
@@ -118,10 +122,20 @@ class LunarDatePicker : HybridLunarDatePickerSpec() {
    */
   private fun validatePresentationParams(params: PresentParams) {
     // Validate date ranges if provided
-    val minimumDate = params.minimumDate
-    val maximumDate = params.maximumDate
+    val minimumDateString = params.minimumDate
+    val maximumDateString = params.maximumDate
 
-    if (minimumDate != null && maximumDate != null) {
+    if (minimumDateString != null && maximumDateString != null) {
+      val minimumDate = dateConverter.dateFromString(minimumDateString)
+      val maximumDate = dateConverter.dateFromString(maximumDateString)
+      
+      if (minimumDate == null) {
+        throw LunarDatePickerException.InvalidConfiguration("Invalid minimum date format. Expected YYYY-MM-DD")
+      }
+      if (maximumDate == null) {
+        throw LunarDatePickerException.InvalidConfiguration("Invalid maximum date format. Expected YYYY-MM-DD")
+      }
+      
       if (minimumDate >= maximumDate) {
         throw LunarDatePickerException.InvalidConfiguration("Minimum date must be less than maximum date")
       }
@@ -129,9 +143,19 @@ class LunarDatePicker : HybridLunarDatePickerSpec() {
 
     // Validate initial value if provided
     params.initialValue?.let { initialValue ->
-      val toDate = initialValue.to
-      if (toDate != null && initialValue.from > toDate) {
-        throw LunarDatePickerException.InvalidConfiguration("Initial value 'from' date must be less than or equal to 'to' date")
+      val fromDate = dateConverter.dateFromString(initialValue.from)
+      if (fromDate == null) {
+        throw LunarDatePickerException.InvalidConfiguration("Invalid initial value 'from' date format. Expected YYYY-MM-DD")
+      }
+      
+      initialValue.to?.let { toDateString ->
+        val toDate = dateConverter.dateFromString(toDateString)
+        if (toDate == null) {
+          throw LunarDatePickerException.InvalidConfiguration("Invalid initial value 'to' date format. Expected YYYY-MM-DD")
+        }
+        if (fromDate > toDate) {
+          throw LunarDatePickerException.InvalidConfiguration("Initial value 'from' date must be less than or equal to 'to' date")
+        }
       }
     }
   }

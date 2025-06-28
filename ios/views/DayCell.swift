@@ -200,7 +200,7 @@ final class DayCell: JTACDayCell {
       ),
       selectionBackgroundView.heightAnchor.constraint(
         equalTo: dateContainerView.heightAnchor,
-        constant: 8
+        constant: 6
       )
     ])
   }
@@ -386,13 +386,9 @@ extension DayCell {
     if state.dateBelongsTo != .thisMonth {
       config.isSelectedViewHidden = true
       
-      if let rangeValue = rangeValue {
-        config.rangeView = calculateOutOfMonthRangeConfig(
-          for: state,
-          rangeValue: rangeValue,
-          calendar: calendar
-        )
-      }
+      // Don't show range views for out-of-month dates (empty dates)
+      // This fixes the rendering issue when initial value has empty dates in between
+      config.rangeView = RangeViewConfig() // Default hidden state
       
       return config
     }
@@ -427,51 +423,7 @@ extension DayCell {
     return config
   }
 
-  private static func calculateOutOfMonthRangeConfig(
-    for state: CellState,
-    rangeValue: PickerRange,
-    calendar: Calendar
-  ) -> RangeViewConfig {
-    var rangeConfig = RangeViewConfig()
-    let shouldShowRange = shouldShowRangeForOutOfMonth(state: state, rangeValue: rangeValue, calendar: calendar)
-    
-    if shouldShowRange {
-      let isFirstDay = state.day.rawValue == calendar.firstWeekday
-      let isLastDay = state.day.rawValue == calendar.lastWeekday
-      
-      if isFirstDay {
-        rangeConfig.leftSideState = .rounded
-        rangeConfig.rightSideState = .squared
-      } else if isLastDay {
-        rangeConfig.leftSideState = .squared
-        rangeConfig.rightSideState = .rounded
-      } else {
-        rangeConfig.leftSideState = .squared
-        rangeConfig.rightSideState = .squared
-      }
-    }
-    
-    return rangeConfig
-  }
 
-  private static func shouldShowRangeForOutOfMonth(
-    state: CellState,
-    rangeValue: PickerRange,
-    calendar: Calendar
-  ) -> Bool {
-    if state.dateBelongsTo == .followingMonthWithinBoundary {
-      let endOfPreviousMonth = calendar.date(byAdding: .month, value: -1, to: state.date)!
-        .endOfMonth(in: calendar)
-      let startOfCurrentMonth = state.date.startOfMonth(in: calendar)
-      return rangeValue.fromDate < endOfPreviousMonth && rangeValue.toDate > startOfCurrentMonth
-    } else if state.dateBelongsTo == .previousMonthWithinBoundary {
-      let startOfNextMonth = calendar.date(byAdding: .month, value: 1, to: state.date)!
-        .startOfMonth(in: calendar)
-      let endOfCurrentMonth = state.date.endOfMonth(in: calendar)
-      return rangeValue.toDate > startOfNextMonth && rangeValue.fromDate < endOfCurrentMonth
-    }
-    return false
-  }
 
   private static func calculateRangeConfig(
     for position: SelectionRangePosition,

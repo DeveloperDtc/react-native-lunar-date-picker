@@ -41,11 +41,11 @@ final class PickerPresenter: PickerPresenting {
 
     switch pickerController {
     case .range(let rangeController):
-      configureRangeController(rangeController, params: params)
+      configureRangeController(rangeController, params: params, globalConfig: nil)
       rangeController.present(above: viewController)
 
     case .date(let dateController):
-      configureDateController(dateController, params: params)
+      configureDateController(dateController, params: params, globalConfig: nil)
       dateController.present(above: viewController)
     }
   }
@@ -71,8 +71,8 @@ final class PickerPresenter: PickerPresenting {
       let controller = controllerFactory.makeRangePickerController(
         config: pickerConfig
       )
-      configureCommonDateProperties(controller, params: params)
-      configureInitialRangeValue(controller, params: params)
+      configureCommonDateProperties(controller, params: params, globalConfig: globalConfig)
+      configureInitialRangeValue(controller, params: params, globalConfig: globalConfig)
       configurePricesProperties(
         controller,
         prices: pricesData,
@@ -84,8 +84,8 @@ final class PickerPresenter: PickerPresenting {
       let controller = controllerFactory.makeSinglePickerController(
         config: pickerConfig
       )
-      configureCommonDateProperties(controller, params: params)
-      configureInitialDateValue(controller, params: params)
+      configureCommonDateProperties(controller, params: params, globalConfig: globalConfig)
+      configureInitialDateValue(controller, params: params, globalConfig: globalConfig)
       configurePricesProperties(
         controller,
         prices: pricesData,
@@ -100,33 +100,40 @@ final class PickerPresenter: PickerPresenting {
 
   private func configureCommonDateProperties<T: PickerValue>(
     _ controller: PickerController<T>,
-    params: PresentParams
+    params: PresentParams,
+    globalConfig: ConfigParams?
   ) {
+    // Get timezone from config, fallback to current timezone
+    let timeZone = globalConfig.flatMap { config in
+      TimeZone(secondsFromGMT: Int(config.timeZoneOffset * 3600))
+    }
+    
     if let maximumDate = params.maximumDate {
-      controller.maximumDate = dateConverter.dateFromJavaScriptTimestamp(
-        maximumDate
-      )
+      controller.maximumDate = dateConverter.dateFromString(maximumDate, timeZone: timeZone)
     }
 
     if let minimumDate = params.minimumDate {
-      controller.minimumDate = dateConverter.dateFromJavaScriptTimestamp(
-        minimumDate
-      )
+      controller.minimumDate = dateConverter.dateFromString(minimumDate, timeZone: timeZone)
     }
   }
 
   private func configureInitialRangeValue(
     _ controller: PickerController<PickerRange>,
-    params: PresentParams
+    params: PresentParams,
+    globalConfig: ConfigParams?
   ) {
     guard let initialValue = params.initialValue else { return }
 
-    let fromTimestamp = initialValue.from as Double
-    let fromDate = dateConverter.dateFromJavaScriptTimestamp(fromTimestamp)
+    // Get timezone from config, fallback to current timezone
+    let timeZone = globalConfig.flatMap { config in
+      TimeZone(secondsFromGMT: Int(config.timeZoneOffset * 3600))
+    }
 
-    if let toTimestamp = initialValue.to as Double? {
+    guard let fromDate = dateConverter.dateFromString(initialValue.from, timeZone: timeZone) else { return }
+
+    if let toDateString = initialValue.to,
+       let toDate = dateConverter.dateFromString(toDateString, timeZone: timeZone) {
       // Full range with both from and to
-      let toDate = dateConverter.dateFromJavaScriptTimestamp(toTimestamp)
       controller.initialValue = PickerRange(from: fromDate, to: toDate)
     } else {
       // Only from date provided, create a single-day range
@@ -136,14 +143,18 @@ final class PickerPresenter: PickerPresenting {
 
   private func configureInitialDateValue(
     _ controller: PickerController<Date>,
-    params: PresentParams
+    params: PresentParams,
+    globalConfig: ConfigParams?
   ) {
     guard let initialValue = params.initialValue else { return }
 
-    let fromTimestamp = initialValue.from as Double
-    controller.initialValue = dateConverter.dateFromJavaScriptTimestamp(
-      fromTimestamp
-    )
+    // Get timezone from config, fallback to current timezone
+    let timeZone = globalConfig.flatMap { config in
+      TimeZone(secondsFromGMT: Int(config.timeZoneOffset * 3600))
+    }
+
+    guard let fromDate = dateConverter.dateFromString(initialValue.from, timeZone: timeZone) else { return }
+    controller.initialValue = fromDate
   }
 
   private func configurePricesProperties<T: PickerValue>(
@@ -167,16 +178,23 @@ final class PickerPresenter: PickerPresenting {
 
   private func configureRangeController(
     _ controller: PickerController<PickerRange>,
-    params: PresentParams
+    params: PresentParams,
+    globalConfig: ConfigParams?
   ) {
     controller.doneHandler = { [weak self] selected in
       guard let selected = selected,
         let self = self
       else { return }
 
+      // Get timezone from config, fallback to current timezone
+      let timeZone = globalConfig.flatMap { config in
+        TimeZone(secondsFromGMT: Int(config.timeZoneOffset * 3600))
+      }
+
       let result = self.dateConverter.rangeFromDates(
         from: selected.fromDate,
-        to: selected.toDate
+        to: selected.toDate,
+        timeZone: timeZone
       )
       params.onDone(result)
     }
@@ -184,14 +202,20 @@ final class PickerPresenter: PickerPresenting {
 
   private func configureDateController(
     _ controller: PickerController<Date>,
-    params: PresentParams
+    params: PresentParams,
+    globalConfig: ConfigParams?
   ) {
     controller.doneHandler = { [weak self] selected in
       guard let selected = selected,
         let self = self
       else { return }
 
-      let result = self.dateConverter.rangeFromDate(selected)
+      // Get timezone from config, fallback to current timezone
+      let timeZone = globalConfig.flatMap { config in
+        TimeZone(secondsFromGMT: Int(config.timeZoneOffset * 3600))
+      }
+
+      let result = self.dateConverter.rangeFromDate(selected, timeZone: timeZone)
       params.onDone(result)
     }
   }

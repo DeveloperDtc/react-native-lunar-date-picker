@@ -1,6 +1,6 @@
 export interface Range {
-  from: number;
-  to?: number;
+  from: string; // YYYY-MM-DD
+  to?: string; // YYYY-MM-DD
 }
 
 export type PickerMode = 'range' | 'single';
@@ -31,8 +31,8 @@ export type PresentParams = {
   textCancel: string;
   mode: PickerMode;
   onDone: (result: Range) => void;
-  minimumDate?: number;
-  maximumDate?: number;
+  minimumDate?: string; // YYYY-MM-DD
+  maximumDate?: string; // YYYY-MM-DD
   initialValue?: Range;
   /**
    * Prices data for calendar dates

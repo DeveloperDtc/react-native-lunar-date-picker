@@ -1,7 +1,7 @@
 {
   "name": "@datacomvn/lunar-date-picker",
   "version": "0.1.1",
-  "description": "Lunar date picker for all app of Datacom Vietnam",
+  "description": "A powerful React Native lunar date picker with timezone support, lazy loading, and native performance built on Nitro Modules",
   "source": "./src/index.tsx",
   "main": "./lib/module/index.js",
   "types": "./lib/typescript/src/index.d.ts",
@@ -46,8 +46,17 @@
   },
   "keywords": [
     "react-native",
+    "lunar-calendar",
+    "date-picker",
+    "nitro-modules",
+    "timezone",
+    "lazy-loading",
+    "performance",
+    "vietnamese-calendar",
     "ios",
-    "android"
+    "android",
+    "datacomvn",
+    "datacom-vietnam"
   ],
   "repository": {
     "type": "git",

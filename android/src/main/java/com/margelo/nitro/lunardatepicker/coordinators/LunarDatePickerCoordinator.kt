@@ -136,11 +136,14 @@ class LunarDatePickerCoordinator(
       // Store the onMonthVisible callback
       onMonthVisibleCallback = params.onMonthVisible
       
+      // Get timezone from config, fallback to system default
+      val timeZone = config.calendar.timeZone
+
       val pickerFragment = LunarDatePickerFragment.newInstance(
         config = config,
         mode = PickerMode.RANGE,
-        minimumDate = params.minimumDate?.let { dateConverter.dateFromJavaScriptTimestamp(it) },
-        maximumDate = params.maximumDate?.let { dateConverter.dateFromJavaScriptTimestamp(it) },
+        minimumDate = params.minimumDate?.let { dateConverter.dateFromString(it, timeZone) },
+        maximumDate = params.maximumDate?.let { dateConverter.dateFromString(it, timeZone) },
         initialValue = params.initialValue,
         onResult = { result ->
           currentFragment = null
@@ -188,11 +191,14 @@ class LunarDatePickerCoordinator(
       // Store the onMonthVisible callback
       onMonthVisibleCallback = params.onMonthVisible
       
+      // Get timezone from config, fallback to system default
+      val timeZone = config.calendar.timeZone
+
       val pickerFragment = LunarDatePickerFragment.newInstance(
         config = config,
         mode = PickerMode.SINGLE,
-        minimumDate = params.minimumDate?.let { dateConverter.dateFromJavaScriptTimestamp(it) },
-        maximumDate = params.maximumDate?.let { dateConverter.dateFromJavaScriptTimestamp(it) },
+        minimumDate = params.minimumDate?.let { dateConverter.dateFromString(it, timeZone) },
+        maximumDate = params.maximumDate?.let { dateConverter.dateFromString(it, timeZone) },
         initialValue = params.initialValue,
         onResult = { result ->
           currentFragment = null

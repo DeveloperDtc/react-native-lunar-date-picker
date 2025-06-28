@@ -72,7 +72,7 @@ class LunarDatePickerFragment : BottomSheetDialogFragment() {
   private lateinit var calendarRecyclerView: RecyclerView
   private lateinit var multiMonthAdapter: MultiMonthCalendarAdapter
 
-  private var currentCalendar: Calendar = Calendar.getInstance()
+  private lateinit var currentCalendar: Calendar
   private val dateConverter = DateConverter()
   private var monthsToDisplay = 12 // Will be set from config.yearRangeOffset
 
@@ -95,7 +95,7 @@ class LunarDatePickerFragment : BottomSheetDialogFragment() {
     }
 
     setupInitialSelection()
-    currentCalendar.timeZone = config.calendar.timeZone
+    currentCalendar = Calendar.getInstance(config.calendar.timeZone)
 
     // Calculate monthsToDisplay based on actual date range (will be set in updateMultiMonthCalendar)
     monthsToDisplay = 0 // Will be calculated in updateMultiMonthCalendar
@@ -294,9 +294,9 @@ class LunarDatePickerFragment : BottomSheetDialogFragment() {
 
   private fun setupInitialSelection() {
     initialValue?.let { value ->
-      selectedFromDate = dateConverter.dateFromJavaScriptTimestamp(value.from)
-      value.to?.let { toTimestamp ->
-        selectedToDate = dateConverter.dateFromJavaScriptTimestamp(toTimestamp)
+      selectedFromDate = dateConverter.dateFromString(value.from, config.calendar.timeZone)
+      value.to?.let { toValue ->
+        selectedToDate = dateConverter.dateFromString(toValue, config.calendar.timeZone)
       }
     }
   }
@@ -481,17 +481,18 @@ class LunarDatePickerFragment : BottomSheetDialogFragment() {
   private fun handleDonePressed() {
     val fromDate = selectedFromDate
     if (fromDate != null) {
+      val timeZone = config.calendar.timeZone
       val result = when (mode) {
         PickerMode.SINGLE -> {
-          dateConverter.rangeFromDate(fromDate)
+          dateConverter.rangeFromDate(fromDate, timeZone)
         }
 
         PickerMode.RANGE -> {
           val toDate = selectedToDate
           if (toDate != null) {
-            dateConverter.rangeFromDates(fromDate, toDate)
+            dateConverter.rangeFromDates(fromDate, toDate, timeZone)
           } else {
-            dateConverter.rangeFromDate(fromDate)
+            dateConverter.rangeFromDate(fromDate, timeZone)
           }
         }
       }
@@ -504,7 +505,7 @@ class LunarDatePickerFragment : BottomSheetDialogFragment() {
     val targetDate = when {
       // If we have initial value, scroll to the from date
       initialValue != null -> {
-        dateConverter.dateFromJavaScriptTimestamp(initialValue!!.from)
+        dateConverter.dateFromString(initialValue!!.from, config.calendar.timeZone) ?: Date()
       }
       // If no initial value, scroll to current date or maximum date if it's in the past
       else -> {

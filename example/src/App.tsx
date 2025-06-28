@@ -1,10 +1,10 @@
-import { useCallback, useEffect, useState } from 'react';
-import { Alert, StyleSheet, Text, View } from 'react-native';
 import {
   configure,
   pickDate,
   updatePrices,
 } from '@datacomvn/lunar-date-picker';
+import { useCallback, useEffect, useState } from 'react';
+import { Alert, StyleSheet, Text, View } from 'react-native';
 
 // Imports
 import { ButtonGroup } from './components/ButtonGroup';
@@ -67,8 +67,14 @@ export default function App() {
   );
 
   const createBaseConfig = useCallback(() => {
-    const now = Date.now();
-    const oneYear = 365 * 24 * 60 * 60 * 1000;
+    const today = new Date();
+    const nextYear = new Date();
+    nextYear.setFullYear(today.getFullYear() + 1);
+
+    // Format dates as YYYY-MM-DD
+    const formatDate = (date: Date) => {
+      return date.toISOString().split('T')[0];
+    };
 
     return {
       theme: 'light' as const,
@@ -76,12 +82,12 @@ export default function App() {
       title: 'Chọn ngày',
       textCancel: 'Hủy',
       mode: 'range' as const,
-      minimumDate: now,
-      maximumDate: now + oneYear,
+      minimumDate: formatDate(today),
+      maximumDate: formatDate(nextYear),
       initialValue: range
         ? {
-            from: range.from.getTime(),
-            to: range.to?.getTime(),
+            from: range.from.toISOString().split('T')[0],
+            to: range.to?.toISOString().split('T')[0],
           }
         : undefined,
       onDone: (result: any) => {
@@ -117,6 +123,7 @@ export default function App() {
         console.log('🚀 Starting lazy loading session...');
       }
 
+      // @ts-ignore
       pickDate(configs[configType]);
       setPriceConfig(configType);
     },

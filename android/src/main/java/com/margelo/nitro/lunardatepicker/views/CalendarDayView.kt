@@ -526,14 +526,14 @@ class CalendarDayView @JvmOverloads constructor(
   }
 
   private fun isWeekend(date: Date): Boolean {
-    val calendar = Calendar.getInstance().apply { time = date }
+    val calendar = Calendar.getInstance(config.calendar.timeZone).apply { time = date }
     val dayOfWeek = calendar.get(Calendar.DAY_OF_WEEK)
     return dayOfWeek == Calendar.SUNDAY || dayOfWeek == Calendar.SATURDAY
   }
 
   private fun isSameDay(date1: Date, date2: Date): Boolean {
-    val cal1 = Calendar.getInstance().apply { time = date1 }
-    val cal2 = Calendar.getInstance().apply { time = date2 }
+    val cal1 = Calendar.getInstance(config.calendar.timeZone).apply { time = date1 }
+    val cal2 = Calendar.getInstance(config.calendar.timeZone).apply { time = date2 }
 
     return cal1.get(Calendar.YEAR) == cal2.get(Calendar.YEAR) &&
       cal1.get(Calendar.DAY_OF_YEAR) == cal2.get(Calendar.DAY_OF_YEAR)
@@ -573,17 +573,17 @@ class CalendarDayView @JvmOverloads constructor(
     selectedFromDate: Date,
     selectedToDate: Date
   ): RangeViewConfig {
-    val config = RangeViewConfig()
+    val rangeConfig = RangeViewConfig()
 
     val isStartDate = isSameDay(date, selectedFromDate)
     val isEndDate = isSameDay(date, selectedToDate)
     val isInRange = date.after(selectedFromDate) && date.before(selectedToDate)
 
     if (!isStartDate && !isEndDate && !isInRange) {
-      return config // Both sides hidden
+      return rangeConfig // Both sides hidden
     }
 
-    val calendar = Calendar.getInstance().apply { time = date }
+    val calendar = Calendar.getInstance(config.calendar.timeZone).apply { time = date }
     val dayOfWeek = calendar.get(Calendar.DAY_OF_WEEK)
     val isFirstDayOfWeek = dayOfWeek == Calendar.MONDAY
     val isLastDayOfWeek = dayOfWeek == Calendar.SUNDAY
@@ -591,34 +591,34 @@ class CalendarDayView @JvmOverloads constructor(
     when {
       isStartDate && isEndDate -> {
         // Same day selection - no range views needed
-        config.leftSideState = RangeSideState.HIDDEN
-        config.rightSideState = RangeSideState.HIDDEN
+        rangeConfig.leftSideState = RangeSideState.HIDDEN
+        rangeConfig.rightSideState = RangeSideState.HIDDEN
       }
 
       isStartDate -> {
         // Start of range
-        config.leftSideState = RangeSideState.HIDDEN
-        config.rightSideState =
+        rangeConfig.leftSideState = RangeSideState.HIDDEN
+        rangeConfig.rightSideState =
           if (isLastDayOfWeek) RangeSideState.ROUNDED else RangeSideState.SQUARED
       }
 
       isEndDate -> {
         // End of range
-        config.leftSideState =
+        rangeConfig.leftSideState =
           if (isFirstDayOfWeek) RangeSideState.ROUNDED else RangeSideState.SQUARED
-        config.rightSideState = RangeSideState.HIDDEN
+        rangeConfig.rightSideState = RangeSideState.HIDDEN
       }
 
       isInRange -> {
         // Middle of range
-        config.leftSideState =
+        rangeConfig.leftSideState =
           if (isFirstDayOfWeek) RangeSideState.ROUNDED else RangeSideState.SQUARED
-        config.rightSideState =
+        rangeConfig.rightSideState =
           if (isLastDayOfWeek) RangeSideState.ROUNDED else RangeSideState.SQUARED
       }
     }
 
-    return config
+    return rangeConfig
   }
 
   private fun applyRangeConfig(config: RangeViewConfig) {

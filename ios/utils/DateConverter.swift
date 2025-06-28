@@ -11,8 +11,10 @@ import Foundation
 protocol DateConverting {
   func dateFromJavaScriptTimestamp(_ timestamp: Double) -> Date
   func javaScriptTimestampFromDate(_ date: Date) -> Double
-  func rangeFromDates(from: Date, to: Date) -> Range
-  func rangeFromDate(_ date: Date) -> Range
+  func dateFromString(_ dateString: String, timeZone: TimeZone?) -> Date?
+  func stringFromDate(_ date: Date, timeZone: TimeZone?) -> String
+  func rangeFromDates(from: Date, to: Date, timeZone: TimeZone?) -> Range
+  func rangeFromDate(_ date: Date, timeZone: TimeZone?) -> Range
 }
 
 /// Default implementation of DateConverting protocol
@@ -38,25 +40,52 @@ struct DateConverter: DateConverting {
     return date.timeIntervalSince1970 * millisecondsPerSecond
   }
 
+  /// Parses a date string in YYYY-MM-DD format to Swift Date
+  /// - Parameters:
+  ///   - dateString: Date string in YYYY-MM-DD format
+  ///   - timeZone: Optional timezone, defaults to current timezone
+  /// - Returns: Corresponding Swift Date object, or nil if parsing fails
+  func dateFromString(_ dateString: String, timeZone: TimeZone? = nil) -> Date? {
+    let formatter = DateFormatter()
+    formatter.dateFormat = "yyyy-MM-dd"
+    formatter.timeZone = timeZone ?? TimeZone.current
+    return formatter.date(from: dateString)
+  }
+
+  /// Converts Swift Date to a string in YYYY-MM-DD format
+  /// - Parameters:
+  ///   - date: Swift Date object
+  ///   - timeZone: Optional timezone, defaults to current timezone
+  /// - Returns: Date string in YYYY-MM-DD format
+  func stringFromDate(_ date: Date, timeZone: TimeZone? = nil) -> String {
+    let formatter = DateFormatter()
+    formatter.dateFormat = "yyyy-MM-dd"
+    formatter.timeZone = timeZone ?? TimeZone.current
+    return formatter.string(from: date)
+  }
+
   /// Creates a Range object from two dates
   /// - Parameters:
   ///   - from: Start date
   ///   - to: End date
-  /// - Returns: Range object with converted timestamps
-  func rangeFromDates(from: Date, to: Date) -> Range {
+  ///   - timeZone: Optional timezone, defaults to current timezone
+  /// - Returns: Range object with converted date strings
+  func rangeFromDates(from: Date, to: Date, timeZone: TimeZone? = nil) -> Range {
     return Range(
-      from: javaScriptTimestampFromDate(from),
-      to: javaScriptTimestampFromDate(to)
+      from: stringFromDate(from, timeZone: timeZone),
+      to: stringFromDate(to, timeZone: timeZone)
     )
   }
 
   /// Creates a Range object from a single date (for single date selection)
-  /// - Parameter date: Selected date
+  /// - Parameters:
+  ///   - date: Selected date
+  ///   - timeZone: Optional timezone, defaults to current timezone
   /// - Returns: Range object with only 'from' date set
-  func rangeFromDate(_ date: Date) -> Range {
+  func rangeFromDate(_ date: Date, timeZone: TimeZone? = nil) -> Range {
     return Range(
-      javaScriptTimestampFromDate(date),
-      nil
+      from: stringFromDate(date, timeZone: timeZone),
+      to: nil
     )
   }
 }

@@ -39,8 +39,17 @@ export const fetchPricesForMonth = async (
     prices.push({
       date,
       price: generateRandomPrice(),
-      isCheapest: Math.random() < MOCK_API_CONFIG.CHEAPEST_PROBABILITY,
+      isCheapest: false, // Will be updated after finding the cheapest
     });
+  }
+
+  // Find the cheapest price and mark it
+  if (prices.length > 0) {
+    const cheapestPrice = Math.min(...prices.map((p) => p.price));
+    const cheapestIndex = prices.findIndex((p) => p.price === cheapestPrice);
+    if (cheapestIndex !== -1) {
+      prices[cheapestIndex]!.isCheapest = true;
+    }
   }
 
   console.log(`✅ Loaded ${prices.length} prices for month: ${month}`, prices);

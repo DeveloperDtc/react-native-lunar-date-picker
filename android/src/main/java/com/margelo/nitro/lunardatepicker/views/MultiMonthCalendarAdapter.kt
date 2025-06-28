@@ -37,11 +37,6 @@ class MultiMonthCalendarAdapter(
   
   // Track visible months to avoid duplicate callbacks
   private val visibleMonths = mutableSetOf<String>()
-  
-  // Reusable instances to minimize allocations
-  private val reusableCalendar: Calendar = Calendar.getInstance().apply {
-    timeZone = config.calendar.timeZone
-  }
 
   /**
    * Data class representing a month with its calendar and metadata
@@ -173,7 +168,7 @@ class MultiMonthCalendarAdapter(
    * @return position index or -1 if not found
    */
   fun findMonthPosition(targetDate: Date): Int {
-    val targetCalendar = Calendar.getInstance().apply { time = targetDate }
+    val targetCalendar = Calendar.getInstance(config.calendar.timeZone).apply { time = targetDate }
     val targetYear = targetCalendar.get(Calendar.YEAR)
     val targetMonth = targetCalendar.get(Calendar.MONTH)
 
@@ -319,7 +314,7 @@ class MultiMonthCalendarAdapter(
       }
     } catch (_: Exception) {
       // Fallback to simple calculation if lunar converter fails
-      val calendar = Calendar.getInstance().apply { time = date }
+      val calendar = Calendar.getInstance(config.calendar.timeZone).apply { time = date }
       val day = calendar.get(Calendar.DAY_OF_MONTH)
       "${day % 30}"
     }
@@ -327,29 +322,27 @@ class MultiMonthCalendarAdapter(
 
   /**
    * Efficiently formats date to string key for price lookup
-   * Reuses calendar instance to minimize allocations
+   * Uses proper timezone from config for accurate date conversion
    */
-  @SuppressLint("DefaultLocale")
   private fun formatDateKey(date: Date): String {
-    // Reuse calendar instance for better performance
-    reusableCalendar.time = date
-    return String.format(
-      "%04d-%02d-%02d",
-      reusableCalendar.get(Calendar.YEAR),
-      reusableCalendar.get(Calendar.MONTH) + 1,
-      reusableCalendar.get(Calendar.DAY_OF_MONTH)
-    )
+    // Use DateConverter to ensure proper timezone handling
+    return dateConverter.stringFromDate(date, config.calendar.timeZone)
   }
   
   /**
    * Formats calendar to month key for month visibility detection
+   * Uses proper timezone from config for accurate month detection
    */
   @SuppressLint("DefaultLocale")
   private fun formatMonthKey(calendar: Calendar): String {
+    // Ensure calendar is using the correct timezone
+    val tempCalendar = Calendar.getInstance(config.calendar.timeZone).apply {
+      time = calendar.time
+    }
     return String.format(
       "%04d-%02d",
-      calendar.get(Calendar.YEAR),
-      calendar.get(Calendar.MONTH) + 1
+      tempCalendar.get(Calendar.YEAR),
+      tempCalendar.get(Calendar.MONTH) + 1
     )
   }
   

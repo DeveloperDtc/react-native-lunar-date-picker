@@ -131,9 +131,15 @@ final class LunarDatePickerCoordinator {
       // Clear callback on completion
       self.onMonthVisibleCallback = nil
 
+      // Get timezone from config, fallback to current timezone
+      let timeZone = self.globalConfig.flatMap { config in
+        TimeZone(secondsFromGMT: Int(config.timeZoneOffset * 3600))
+      }
+
       let result = self.dateConverter.rangeFromDates(
         from: selected.fromDate,
-        to: selected.toDate
+        to: selected.toDate,
+        timeZone: timeZone
       )
       params.onDone(result)
     }
@@ -153,7 +159,12 @@ final class LunarDatePickerCoordinator {
       // Clear callback on completion
       self.onMonthVisibleCallback = nil
 
-      let result = self.dateConverter.rangeFromDate(selected)
+      // Get timezone from config, fallback to current timezone
+      let timeZone = self.globalConfig.flatMap { config in
+        TimeZone(secondsFromGMT: Int(config.timeZoneOffset * 3600))
+      }
+
+      let result = self.dateConverter.rangeFromDate(selected, timeZone: timeZone)
       params.onDone(result)
     }
     dateController.present(above: viewController)

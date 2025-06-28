@@ -4,6 +4,7 @@ import com.margelo.nitro.lunardatepicker.models.*
 import com.margelo.nitro.lunardatepicker.Range
 
 import java.util.*
+import java.text.SimpleDateFormat
 import kotlin.math.*
 
 /**
@@ -45,13 +46,42 @@ class DateConverter {
   }
 
   /**
+   * Parses a date string in YYYY-MM-DD format to a Java Date
+   * @param dateString Date string in YYYY-MM-DD format
+   * @param timeZone Optional timezone, defaults to system timezone
+   * @return Java Date object, or null if parsing fails
+   */
+  fun dateFromString(dateString: String, timeZone: TimeZone = TimeZone.getDefault()): Date? {
+    return try {
+      val formatter = SimpleDateFormat("yyyy-MM-dd", Locale.US)
+      formatter.timeZone = timeZone
+      formatter.parse(dateString)
+    } catch (e: Exception) {
+      null
+    }
+  }
+
+  /**
+   * Converts a Java Date to a string in YYYY-MM-DD format
+   * @param date Java Date object
+   * @param timeZone Optional timezone, defaults to system timezone
+   * @return Date string in YYYY-MM-DD format
+   */
+  fun stringFromDate(date: Date, timeZone: TimeZone = TimeZone.getDefault()): String {
+    val formatter = SimpleDateFormat("yyyy-MM-dd", Locale.US)
+    formatter.timeZone = timeZone
+    return formatter.format(date)
+  }
+
+  /**
    * Creates a Range from a single Date (for single date selection)
    * @param date The selected date
-   * @return Range with from timestamp and null to timestamp
+   * @param timeZone Optional timezone, defaults to system timezone
+   * @return Range with from date string and null to date string
    */
-  fun rangeFromDate(date: Date): Range {
+  fun rangeFromDate(date: Date, timeZone: TimeZone = TimeZone.getDefault()): Range {
     return Range(
-      from = javaScriptTimestampFromDate(date),
+      from = stringFromDate(date, timeZone),
       to = null
     )
   }
@@ -60,12 +90,13 @@ class DateConverter {
    * Creates a Range from two dates (for range selection)
    * @param fromDate The start date of the range
    * @param toDate The end date of the range
-   * @return Range with both from and to timestamps
+   * @param timeZone Optional timezone, defaults to system timezone
+   * @return Range with both from and to date strings
    */
-  fun rangeFromDates(fromDate: Date, toDate: Date): Range {
+  fun rangeFromDates(fromDate: Date, toDate: Date, timeZone: TimeZone = TimeZone.getDefault()): Range {
     return Range(
-      from = javaScriptTimestampFromDate(fromDate),
-      to = javaScriptTimestampFromDate(toDate)
+      from = stringFromDate(fromDate, timeZone),
+      to = stringFromDate(toDate, timeZone)
     )
   }
 
