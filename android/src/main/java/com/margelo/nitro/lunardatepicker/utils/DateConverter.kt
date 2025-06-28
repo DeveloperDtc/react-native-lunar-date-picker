@@ -1,4 +1,7 @@
-package com.margelo.nitro.lunardatepicker
+package com.margelo.nitro.lunardatepicker.utils
+
+import com.margelo.nitro.lunardatepicker.models.*
+import com.margelo.nitro.lunardatepicker.Range
 
 import java.util.*
 import kotlin.math.*

@@ -1,4 +1,4 @@
-package com.margelo.nitro.lunardatepicker
+package com.margelo.nitro.lunardatepicker.exceptions
 
 /**
  * Exception types for LunarDatePicker

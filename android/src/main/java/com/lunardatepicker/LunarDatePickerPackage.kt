@@ -1,5 +1,7 @@
 package com.lunardatepicker
 
+import com.margelo.nitro.lunardatepicker.LunarDatePicker
+
 import com.facebook.react.TurboReactPackage
 import com.facebook.react.bridge.NativeModule
 import com.facebook.react.bridge.ReactApplicationContext

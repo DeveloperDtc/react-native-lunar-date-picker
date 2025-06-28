@@ -1,6 +1,7 @@
-package com.margelo.nitro.lunardatepicker
+package com.margelo.nitro.lunardatepicker.models
 
 import java.io.Serializable
+import com.margelo.nitro.lunardatepicker.Range
 
 /**
  * Serializable wrapper for Range class

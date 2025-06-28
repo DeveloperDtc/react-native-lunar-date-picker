@@ -12,6 +12,11 @@ import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
 import java.util.*
 
+// Module imports
+import com.margelo.nitro.lunardatepicker.models.*
+import com.margelo.nitro.lunardatepicker.utils.*
+import com.margelo.nitro.lunardatepicker.views.*
+
 /**
  * BottomSheetDialogFragment for displaying the lunar date picker as a form sheet
  */
@@ -70,6 +75,7 @@ class LunarDatePickerFragment : BottomSheetDialogFragment() {
 
   // Store prices to apply after adapter is initialized
   private var pendingPrices: List<PriceData>? = null
+  private var pendingShowPrices: Boolean = true
 
   // MARK: - Lifecycle
 
@@ -186,8 +192,9 @@ class LunarDatePickerFragment : BottomSheetDialogFragment() {
 
     // Apply pending prices if any
     pendingPrices?.let { prices ->
-      multiMonthAdapter.updatePrices(prices, true)
+      multiMonthAdapter.updatePrices(prices, pendingShowPrices)
       pendingPrices = null // Clear after applying
+      pendingShowPrices = true // Reset to default
     }
 
     return rootView
@@ -293,11 +300,12 @@ class LunarDatePickerFragment : BottomSheetDialogFragment() {
   /**
    * Updates prices for the calendar efficiently
    */
-  fun updatePrices(prices: List<PriceData>) {
+  fun updatePrices(prices: List<PriceData>, showPrices: Boolean = true) {
     if (::multiMonthAdapter.isInitialized) {
-      multiMonthAdapter.updatePrices(prices, true)
+      multiMonthAdapter.updatePrices(prices, showPrices)
     } else {
       pendingPrices = prices
+      pendingShowPrices = showPrices
     }
   }
 

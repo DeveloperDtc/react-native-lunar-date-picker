@@ -6,6 +6,10 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
+// Module imports
+import com.margelo.nitro.lunardatepicker.coordinators.*
+import com.margelo.nitro.lunardatepicker.exceptions.*
+
 @DoNotStrip
 class LunarDatePicker : HybridLunarDatePickerSpec() {
 

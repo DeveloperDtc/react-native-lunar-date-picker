@@ -1,4 +1,10 @@
-package com.margelo.nitro.lunardatepicker
+package com.margelo.nitro.lunardatepicker.coordinators
+
+import com.margelo.nitro.lunardatepicker.*
+import com.margelo.nitro.lunardatepicker.models.*
+import com.margelo.nitro.lunardatepicker.services.*
+import com.margelo.nitro.lunardatepicker.utils.*
+import com.margelo.nitro.lunardatepicker.exceptions.*
 
 import android.util.Log
 import com.facebook.react.bridge.UiThreadUtil
@@ -118,15 +124,16 @@ class LunarDatePickerCoordinator(
       currentFragment = pickerFragment
       pickerFragment.show(activity.supportFragmentManager, "LunarDatePickerRange")
 
-      // Initialize with prices if provided in params
-      params.prices?.let { prices ->
-        pickerFragment.updatePrices(prices.toList())
-      }
-      
-      // Apply pending prices if any
-      pendingPrices?.let { prices ->
-        Log.d(TAG, "Applying pending prices to new fragment: ${prices.size} items")
-        pickerFragment.updatePrices(prices)
+      // Handle price initialization based on params
+      if (params.prices != null) {
+        // Explicit prices provided in params - use them and clear pending
+        pickerFragment.updatePrices(params.prices.toList())
+        pendingPrices = null
+      } else {
+        // No prices in params - clear pending prices and force "no prices" mode
+        pendingPrices = null
+        // Force empty prices to ensure UI shows no prices
+        pickerFragment.updatePrices(emptyList(), showPrices = false)
       }
 
     } catch (e: Exception) {
@@ -162,15 +169,16 @@ class LunarDatePickerCoordinator(
       currentFragment = pickerFragment
       pickerFragment.show(activity.supportFragmentManager, "LunarDatePickerSingle")
 
-      // Initialize with prices if provided in params
-      params.prices?.let { prices ->
-        pickerFragment.updatePrices(prices.toList())
-      }
-      
-      // Apply pending prices if any
-      pendingPrices?.let { prices ->
-        Log.d(TAG, "Applying pending prices to new fragment: ${prices.size} items")
-        pickerFragment.updatePrices(prices)
+      // Handle price initialization based on params
+      if (params.prices != null) {
+        // Explicit prices provided in params - use them and clear pending
+        pickerFragment.updatePrices(params.prices.toList())
+        pendingPrices = null
+      } else {
+        // No prices in params - clear pending prices and force "no prices" mode
+        pendingPrices = null
+        // Force empty prices to ensure UI shows no prices
+        pickerFragment.updatePrices(emptyList(), showPrices = false)
       }
 
     } catch (e: Exception) {

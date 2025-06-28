@@ -1,4 +1,4 @@
-package com.margelo.nitro.lunardatepicker
+package com.margelo.nitro.lunardatepicker.models
 
 import android.graphics.Color
 import java.io.Serializable

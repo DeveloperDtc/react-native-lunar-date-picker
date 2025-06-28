@@ -250,25 +250,34 @@ export default function App() {
 
   useEffect(() => {
     let timeId: NodeJS.Timeout;
-    if (priceConfig === 'with-data') {
+    if (priceConfig === 'empty') {
       timeId = setInterval(() => {
         updatePrices([
           // { date: new Date().getTime(), price: 100_000, isCheapest: true },
           {
             date: formatDateToString(
-              new Date(Date.now() + 24 * 60 * 60 * 1000)
+              new Date(
+                Date.now() +
+                  Math.floor(Math.random() * 30) * 24 * 60 * 60 * 1000
+              )
             ),
             price: Math.floor(Math.random() * (10000000 - 100000 + 1)) + 100000,
           },
           {
             date: formatDateToString(
-              new Date(Date.now() + 2 * 24 * 60 * 60 * 1000)
+              new Date(
+                Date.now() +
+                  Math.floor(Math.random() * 30) * 24 * 60 * 60 * 1000
+              )
             ),
             price: Math.floor(Math.random() * (10000000 - 100000 + 1)) + 100000,
           },
           {
             date: formatDateToString(
-              new Date(Date.now() + 3 * 24 * 60 * 60 * 1000)
+              new Date(
+                Date.now() +
+                  Math.floor(Math.random() * 30) * 24 * 60 * 60 * 1000
+              )
             ),
             price: Math.floor(Math.random() * (10000000 - 100000 + 1)) + 100000,
           },

@@ -1,4 +1,8 @@
-package com.margelo.nitro.lunardatepicker
+package com.margelo.nitro.lunardatepicker.views
+
+import com.margelo.nitro.lunardatepicker.*
+import com.margelo.nitro.lunardatepicker.models.*
+import com.margelo.nitro.lunardatepicker.utils.*
 
 import android.annotation.SuppressLint
 import android.content.Context
