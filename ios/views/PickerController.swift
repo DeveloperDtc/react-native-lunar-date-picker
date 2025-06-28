@@ -202,14 +202,10 @@ final class PickerController<Value: PickerValue>: UIViewController {
     
     // Create O(1) lookup dictionary using date string keys
     for priceData in newPrices {
-      let priceDate = Date(timeIntervalSince1970: priceData.date / 1000)
-      let normalizedDate = priceDate.startOfDay(in: self.config.calendar)
-      let dateKey = dateKeyFormatter.string(from: normalizedDate)
-      pricesByDate[dateKey] = priceData
+      // PriceData.date is now a string in format "YYYY-MM-DD"
+      pricesByDate[priceData.date] = priceData
     }
 
-
-    
     // Clear cache to force regeneration with new prices
     viewConfigs.removeAll()
 

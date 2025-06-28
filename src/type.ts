@@ -6,7 +6,10 @@ export interface Range {
 export type PickerMode = 'range' | 'single';
 
 export type PriceData = {
-  date: number;
+  /**
+   * Format: YYYY-MM-DD
+   */
+  date: string;
   price: number;
   isCheapest?: boolean;
 };

@@ -1,6 +1,10 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Button, StyleSheet, Text, View } from 'react-native';
-import { configure, pickDate } from 'react-native-lunar-date-picker';
+import {
+  configure,
+  pickDate,
+  updatePrices,
+} from 'react-native-lunar-date-picker';
 
 configure({
   languages: {
@@ -62,13 +66,13 @@ configure({
       titleColor: '#ffffff',
       dateLabelColor: '#ffffff',
       lunarDateLabelColor: '#ffffff',
-      weekendLabelColor: '#ffffff',
-      rangeBackgroundColor: '#ffffff',
+      weekendLabelColor: '#ff3300',
+      rangeBackgroundColor: '#00264d',
       monthLabelColor: '#ffffff',
-      selectedTextColor: '#ffffff',
+      selectedTextColor: '#000000',
       specialDayLabelColor: '#ff3300',
-      weekViewBackgroundColor: '#f2f2f2',
-      selectedBackgroundColor: '#ffffff',
+      weekViewBackgroundColor: '#000000',
+      selectedBackgroundColor: '#3399ff',
       cheapestPriceLabelColor: '#00b300',
       priceLabelColor: '#ff9933',
     },
@@ -81,14 +85,21 @@ export default function App() {
   const [range, setRange] = useState<{ from: Date; to?: Date } | undefined>(
     undefined
   );
-  // const [priceConfig, setPriceConfig] = useState<
-  //   'none' | 'empty' | 'with-data'
-  // >('none');
+  const [priceConfig, setPriceConfig] = useState<
+    'none' | 'empty' | 'with-data'
+  >('none');
+
+  // Helper function to format Date to YYYY-MM-DD string
+  const formatDateToString = (date: Date): string => {
+    const isoString = date.toISOString();
+    const datePart = isoString.split('T')[0];
+    return datePart || isoString.substring(0, 10); // Fallback just in case
+  };
 
   const handleDatePick = (priceConfig: 'none' | 'empty' | 'with-data') => {
     const baseConfig = {
       theme: 'light' as const,
-      language: 'en' as const,
+      language: 'vi' as const,
       title: 'Chọn ngày',
       textCancel: 'Hủy',
       mode: 'range' as const,
@@ -123,76 +134,110 @@ export default function App() {
         ...baseConfig,
         prices: [
           {
-            date: new Date().getTime(),
+            date: formatDateToString(new Date()), // Today
             price: Math.floor(Math.random() * (10000000 - 100000 + 1)) + 100000,
             isCheapest: true,
           },
           {
-            date: new Date().getTime() + 24 * 60 * 60 * 1000,
+            date: formatDateToString(
+              new Date(Date.now() + 24 * 60 * 60 * 1000)
+            ), // Tomorrow
             price: Math.floor(Math.random() * (10000000 - 100000 + 1)) + 100000,
           },
           {
-            date: new Date().getTime() + 24 * 2 * 60 * 60 * 1000,
+            date: formatDateToString(
+              new Date(Date.now() + 2 * 24 * 60 * 60 * 1000)
+            ), // Day after tomorrow
             price: Math.floor(Math.random() * (10000000 - 100000 + 1)) + 100000,
           },
           {
-            date: new Date().getTime() + 24 * 7 * 60 * 60 * 1000,
+            date: formatDateToString(
+              new Date(Date.now() + 7 * 24 * 60 * 60 * 1000)
+            ), // Next week
             price: Math.floor(Math.random() * (10000000 - 100000 + 1)) + 100000,
           },
           {
-            date: new Date().getTime() + 24 * 3 * 60 * 60 * 1000,
+            date: formatDateToString(
+              new Date(Date.now() + 3 * 24 * 60 * 60 * 1000)
+            ),
             price: Math.floor(Math.random() * (10000000 - 100000 + 1)) + 100000,
           },
           {
-            date: new Date().getTime() + 24 * 4 * 60 * 60 * 1000,
+            date: formatDateToString(
+              new Date(Date.now() + 4 * 24 * 60 * 60 * 1000)
+            ),
             price: Math.floor(Math.random() * (10000000 - 100000 + 1)) + 100000,
           },
           {
-            date: new Date().getTime() + 24 * 5 * 60 * 60 * 1000,
+            date: formatDateToString(
+              new Date(Date.now() + 5 * 24 * 60 * 60 * 1000)
+            ),
             price: Math.floor(Math.random() * (10000000 - 100000 + 1)) + 100000,
           },
           {
-            date: new Date().getTime() + 24 * 6 * 60 * 60 * 1000,
+            date: formatDateToString(
+              new Date(Date.now() + 6 * 24 * 60 * 60 * 1000)
+            ),
             price: Math.floor(Math.random() * (10000000 - 100000 + 1)) + 100000,
           },
           {
-            date: new Date().getTime() + 24 * 8 * 60 * 60 * 1000,
+            date: formatDateToString(
+              new Date(Date.now() + 8 * 24 * 60 * 60 * 1000)
+            ),
             price: Math.floor(Math.random() * (10000000 - 100000 + 1)) + 100000,
           },
           {
-            date: new Date().getTime() + 24 * 9 * 60 * 60 * 1000,
+            date: formatDateToString(
+              new Date(Date.now() + 9 * 24 * 60 * 60 * 1000)
+            ),
             price: Math.floor(Math.random() * (10000000 - 100000 + 1)) + 100000,
           },
           {
-            date: new Date().getTime() + 24 * 10 * 60 * 60 * 1000,
+            date: formatDateToString(
+              new Date(Date.now() + 10 * 24 * 60 * 60 * 1000)
+            ),
             price: Math.floor(Math.random() * (10000000 - 100000 + 1)) + 100000,
           },
           {
-            date: new Date().getTime() + 24 * 11 * 60 * 60 * 1000,
+            date: formatDateToString(
+              new Date(Date.now() + 11 * 24 * 60 * 60 * 1000)
+            ),
             price: Math.floor(Math.random() * (10000000 - 100000 + 1)) + 100000,
           },
           {
-            date: new Date().getTime() + 24 * 12 * 60 * 60 * 1000,
+            date: formatDateToString(
+              new Date(Date.now() + 12 * 24 * 60 * 60 * 1000)
+            ),
             price: Math.floor(Math.random() * (10000000 - 100000 + 1)) + 100000,
           },
           {
-            date: new Date().getTime() + 24 * 13 * 60 * 60 * 1000,
+            date: formatDateToString(
+              new Date(Date.now() + 13 * 24 * 60 * 60 * 1000)
+            ),
             price: Math.floor(Math.random() * (10000000 - 100000 + 1)) + 100000,
           },
           {
-            date: new Date().getTime() + 24 * 14 * 60 * 60 * 1000,
+            date: formatDateToString(
+              new Date(Date.now() + 14 * 24 * 60 * 60 * 1000)
+            ),
             price: Math.floor(Math.random() * (10000000 - 100000 + 1)) + 100000,
           },
           {
-            date: new Date().getTime() + 24 * 15 * 60 * 60 * 1000,
+            date: formatDateToString(
+              new Date(Date.now() + 15 * 24 * 60 * 60 * 1000)
+            ),
             price: Math.floor(Math.random() * (10000000 - 100000 + 1)) + 100000,
           },
           {
-            date: new Date().getTime() + 24 * 16 * 60 * 60 * 1000,
+            date: formatDateToString(
+              new Date(Date.now() + 16 * 24 * 60 * 60 * 1000)
+            ),
             price: Math.floor(Math.random() * (10000000 - 100000 + 1)) + 100000,
           },
           {
-            date: new Date().getTime() + 24 * 17 * 60 * 60 * 1000,
+            date: formatDateToString(
+              new Date(Date.now() + 17 * 24 * 60 * 60 * 1000)
+            ),
             price: Math.floor(Math.random() * (10000000 - 100000 + 1)) + 100000,
           },
         ],
@@ -200,41 +245,41 @@ export default function App() {
     };
 
     pickDate(configs[priceConfig]);
-    // setPriceConfig(priceConfig);
+    setPriceConfig(priceConfig);
   };
 
-  // useEffect(() => {
-  //   let timeId: NodeJS.Timeout;
-  //   if (priceConfig === 'with-data') {
-  //     timeId = setInterval(() => {
-  //       updatePrices([
-  //         // { date: new Date().getTime(), price: 100_000, isCheapest: true },
-  //         {
-  //           date:
-  //             new Date().getTime() +
-  //             (24 * Math.floor(Math.random() * 30) + 1) * 60 * 60 * 1000,
-  //           price: Math.floor(Math.random() * (10000000 - 100000 + 1)) + 100000,
-  //         },
-  //         {
-  //           date:
-  //             new Date().getTime() +
-  //             (24 * Math.floor(Math.random() * 30) + 1) * 60 * 60 * 1000,
-  //           price: Math.floor(Math.random() * (10000000 - 100000 + 1)) + 100000,
-  //         },
-  //         {
-  //           date:
-  //             new Date().getTime() +
-  //             (24 * Math.floor(Math.random() * 30) + 1) * 60 * 60 * 1000,
-  //           price: Math.floor(Math.random() * (10000000 - 100000 + 1)) + 100000,
-  //         },
-  //       ]);
-  //     }, 3000);
-  //   }
+  useEffect(() => {
+    let timeId: NodeJS.Timeout;
+    if (priceConfig === 'with-data') {
+      timeId = setInterval(() => {
+        updatePrices([
+          // { date: new Date().getTime(), price: 100_000, isCheapest: true },
+          {
+            date: formatDateToString(
+              new Date(Date.now() + 24 * 60 * 60 * 1000)
+            ),
+            price: Math.floor(Math.random() * (10000000 - 100000 + 1)) + 100000,
+          },
+          {
+            date: formatDateToString(
+              new Date(Date.now() + 2 * 24 * 60 * 60 * 1000)
+            ),
+            price: Math.floor(Math.random() * (10000000 - 100000 + 1)) + 100000,
+          },
+          {
+            date: formatDateToString(
+              new Date(Date.now() + 3 * 24 * 60 * 60 * 1000)
+            ),
+            price: Math.floor(Math.random() * (10000000 - 100000 + 1)) + 100000,
+          },
+        ]);
+      }, 3000);
+    }
 
-  //   return () => {
-  //     if (timeId !== undefined) clearInterval(timeId);
-  //   };
-  // }, [priceConfig]);
+    return () => {
+      if (timeId !== undefined) clearInterval(timeId);
+    };
+  }, [priceConfig]);
 
   return (
     <View style={styles.container}>
