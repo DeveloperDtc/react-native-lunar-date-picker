@@ -14,7 +14,8 @@ data class PickerConfig(
   val monthHeader: MonthHeaderConfig = MonthHeaderConfig(),
   val weekView: WeekViewConfig = WeekViewConfig(),
   val calendar: CalendarConfig = CalendarConfig(),
-  val yearRangeOffset: Int = 100
+  val yearRangeOffset: Int = 100,
+  val monthVisibleDebounceDelaySeconds: Double = 0.6
 ) : Serializable {
   companion object {
     val default = PickerConfig()

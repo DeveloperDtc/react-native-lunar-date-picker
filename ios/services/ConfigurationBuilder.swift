@@ -45,6 +45,11 @@ final class ConfigurationBuilder: ConfigurationProviding {
       applyYearRange(yearRangeOffset, to: &pickerConfig)
     }
 
+    // Apply month visible debounce delay if available
+    if let debounceDelay = globalConfig?.monthVisibleDebounceDelaySeconds {
+      applyMonthVisibleDebounceDelay(debounceDelay, to: &pickerConfig)
+    }
+
     return pickerConfig
   }
 
@@ -109,5 +114,9 @@ final class ConfigurationBuilder: ConfigurationProviding {
 
   func applyYearRange(_ offset: Double, to config: inout PickerConfig) {
     config.yearRangeOffset = Int(offset)
+  }
+
+  func applyMonthVisibleDebounceDelay(_ delay: Double, to config: inout PickerConfig) {
+    config.monthVisibleDebounceDelaySeconds = TimeInterval(delay)
   }
 }

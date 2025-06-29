@@ -71,6 +71,7 @@ export const PICKER_CONFIG = {
   },
   yearRangeOffset: 2,
   timeZoneOffset: 7,
+  monthVisibleDebounceDelaySeconds: 1.2,
 };
 
 export const MOCK_API_CONFIG = {

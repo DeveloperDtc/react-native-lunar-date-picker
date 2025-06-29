@@ -27,7 +27,7 @@ export default function App() {
   const [priceConfig, setPriceConfig] = useState<PriceConfig>('none');
   const monthLoading = useMonthLoading();
 
-  // Initialize picker configuration
+  // Initialize picker configuration with custom debounce delay
   useEffect(() => {
     configure(PICKER_CONFIG);
   }, []);

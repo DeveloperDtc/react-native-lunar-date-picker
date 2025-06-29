@@ -30,10 +30,10 @@ class MultiMonthCalendarAdapter(
 
   companion object {
     /**
-     * Debounce delay for onMonthVisible callback to avoid excessive API calls
-     * when user scrolls quickly through months
+     * Default debounce delay for onMonthVisible callback to avoid excessive API calls
+     * when user scrolls quickly through months. This is used as fallback if config doesn't specify a value.
      */
-    private const val MONTH_VISIBLE_DEBOUNCE_DELAY_MS = 600L
+    private const val DEFAULT_MONTH_VISIBLE_DEBOUNCE_DELAY_MS = 600L
   }
 
   private var months: List<MonthData> = emptyList()
@@ -46,6 +46,9 @@ class MultiMonthCalendarAdapter(
 
   // Track notified months to avoid duplicate callbacks
   private val notifiedMonths = mutableSetOf<String>()
+  
+  // Track last visible months to enable re-notification (like iOS visibleMonths behavior)
+  private var lastVisibleMonths = setOf<String>()
   
   // Single debounce handler for checking all visible months
   // Use weak reference to prevent memory leaks
@@ -235,17 +238,25 @@ class MultiMonthCalendarAdapter(
       visibilityCheckRunnable = null
     }
 
-    // Store and schedule the check
+    // Store and schedule the check with configurable delay
     visibilityCheckRunnable = checkRunnable
-    handler.postDelayed(checkRunnable, MONTH_VISIBLE_DEBOUNCE_DELAY_MS)
+    val delayMs = (config.monthVisibleDebounceDelaySeconds * 1000).toLong()
+    handler.postDelayed(checkRunnable, delayMs)
   }
 
   /**
    * Checks all currently visible months and calls onMonthVisible for new ones
-   * Only notifies months that are actually visible on screen
+   * Uses iOS-inspired logic: remove months from notified set when they're no longer visible
    */
   private fun checkAndNotifyVisibleMonths() {
     val currentlyVisibleMonths = getActuallyVisibleMonths()
+    
+    // iOS-inspired: Remove months that are no longer visible to allow re-notification
+    val monthsNoLongerVisible = lastVisibleMonths - currentlyVisibleMonths
+    notifiedMonths.removeAll(monthsNoLongerVisible)
+    
+    // Update last visible months for next check
+    lastVisibleMonths = currentlyVisibleMonths
     
     // Only notify months that haven't been notified yet AND are actually visible
     val monthsToNotify = currentlyVisibleMonths.filterNot { notifiedMonths.contains(it) }
@@ -259,30 +270,72 @@ class MultiMonthCalendarAdapter(
 
   /**
    * Gets months that are actually visible on screen using RecyclerView LayoutManager
+   * Improved visibility detection inspired by iOS visibleDates accuracy
    */
   private fun getActuallyVisibleMonths(): Set<String> {
     val recyclerView = this.recyclerView ?: return emptySet()
     val layoutManager = recyclerView.layoutManager as? LinearLayoutManager ?: return emptySet()
     
-    val firstVisiblePosition = layoutManager.findFirstVisibleItemPosition()
-    val lastVisiblePosition = layoutManager.findLastVisibleItemPosition()
-    
-    if (firstVisiblePosition == RecyclerView.NO_POSITION || lastVisiblePosition == RecyclerView.NO_POSITION) {
-      return emptySet()
-    }
-    
     val actuallyVisibleMonths = mutableSetOf<String>()
     
-    // Get month keys for all actually visible positions
-    for (position in firstVisiblePosition..lastVisiblePosition) {
-      if (position >= 0 && position < months.size) {
-        val monthData = months[position]
-        val monthKey = formatMonthKey(monthData.calendar)
-        actuallyVisibleMonths.add(monthKey)
+    // Use completely visible positions first (highest confidence)
+    val firstCompletelyVisible = layoutManager.findFirstCompletelyVisibleItemPosition()
+    val lastCompletelyVisible = layoutManager.findLastCompletelyVisibleItemPosition()
+    
+    if (firstCompletelyVisible != RecyclerView.NO_POSITION && lastCompletelyVisible != RecyclerView.NO_POSITION) {
+      for (position in firstCompletelyVisible..lastCompletelyVisible) {
+        if (position >= 0 && position < months.size) {
+          val monthData = months[position]
+          val monthKey = formatMonthKey(monthData.calendar)
+          actuallyVisibleMonths.add(monthKey)
+        }
+      }
+    }
+    
+    // For partially visible items, check meaningful visibility (>25% threshold)
+    val firstPartialVisible = layoutManager.findFirstVisibleItemPosition()
+    val lastPartialVisible = layoutManager.findLastVisibleItemPosition()
+    
+    if (firstPartialVisible != RecyclerView.NO_POSITION && lastPartialVisible != RecyclerView.NO_POSITION) {
+      for (position in firstPartialVisible..lastPartialVisible) {
+        if (position >= 0 && position < months.size) {
+          val monthData = months[position]
+          val monthKey = formatMonthKey(monthData.calendar)
+          
+          // Skip if already added from completely visible
+          if (!actuallyVisibleMonths.contains(monthKey)) {
+            val view = layoutManager.findViewByPosition(position)
+            if (view != null && isMeaningfullyVisible(view, recyclerView)) {
+              actuallyVisibleMonths.add(monthKey)
+            }
+          }
+        }
       }
     }
     
     return actuallyVisibleMonths
+  }
+  
+  /**
+   * Checks if a view is meaningfully visible (more than 25% on screen)
+   * Prevents false triggers during fast scrolling
+   */
+  private fun isMeaningfullyVisible(view: android.view.View, recyclerView: RecyclerView): Boolean {
+    val viewTop = view.top
+    val viewBottom = view.bottom
+    val viewHeight = viewBottom - viewTop
+    
+    val recyclerTop = recyclerView.paddingTop
+    val recyclerBottom = recyclerView.height - recyclerView.paddingBottom
+    
+    // Calculate visible portion
+    val visibleTop = maxOf(viewTop, recyclerTop)
+    val visibleBottom = minOf(viewBottom, recyclerBottom)
+    val visibleHeight = maxOf(0, visibleBottom - visibleTop)
+    
+    // Consider meaningful if >25% visible (more lenient than before)
+    val visibilityRatio = if (viewHeight > 0) visibleHeight.toFloat() / viewHeight else 0f
+    return visibilityRatio > 0.25f
   }
 
   /**
@@ -291,6 +344,25 @@ class MultiMonthCalendarAdapter(
    */
   fun attachToRecyclerView(recyclerView: RecyclerView) {
     this.recyclerView = recyclerView
+    
+    // Add scroll listener for immediate check when user stops scrolling
+    recyclerView.addOnScrollListener(object : RecyclerView.OnScrollListener() {
+      override fun onScrollStateChanged(recyclerView: RecyclerView, newState: Int) {
+        super.onScrollStateChanged(recyclerView, newState)
+        
+        // When scrolling stops, immediately check visible months (no debounce)
+        if (newState == RecyclerView.SCROLL_STATE_IDLE) {
+          // Cancel any pending debounced check since we're doing immediate check
+          visibilityCheckRunnable?.let { runnable ->
+            mainHandler?.removeCallbacks(runnable)
+          }
+          visibilityCheckRunnable = null
+          
+          // Do immediate check
+          checkAndNotifyVisibleMonths()
+        }
+      }
+    })
   }
 
   /**
@@ -306,6 +378,7 @@ class MultiMonthCalendarAdapter(
     mainHandler = null // Clear handler reference to prevent leaks
     recyclerView = null // Clear RecyclerView reference
     notifiedMonths.clear()
+    lastVisibleMonths = setOf()
   }
 
   /**
@@ -314,6 +387,7 @@ class MultiMonthCalendarAdapter(
    */
   fun resetNotificationState() {
     notifiedMonths.clear()
+    lastVisibleMonths = setOf()
   }
 
   /**
@@ -323,7 +397,8 @@ class MultiMonthCalendarAdapter(
     return mainHandler == null && 
            visibilityCheckRunnable == null && 
            recyclerView == null &&
-           notifiedMonths.isEmpty()
+           notifiedMonths.isEmpty() &&
+           lastVisibleMonths.isEmpty()
   }
 
 

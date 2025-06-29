@@ -229,7 +229,7 @@ final class PickerController<Value: PickerValue>: UIViewController {
     
     // Store and schedule the check
     self.visibilityCheckWorkItem = workItem
-    DispatchQueue.main.asyncAfter(deadline: .now() + Constants.Performance.monthVisibleDebounceDelaySeconds, execute: workItem)
+    DispatchQueue.main.asyncAfter(deadline: .now() + self.config.monthVisibleDebounceDelaySeconds, execute: workItem)
   }
 
   /// Checks all currently visible months and calls onMonthVisible for new ones
@@ -577,10 +577,13 @@ final class PickerController<Value: PickerValue>: UIViewController {
     )
     
     self.value = newRange.range as? Value
-    self.selectValue(newRange.range as? Value, in: calendar)
     
     if newRange.shouldComplete {
+      // Range is complete - dismiss immediately without UI update to avoid visual glitch
       done()
+    } else {
+      // Range not complete - update UI for continued selection
+      self.selectValue(newRange.range as? Value, in: calendar)
     }
   }
 

@@ -52,6 +52,13 @@ class ConfigurationBuilder {
       pickerConfig = applyYearRange(config.yearRangeOffset, pickerConfig)
     }
 
+    // Apply month visible debounce delay if available
+    globalConfig?.let { config ->
+      config.monthVisibleDebounceDelaySeconds?.let { delay ->
+        pickerConfig = applyMonthVisibleDebounceDelay(delay, pickerConfig)
+      }
+    }
+
     return pickerConfig
   }
 
@@ -131,6 +138,18 @@ class ConfigurationBuilder {
   private fun applyYearRange(offset: Double, config: PickerConfig): PickerConfig {
     return config.copy(
       yearRangeOffset = offset.toInt()
+    )
+  }
+
+  /**
+   * Applies month visible debounce delay configuration
+   * @param delay Debounce delay in seconds
+   * @param config Current picker configuration
+   * @return Updated picker configuration
+   */
+  private fun applyMonthVisibleDebounceDelay(delay: Double, config: PickerConfig): PickerConfig {
+    return config.copy(
+      monthVisibleDebounceDelaySeconds = delay
     )
   }
 }

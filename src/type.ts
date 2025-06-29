@@ -99,4 +99,5 @@ export type LDP_ConfigParams = {
   languages: Record<string, LDP_CustomLanguage>;
   yearRangeOffset: number;
   timeZoneOffset: number;
+  monthVisibleDebounceDelaySeconds?: number;
 };
