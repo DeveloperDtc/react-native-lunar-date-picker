@@ -408,9 +408,18 @@ extension DayCell {
 
     // Configure selection state
     if state.isSelected {
-      let position = state.selectedPosition()
-      config.isSelectedViewHidden = position == .middle
+      // Use custom logic to determine position instead of JTAppleCalendar's selectedPosition()
+      let position = determineRangePosition(
+        date: state.date,
+        rangeValue: rangeValue,
+        calendar: calendar
+      )
       
+      // Only show circle highlight for single selection or range endpoints
+      // Middle dates in range should only show range background, not circle
+      config.isSelectedViewHidden = (position == .middle)
+      
+      // Configure range views for non-single selections
       if position != .full {
         config.rangeView = calculateRangeConfig(
           for: position,
@@ -425,6 +434,33 @@ extension DayCell {
 
 
 
+  /// Custom logic to determine range position instead of relying on JTAppleCalendar
+  private static func determineRangePosition(
+    date: Date,
+    rangeValue: PickerRange?,
+    calendar: Calendar
+  ) -> SelectionRangePosition {
+    guard let range = rangeValue else { return .full }
+    
+    let dateOnly = date.startOfDay(in: calendar)
+    let fromDate = range.fromDate.startOfDay(in: calendar)
+    let toDate = range.toDate.startOfDay(in: calendar)
+    
+    // Same day selection
+    if fromDate == toDate {
+      return .full
+    }
+    
+    // Range selection
+    if dateOnly == fromDate {
+      return .left  // Start of range
+    } else if dateOnly == toDate {
+      return .right // End of range
+    } else {
+      return .middle // Middle of range
+    }
+  }
+  
   private static func calculateRangeConfig(
     for position: SelectionRangePosition,
     dayOfWeek: Int,
@@ -436,21 +472,17 @@ extension DayCell {
     
     switch position {
     case .left:
+      // Start of range: show right side background
       config.rightSideState = isLastDay ? .rounded : .squared
     case .right:
+      // End of range: show left side background
       config.leftSideState = isFirstDay ? .rounded : .squared
     case .middle:
-      if isFirstDay {
-        config.leftSideState = .rounded
-        config.rightSideState = .squared
-      } else if isLastDay {
-        config.leftSideState = .squared
-        config.rightSideState = .rounded
-      } else {
-        config.leftSideState = .squared
-        config.rightSideState = .squared
-      }
+      // Middle of range: show both sides
+      config.leftSideState = isFirstDay ? .rounded : .squared
+      config.rightSideState = isLastDay ? .rounded : .squared
     default:
+      // .full - single selection, no range background needed
       break
     }
     
@@ -459,6 +491,9 @@ extension DayCell {
 }
 
 // MARK: - Supporting Types
+
+// Note: CellState.selectedPosition() extension removed as it's no longer needed
+// after simplifying the range selection logic.
 
 extension DayCell {
   enum RangeSideState {

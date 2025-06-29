@@ -76,8 +76,8 @@ final class PickerController<Value: PickerValue>: UIViewController {
   internal let monthHeaderReuseIdentifier = "MonthHeaderReuseIdentifier"
 
   /// Cache for cell view configurations with LRU eviction
-  internal var viewConfigs: [IndexPath: DayCell.ViewConfig] = [:]
-  private var cacheAccessOrder: [IndexPath] = []
+  internal var viewConfigs: [String: DayCell.ViewConfig] = [:]
+  private var cacheAccessOrder: [String] = []
 
   /// Optimized price lookup using date-based key for O(1) access
   private var pricesByDate: [String: LDP_PriceData] = [:]
@@ -268,33 +268,33 @@ final class PickerController<Value: PickerValue>: UIViewController {
   }
 
   /// LRU cache management for view configurations
-  private func getCachedConfig(for indexPath: IndexPath) -> DayCell.ViewConfig? {
-    guard let config = viewConfigs[indexPath] else { return nil }
+  private func getCachedConfig(for cacheKey: String) -> DayCell.ViewConfig? {
+    guard let config = viewConfigs[cacheKey] else { return nil }
     
     // Move to front of access order (most recently used)
-    if let existingIndex = cacheAccessOrder.firstIndex(of: indexPath) {
+    if let existingIndex = cacheAccessOrder.firstIndex(of: cacheKey) {
       cacheAccessOrder.remove(at: existingIndex)
     }
-    cacheAccessOrder.append(indexPath)
+    cacheAccessOrder.append(cacheKey)
     
     return config
   }
   
-  private func setCachedConfig(_ config: DayCell.ViewConfig, for indexPath: IndexPath) {
+  private func setCachedConfig(_ config: DayCell.ViewConfig, for cacheKey: String) {
     // Add new config
-    viewConfigs[indexPath] = config
+    viewConfigs[cacheKey] = config
     
     // Update access order
-    if let existingIndex = cacheAccessOrder.firstIndex(of: indexPath) {
+    if let existingIndex = cacheAccessOrder.firstIndex(of: cacheKey) {
       cacheAccessOrder.remove(at: existingIndex)
     }
-    cacheAccessOrder.append(indexPath)
+    cacheAccessOrder.append(cacheKey)
     
     // Evict oldest if cache is full
     while viewConfigs.count > Constants.Performance.maxCacheSize {
-      guard let oldestIndexPath = cacheAccessOrder.first else { break }
+      guard let oldestCacheKey = cacheAccessOrder.first else { break }
       cacheAccessOrder.removeFirst()
-      viewConfigs.removeValue(forKey: oldestIndexPath)
+      viewConfigs.removeValue(forKey: oldestCacheKey)
     }
   }
 
@@ -447,11 +447,14 @@ final class PickerController<Value: PickerValue>: UIViewController {
     
     cell.applyConfig(self.config)
     
-    if let cachedConfig = getCachedConfig(for: indexPath) {
+    // Create cache key that includes selection state to avoid stale cache
+    let cacheKey = createCacheKey(for: indexPath, cellState: cellState, date: date)
+    
+    if let cachedConfig = getCachedConfig(for: cacheKey) {
       cell.configure(for: cachedConfig)
     } else {
       let newConfig = createCellConfig(for: cellState, date: date)
-      setCachedConfig(newConfig, for: indexPath)
+      setCachedConfig(newConfig, for: cacheKey)
       cell.configure(for: newConfig)
     }
   }
@@ -599,13 +602,22 @@ final class PickerController<Value: PickerValue>: UIViewController {
       triggerSelectionDelegate: true,
       keepSelectionIfMultiSelectionAllowed: false
     )
-    calendar.visibleDates { segment in
-      UIView.performWithoutAnimation {
-        calendar.reloadItems(
-          at: (segment.outdates + segment.indates).map(\.indexPath)
-        )
-      }
-    }
+    // Remove reloadItems() call as it overrides the selection state set by selectDates()
+    // The triggerSelectionDelegate: true above will properly configure the cells
+  }
+
+  // Note: Selective cache invalidation methods removed as they are no longer needed.
+  // Cache key now includes selection state, so cache automatically misses when selection changes.
+
+  /// Creates a unique cache key that includes selection state to avoid stale cache
+  private func createCacheKey(for indexPath: IndexPath, cellState: CellState, date: Date) -> String {
+    let selectionState = cellState.isSelected ? "S" : "U"
+    
+    // Use timeIntervalSince1970 for performance (faster than dateFormatter)
+    let dateKey = String(format: "%.0f", date.timeIntervalSince1970)
+    
+    // Simple, efficient key: date + selection state + belongs to current month
+    return "\(dateKey)|\(selectionState)|\(cellState.dateBelongsTo == .thisMonth ? "T" : "O")"
   }
 }
 
