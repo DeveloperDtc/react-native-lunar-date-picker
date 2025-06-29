@@ -338,8 +338,8 @@ We welcome contributions! Please see our [Contributing Guide](CONTRIBUTING.md) t
 
 ## 📄 License
 
-MIT © [Datacom Vietnam](https://github.com/DeveloperDtc)
+MIT © [Datacom Vietnam](https://github.com/DeveloperDtc/react-native-lunar-date-picker)
 
 ---
 
-Built with ❤️ by [Datacom Vietnam](https://github.com/DeveloperDtc) using [Nitro Modules](https://nitro.margelo.com/)
+Built with ❤️ by [Datacom Vietnam](https://github.com/DeveloperDtc/react-native-lunar-date-picker) using [Nitro Modules](https://nitro.margelo.com/)
