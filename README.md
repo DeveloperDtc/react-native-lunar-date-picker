@@ -15,7 +15,7 @@ A powerful and feature-rich React Native lunar date picker component built with 
 - 🌍 **Multi-language support** - Vietnamese, English, and extensible for other languages
 - 📅 **Flexible date selection** - Single date or date range selection
 - 💰 **Price integration** - Display prices for specific dates with highlighting
-- 🔄 **Lazy loading** - Efficient price loading with month visibility callbacks
+- 🔄 **Lazy loading** - Efficient price loading with month visibility callbacks (debounced and accurate)
 - 🎯 **Smart updates** - Replace or merge price data without full re-render
 - ⏰ **Timezone aware** - Proper timezone support for accurate date handling across regions
 - 🚀 **Optimized rendering** - Hash-based change detection and partial updates for better performance
@@ -119,7 +119,7 @@ interface LDP_PresentParams {
   maximumDate?: string;            // Maximum selectable date (YYYY-MM-DD)
   initialValue?: LDP_Range;        // Initial selected range
   prices?: LDP_PriceData[];        // Price data for dates
-  onMonthVisible?: (month: string) => void; // Month visibility callback
+  onMonthVisible?: (month: string) => void; // Month visibility callback (debounced 600ms, visible-only)
 }
 ```
 
@@ -253,11 +253,15 @@ pickDate({
 
 ### Lazy Loading with `onMonthVisible`
 
-Efficiently load prices only when months become visible:
+Efficiently load prices only when months become visible. The callback is **debounced by 600ms** and only triggered for **actually visible months** on screen:
 
 ```javascript
 const handleMonthVisible = async (month) => {
   console.log(`Loading prices for ${month}`); // e.g., "2024-01"
+  
+  // This callback is triggered when:
+  // 1. User stops scrolling for 600ms (debounced)
+  // 2. Month is actually visible on screen (not just scrolled through)
   
   // Fetch prices from your API
   const prices = await fetchPricesForMonth(month);
@@ -275,6 +279,11 @@ pickDate({
   onMonthVisible: handleMonthVisible,
 });
 ```
+
+**Important Behavior Notes:**
+- **Debouncing**: `onMonthVisible` is called 600ms after user stops scrolling to prevent excessive API calls
+- **Visible-only**: Only months actually visible on screen trigger the callback, not months scrolled through quickly
+- **No duplicates**: Each month is only reported once until the picker is reopened
 
 ### Dynamic Price Updates
 
@@ -305,6 +314,11 @@ The picker includes several performance improvements:
 - **Partial month updates**: Only re-renders the specific month when using merge mode
 - **Timezone-aware caching**: Consistent date formatting and lunar calculations
 - **Efficient month visibility detection**: Prevents duplicate API calls for already-loaded months
+- **LRU cache management**: Smart cache eviction prevents memory growth (iOS)
+- **Memory leak prevention**: Proper cleanup of handlers, work items, and references
+- **Debounced scrolling**: 600ms debounce prevents excessive onMonthVisible calls during fast scrolling
+- **Object reuse**: Calendar instances and formatters are reused to reduce allocations (Android)
+- **Handler optimization**: Efficient main thread operations with proper reference management
 
 ### Theme Customization
 

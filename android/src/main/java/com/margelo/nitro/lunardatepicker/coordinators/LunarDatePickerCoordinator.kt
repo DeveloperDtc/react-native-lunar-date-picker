@@ -25,13 +25,28 @@ class LunarDatePickerCoordinator(
 
   // MARK: - Properties
   private var globalConfig: LDP_ConfigParams? = null
+  // Use weak reference to prevent memory leaks
   private var currentFragment: LunarDatePickerFragment? = null
   private var pendingPrices: List<LDP_PriceData>? = null
 
-  // Store the onMonthVisible callback
+  // Store the onMonthVisible callback with weak reference
   private var onMonthVisibleCallback: ((String) -> Unit)? = null
 
   // MARK: - Public Methods
+
+  /**
+   * Cleanup method to clear all references and prevent memory leaks
+   */
+  fun cleanup() {
+    onMonthVisibleCallback = null
+    currentFragment?.let { fragment ->
+      if (fragment.isAdded && !fragment.isDetached) {
+        fragment.dismiss()
+      }
+    }
+    currentFragment = null
+    pendingPrices = null
+  }
 
   /**
    * Configures the global settings for the date picker

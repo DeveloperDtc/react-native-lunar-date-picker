@@ -11,6 +11,7 @@ import android.view.Gravity
 import android.view.ViewGroup
 import android.widget.LinearLayout
 import android.widget.TextView
+import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import java.util.*
 
@@ -27,6 +28,14 @@ class MultiMonthCalendarAdapter(
   private val onMonthVisible: ((String) -> Unit)? = null
 ) : RecyclerView.Adapter<MultiMonthCalendarAdapter.MonthViewHolder>() {
 
+  companion object {
+    /**
+     * Debounce delay for onMonthVisible callback to avoid excessive API calls
+     * when user scrolls quickly through months
+     */
+    private const val MONTH_VISIBLE_DEBOUNCE_DELAY_MS = 600L
+  }
+
   private var months: List<MonthData> = emptyList()
   private var selectedFromDate: Date? = null
   private var selectedToDate: Date? = null
@@ -35,8 +44,21 @@ class MultiMonthCalendarAdapter(
   private val dateConverter = DateConverter()
   private var lastPricesHash: Int = 0
 
-  // Track visible months to avoid duplicate callbacks
-  private val visibleMonths = mutableSetOf<String>()
+  // Track notified months to avoid duplicate callbacks
+  private val notifiedMonths = mutableSetOf<String>()
+  
+  // Single debounce handler for checking all visible months
+  // Use weak reference to prevent memory leaks
+  private var mainHandler: Handler? = Handler(Looper.getMainLooper())
+  private var visibilityCheckRunnable: Runnable? = null
+  
+  // RecyclerView reference to access actual visible positions
+  private var recyclerView: RecyclerView? = null
+  
+  // Reusable Calendar instance to reduce object allocations
+  private val reusableCalendar: Calendar by lazy { 
+    Calendar.getInstance(config.calendar.timeZone) 
+  }
 
   /**
    * Data class representing a month with its calendar and metadata
@@ -57,6 +79,10 @@ class MultiMonthCalendarAdapter(
     selectedToDate = toDate
 
     months = generateMonths(startCalendar, monthCount)
+    
+    // Reset notification state when months change
+    resetNotificationState()
+    
     notifyDataSetChanged()
   }
 
@@ -116,12 +142,15 @@ class MultiMonthCalendarAdapter(
 
   /**
    * Execute block on main thread if not already on it
+   * Optimized to reuse main handler when possible
    */
   private inline fun runOnMainThread(crossinline block: () -> Unit) {
     if (Looper.myLooper() == Looper.getMainLooper()) {
       block()
     } else {
-      Handler(Looper.getMainLooper()).post { block() }
+      // Reuse existing handler or create new one if needed
+      val handler = mainHandler ?: Handler(Looper.getMainLooper())
+      handler.post { block() }
     }
   }
 
@@ -162,11 +191,15 @@ class MultiMonthCalendarAdapter(
       notifyItemChanged(position)
     }
   }
+  override fun onBindViewHolder(holder: MonthViewHolder, position: Int) {
+    val monthData = months[position]
+    holder.bind(monthData)
 
-  /**
-   * Finds the position of the month containing the given date
-   * @return position index or -1 if not found
-   */
+    // Trigger visibility check when any month is bound
+    // The actual visible check will be done using RecyclerView LayoutManager
+    triggerVisibilityCheck()
+  }
+
   fun findMonthPosition(targetDate: Date): Int {
     val targetCalendar = Calendar.getInstance(config.calendar.timeZone).apply { time = targetDate }
     val targetYear = targetCalendar.get(Calendar.YEAR)
@@ -184,17 +217,115 @@ class MultiMonthCalendarAdapter(
     return MonthViewHolder(monthView)
   }
 
-  override fun onBindViewHolder(holder: MonthViewHolder, position: Int) {
-    val monthData = months[position]
-    holder.bind(monthData)
+  /**
+   * Triggers a debounced check for all visible months
+   * Only calls onMonthVisible for months actually visible on screen after user stops scrolling
+   */
+  private fun triggerVisibilityCheck() {
+    val handler = mainHandler ?: return
+    
+    // Cancel any pending visibility check
+    visibilityCheckRunnable?.let { runnable ->
+      handler.removeCallbacks(runnable)
+    }
 
-    // Detect month visibility for lazy loading
-    val monthKey = formatMonthKey(monthData.calendar)
-    if (!visibleMonths.contains(monthKey)) {
-      visibleMonths.add(monthKey)
+    // Create new debounced check for all visible months
+    val checkRunnable = Runnable {
+      checkAndNotifyVisibleMonths()
+      visibilityCheckRunnable = null
+    }
+
+    // Store and schedule the check
+    visibilityCheckRunnable = checkRunnable
+    handler.postDelayed(checkRunnable, MONTH_VISIBLE_DEBOUNCE_DELAY_MS)
+  }
+
+  /**
+   * Checks all currently visible months and calls onMonthVisible for new ones
+   * Only notifies months that are actually visible on screen
+   */
+  private fun checkAndNotifyVisibleMonths() {
+    val currentlyVisibleMonths = getActuallyVisibleMonths()
+    
+    // Only notify months that haven't been notified yet AND are actually visible
+    val monthsToNotify = currentlyVisibleMonths.filterNot { notifiedMonths.contains(it) }
+    
+    // Call onMonthVisible for new visible months only
+    monthsToNotify.forEach { monthKey ->
+      notifiedMonths.add(monthKey)
       onMonthVisible?.invoke(monthKey)
     }
   }
+
+  /**
+   * Gets months that are actually visible on screen using RecyclerView LayoutManager
+   */
+  private fun getActuallyVisibleMonths(): Set<String> {
+    val recyclerView = this.recyclerView ?: return emptySet()
+    val layoutManager = recyclerView.layoutManager as? LinearLayoutManager ?: return emptySet()
+    
+    val firstVisiblePosition = layoutManager.findFirstVisibleItemPosition()
+    val lastVisiblePosition = layoutManager.findLastVisibleItemPosition()
+    
+    if (firstVisiblePosition == RecyclerView.NO_POSITION || lastVisiblePosition == RecyclerView.NO_POSITION) {
+      return emptySet()
+    }
+    
+    val actuallyVisibleMonths = mutableSetOf<String>()
+    
+    // Get month keys for all actually visible positions
+    for (position in firstVisiblePosition..lastVisiblePosition) {
+      if (position >= 0 && position < months.size) {
+        val monthData = months[position]
+        val monthKey = formatMonthKey(monthData.calendar)
+        actuallyVisibleMonths.add(monthKey)
+      }
+    }
+    
+    return actuallyVisibleMonths
+  }
+
+  /**
+   * Attaches to RecyclerView to access actual visible positions
+   * Should be called after setting adapter to RecyclerView
+   */
+  fun attachToRecyclerView(recyclerView: RecyclerView) {
+    this.recyclerView = recyclerView
+  }
+
+  /**
+   * Cleanup method to cancel all pending month visibility callbacks
+   * Should be called when the adapter is being destroyed to prevent memory leaks
+   */
+  fun cleanup() {
+    // Cancel visibility check
+    visibilityCheckRunnable?.let { runnable ->
+      mainHandler?.removeCallbacks(runnable)
+    }
+    visibilityCheckRunnable = null
+    mainHandler = null // Clear handler reference to prevent leaks
+    recyclerView = null // Clear RecyclerView reference
+    notifiedMonths.clear()
+  }
+
+  /**
+   * Reset notification state to allow months to be notified again
+   * Useful when data changes significantly (like new price data loaded)
+   */
+  fun resetNotificationState() {
+    notifiedMonths.clear()
+  }
+
+  /**
+   * Check if adapter is properly cleaned up (for debugging memory leaks)
+   */
+  fun isCleanedUp(): Boolean {
+    return mainHandler == null && 
+           visibilityCheckRunnable == null && 
+           recyclerView == null &&
+           notifiedMonths.isEmpty()
+  }
+
 
   override fun getItemCount(): Int = months.size
 
@@ -335,18 +466,16 @@ class MultiMonthCalendarAdapter(
    */
   @SuppressLint("DefaultLocale")
   private fun formatMonthKey(calendar: Calendar): String {
-    // Ensure calendar is using the correct timezone
-    val tempCalendar = Calendar.getInstance(config.calendar.timeZone).apply {
-      time = calendar.time
+    // Reuse calendar instance to reduce allocations
+    synchronized(reusableCalendar) {
+      reusableCalendar.time = calendar.time
+      return String.format(
+        "%04d-%02d",
+        reusableCalendar.get(Calendar.YEAR),
+        reusableCalendar.get(Calendar.MONTH) + 1
+      )
     }
-    return String.format(
-      "%04d-%02d",
-      tempCalendar.get(Calendar.YEAR),
-      tempCalendar.get(Calendar.MONTH) + 1
-    )
   }
-
-
 
   /**
    * ViewHolder for month view

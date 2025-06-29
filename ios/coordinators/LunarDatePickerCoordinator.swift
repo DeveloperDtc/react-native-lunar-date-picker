@@ -38,6 +38,10 @@ final class LunarDatePickerCoordinator {
         dateConverter: dateConverter
       )
   }
+  
+  deinit {
+    cleanup()
+  }
 
   // MARK: - Public Methods
 
@@ -64,6 +68,15 @@ final class LunarDatePickerCoordinator {
   /// - Parameter month: Month in format "YYYY-MM"
   func notifyMonthVisible(_ month: String) {
     onMonthVisibleCallback?(month)
+  }
+  
+  /// Cleanup method to clear all references and prevent memory leaks
+  func cleanup() {
+    onMonthVisibleCallback = nil
+    currentRangeController?.cleanup()
+    currentDateController?.cleanup()
+    currentRangeController = nil
+    currentDateController = nil
   }
 
   /// Presents the date picker with the specified parameters
@@ -128,9 +141,6 @@ final class LunarDatePickerCoordinator {
         let self = self
       else { return }
 
-      // Clear callback on completion
-      self.onMonthVisibleCallback = nil
-
       // Get timezone from config, fallback to current timezone
       let timeZone = self.globalConfig.flatMap { config in
         TimeZone(secondsFromGMT: Int(config.timeZoneOffset * 3600))
@@ -141,7 +151,17 @@ final class LunarDatePickerCoordinator {
         to: selected.toDate,
         timeZone: timeZone
       )
+      
+      // Call completion BEFORE clearing callbacks
       params.onDone(result)
+      
+      // Clear callback after completion
+      self.onMonthVisibleCallback = nil
+      self.currentRangeController = nil
+    }
+    
+    rangeController.cancelHandler = { [weak self] in
+      self?.cleanup()
     }
     rangeController.present(above: viewController)
   }
@@ -156,16 +176,23 @@ final class LunarDatePickerCoordinator {
         let self = self
       else { return }
 
-      // Clear callback on completion
-      self.onMonthVisibleCallback = nil
-
       // Get timezone from config, fallback to current timezone
       let timeZone = self.globalConfig.flatMap { config in
         TimeZone(secondsFromGMT: Int(config.timeZoneOffset * 3600))
       }
 
       let result = self.dateConverter.rangeFromDate(selected, timeZone: timeZone)
+      
+      // Call completion BEFORE clearing callbacks
       params.onDone(result)
+      
+      // Clear callback after completion
+      self.onMonthVisibleCallback = nil
+      self.currentDateController = nil
+    }
+    
+    dateController.cancelHandler = { [weak self] in
+      self?.cleanup()
     }
     dateController.present(above: viewController)
   }

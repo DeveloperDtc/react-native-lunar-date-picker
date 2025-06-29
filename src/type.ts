@@ -48,6 +48,10 @@ export type LDP_PresentParams = {
    *
    * Use case: Dùng để lazy load prices cho tháng đó khi user scroll
    *
+   * Note: Callback này được debounce với delay 600ms để tránh gọi quá nhiều API
+   * khi người dùng scroll nhanh. Chỉ những tháng mà người dùng dừng lại và xem
+   * thực sự mới trigger callback này.
+   *
    * @example
    * ```typescript
    * onMonthVisible: async (month) => {

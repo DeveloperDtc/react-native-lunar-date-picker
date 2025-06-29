@@ -75,15 +75,9 @@ final class PickerController<Value: PickerValue>: UIViewController {
   internal let dayCellReuseIdentifier = "DayCellReuseIdentifier"
   internal let monthHeaderReuseIdentifier = "MonthHeaderReuseIdentifier"
 
-  /// Cache for cell view configurations with size limit
-  internal var viewConfigs: [IndexPath: DayCell.ViewConfig] = [:] {
-    didSet {
-      // Limit cache size to prevent memory issues
-      if viewConfigs.count > Constants.Performance.maxCacheSize {
-        viewConfigs.removeAll()
-      }
-    }
-  }
+  /// Cache for cell view configurations with LRU eviction
+  internal var viewConfigs: [IndexPath: DayCell.ViewConfig] = [:]
+  private var cacheAccessOrder: [IndexPath] = []
 
   /// Optimized price lookup using date-based key for O(1) access
   private var pricesByDate: [String: LDP_PriceData] = [:]
@@ -126,12 +120,18 @@ final class PickerController<Value: PickerValue>: UIViewController {
   
   /// Track visible months to avoid duplicate callbacks
   internal var visibleMonths: Set<String> = []
+  
+  /// Single debounce work item for checking all visible months
+  private var visibilityCheckWorkItem: DispatchWorkItem?
 
   /// Currently selected value
   private var value: Value?
 
   /// The block to execute after "Done" button will be tapped
   public var doneHandler: ((Value?) -> Void)?
+  
+  /// The block to execute when "Cancel" button will be tapped
+  public var cancelHandler: (() -> Void)?
 
   /// And initial value which will be selected by default
   public var initialValue: Value?
@@ -184,6 +184,10 @@ final class PickerController<Value: PickerValue>: UIViewController {
     fatalError("init(coder:) has not been implemented")
   }
 
+  deinit {
+    cleanup()
+  }
+
   override public func viewDidLoad() {
     super.viewDidLoad()
     self.configureUI()
@@ -209,6 +213,89 @@ final class PickerController<Value: PickerValue>: UIViewController {
     }
 
     viewController.present(navVc, animated: flag, completion: completion)
+  }
+
+  /// Triggers a debounced check for all visible months
+  /// Only calls onMonthVisible for months actually visible on screen after user stops scrolling
+  internal func triggerVisibilityCheck() {
+    // Cancel any pending visibility check
+    self.visibilityCheckWorkItem?.cancel()
+    
+    // Create new debounced check for all visible months
+    let workItem = DispatchWorkItem { [weak self] in
+      self?.checkAndNotifyVisibleMonths()
+      self?.visibilityCheckWorkItem = nil
+    }
+    
+    // Store and schedule the check
+    self.visibilityCheckWorkItem = workItem
+    DispatchQueue.main.asyncAfter(deadline: .now() + Constants.Performance.monthVisibleDebounceDelaySeconds, execute: workItem)
+  }
+
+  /// Checks all currently visible months and calls onMonthVisible for new ones
+  private func checkAndNotifyVisibleMonths() {
+    var currentlyVisibleMonths: Set<String> = []
+    
+    // Get all visible months using JTAppleCalendar's visibleDates
+    self.calendarView.visibleDates { visibleDateSegment in
+      // Process month headers (which represent months)
+      for monthDate in visibleDateSegment.monthDates {
+        let monthKey = self.monthKeyFormatter.string(from: monthDate.date)
+        currentlyVisibleMonths.insert(monthKey)
+      }
+    }
+    
+    // Call onMonthVisible for newly visible months
+    for monthKey in currentlyVisibleMonths {
+      if !self.visibleMonths.contains(monthKey) {
+        self.visibleMonths.insert(monthKey)
+        self.onMonthVisible?(monthKey)
+      }
+    }
+  }
+
+  /// Cleanup method to cancel all pending month visibility callbacks
+  /// Should be called when the controller is being destroyed to prevent memory leaks
+  internal func cleanup() {
+    // Cancel visibility check
+    self.visibilityCheckWorkItem?.cancel()
+    self.visibilityCheckWorkItem = nil
+    self.visibleMonths.removeAll()
+    
+    // Clear caches to prevent memory leaks
+    viewConfigs.removeAll()
+    cacheAccessOrder.removeAll()
+  }
+
+  /// LRU cache management for view configurations
+  private func getCachedConfig(for indexPath: IndexPath) -> DayCell.ViewConfig? {
+    guard let config = viewConfigs[indexPath] else { return nil }
+    
+    // Move to front of access order (most recently used)
+    if let existingIndex = cacheAccessOrder.firstIndex(of: indexPath) {
+      cacheAccessOrder.remove(at: existingIndex)
+    }
+    cacheAccessOrder.append(indexPath)
+    
+    return config
+  }
+  
+  private func setCachedConfig(_ config: DayCell.ViewConfig, for indexPath: IndexPath) {
+    // Add new config
+    viewConfigs[indexPath] = config
+    
+    // Update access order
+    if let existingIndex = cacheAccessOrder.firstIndex(of: indexPath) {
+      cacheAccessOrder.remove(at: existingIndex)
+    }
+    cacheAccessOrder.append(indexPath)
+    
+    // Evict oldest if cache is full
+    while viewConfigs.count > Constants.Performance.maxCacheSize {
+      guard let oldestIndexPath = cacheAccessOrder.first else { break }
+      cacheAccessOrder.removeFirst()
+      viewConfigs.removeValue(forKey: oldestIndexPath)
+    }
   }
 
   /// Updates prices for the calendar with optimized O(1) lookup
@@ -241,9 +328,9 @@ final class PickerController<Value: PickerValue>: UIViewController {
     // Clear cache to force regeneration with new prices
     viewConfigs.removeAll()
 
-    // Reload calendar on main queue
-    DispatchQueue.main.async {
-      self.calendarView.reloadData()
+    // Reload calendar on main queue with weak self to prevent retain cycles
+    DispatchQueue.main.async { [weak self] in
+      self?.calendarView.reloadData()
     }
   }
   
@@ -261,9 +348,9 @@ final class PickerController<Value: PickerValue>: UIViewController {
     // Clear ALL cache to ensure fresh data (more aggressive approach)
     viewConfigs.removeAll()
     
-    // Reload calendar on main thread
-    DispatchQueue.main.async {
-      self.calendarView.reloadData()
+    // Reload calendar on main thread with weak self to prevent retain cycles
+    DispatchQueue.main.async { [weak self] in
+      self?.calendarView.reloadData()
     }
   }
   
@@ -360,11 +447,11 @@ final class PickerController<Value: PickerValue>: UIViewController {
     
     cell.applyConfig(self.config)
     
-    if let cachedConfig = self.viewConfigs[indexPath] {
+    if let cachedConfig = getCachedConfig(for: indexPath) {
       cell.configure(for: cachedConfig)
     } else {
       let newConfig = createCellConfig(for: cellState, date: date)
-      self.viewConfigs[indexPath] = newConfig
+      setCachedConfig(newConfig, for: indexPath)
       cell.configure(for: newConfig)
     }
   }
@@ -438,12 +525,18 @@ final class PickerController<Value: PickerValue>: UIViewController {
 
   @objc
   private func cancel() {
+    // Notify cancel handler
+    self.cancelHandler?()
+    // Cleanup before dismissing to prevent memory leaks
+    cleanup()
     self.navigationController?.dismiss(animated: true)
   }
 
   @objc
   private func done() {
     self.doneHandler?(self.value)
+    // Cleanup before dismissing to prevent memory leaks
+    cleanup()
     self.navigationController?.dismiss(animated: true)
   }
 

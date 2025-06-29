@@ -79,6 +79,9 @@ class LunarDatePickerFragment : BottomSheetDialogFragment() {
   // Store prices to apply after adapter is initialized
   private var pendingPrices: List<LDP_PriceData>? = null
   private var pendingShowPrices: Boolean = true
+  
+  // Keep reference to ViewTreeObserver listener for cleanup
+  private var globalLayoutListener: ViewTreeObserver.OnGlobalLayoutListener? = null
 
   // MARK: - Lifecycle
 
@@ -123,6 +126,29 @@ class LunarDatePickerFragment : BottomSheetDialogFragment() {
     }
 
     return bottomSheetDialog
+  }
+
+  override fun onDestroy() {
+    super.onDestroy()
+    // Cleanup adapter to prevent memory leaks
+    if (::multiMonthAdapter.isInitialized) {
+      multiMonthAdapter.cleanup()
+    }
+    
+    // Clear any pending callbacks
+    if (::calendarRecyclerView.isInitialized) {
+      calendarRecyclerView.removeCallbacks(null)
+      
+      // Remove ViewTreeObserver listener if still active
+      globalLayoutListener?.let { listener ->
+        calendarRecyclerView.viewTreeObserver.removeOnGlobalLayoutListener(listener)
+        globalLayoutListener = null
+      }
+    }
+    
+    // Clear callback references
+    onResultCallback = null
+    onMonthVisibleCallback = null
   }
 
   // MARK: - Private Methods
@@ -185,6 +211,9 @@ class LunarDatePickerFragment : BottomSheetDialogFragment() {
       onMonthVisible = onMonthVisibleCallback
     )
     calendarRecyclerView.adapter = multiMonthAdapter
+    
+    // Attach adapter to RecyclerView to access actual visible positions
+    multiMonthAdapter.attachToRecyclerView(calendarRecyclerView)
 
     rootView.addView(calendarRecyclerView)
 
@@ -526,17 +555,18 @@ class LunarDatePickerFragment : BottomSheetDialogFragment() {
           scrollToDate(targetDate)
         }, 200)
       } else {
-        calendarRecyclerView.viewTreeObserver.addOnGlobalLayoutListener(object :
-          ViewTreeObserver.OnGlobalLayoutListener {
+        globalLayoutListener = object : ViewTreeObserver.OnGlobalLayoutListener {
           override fun onGlobalLayout() {
             if (multiMonthAdapter.itemCount > 0) {
               calendarRecyclerView.viewTreeObserver.removeOnGlobalLayoutListener(this)
+              globalLayoutListener = null
               calendarRecyclerView.postDelayed({
                 scrollToDate(targetDate)
               }, 100)
             }
           }
-        })
+        }
+        calendarRecyclerView.viewTreeObserver.addOnGlobalLayoutListener(globalLayoutListener)
       }
     }
   }

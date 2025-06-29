@@ -72,6 +72,9 @@ enum Constants {
   // MARK: - Performance Configuration
   enum Performance {
     static let maxCacheSize = 500
+    /// Debounce delay for onMonthVisible callback to avoid excessive API calls
+    /// when user scrolls quickly through months
+    static let monthVisibleDebounceDelaySeconds: TimeInterval = 0.6
   }
 
   // MARK: - Date Range Configuration

@@ -56,14 +56,8 @@ extension PickerController: JTACMonthViewDataSource {
 
     header.applyConfig(config.monthHeader)
     header.configure(for: range.start, calendar: config.calendar)
-    
-    // Detect month visibility for lazy loading
-    let monthKey = monthKeyFormatter.string(from: range.start)
-    if !visibleMonths.contains(monthKey) {
-      visibleMonths.insert(monthKey)
-      onMonthVisible?(monthKey)
-    }
-
+    // Trigger visibility check when any month header is displayed
+    triggerVisibilityCheck()
     return header
   }
 
@@ -136,7 +130,8 @@ extension PickerController: JTACMonthViewDelegate {
     cellState: CellState,
     indexPath: IndexPath
   ) -> Bool {
-    viewConfigs.removeAll()
+    // Don't clear entire cache - it causes performance issues
+    // Cache will be selectively updated during cell configuration
     return true
   }
 
@@ -147,7 +142,8 @@ extension PickerController: JTACMonthViewDelegate {
     cellState: CellState,
     indexPath: IndexPath
   ) -> Bool {
-    viewConfigs.removeAll()
+    // Don't clear entire cache - it causes performance issues
+    // Cache will be selectively updated during cell configuration
     return true
   }
 }
