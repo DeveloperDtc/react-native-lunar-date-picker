@@ -20,7 +20,7 @@ import java.util.*
  */
 class MultiMonthCalendarAdapter(
   private val config: PickerConfig,
-  private val mode: PickerMode,
+  private val mode: LDP_PickerMode,
   private val minimumDate: Date?,
   private val maximumDate: Date?,
   private val onDateSelected: (Date) -> Unit,
@@ -31,10 +31,10 @@ class MultiMonthCalendarAdapter(
   private var selectedFromDate: Date? = null
   private var selectedToDate: Date? = null
   private var shouldShowPrices: Boolean = false
-  private var pricesByDate: Map<String, PriceData> = emptyMap()
+  private var pricesByDate: Map<String, LDP_PriceData> = emptyMap()
   private val dateConverter = DateConverter()
   private var lastPricesHash: Int = 0
-  
+
   // Track visible months to avoid duplicate callbacks
   private val visibleMonths = mutableSetOf<String>()
 
@@ -73,38 +73,38 @@ class MultiMonthCalendarAdapter(
   /**
    * Updates prices for the calendar with efficient change detection
    */
-  fun updatePrices(newPrices: List<PriceData>, showPrices: Boolean = true) {
+  fun updatePrices(newPrices: List<LDP_PriceData>, showPrices: Boolean = true) {
     // Quick hash-based change detection to avoid unnecessary UI updates
     val newPricesHash = calculatePricesHash(newPrices)
     if (newPricesHash == lastPricesHash && shouldShowPrices == showPrices) {
       return
     }
-    
+
     // Ensure UI updates happen on main thread
     runOnMainThread {
       updatePricesInternal(newPrices, showPrices, newPricesHash)
     }
   }
-  
+
   /**
    * Internal method to update prices data and notify adapter
    */
-  private fun updatePricesInternal(newPrices: List<PriceData>, showPrices: Boolean, newHash: Int) {
+  private fun updatePricesInternal(newPrices: List<LDP_PriceData>, showPrices: Boolean, newHash: Int) {
     lastPricesHash = newHash
     shouldShowPrices = showPrices
-    
+
     // Use more efficient map creation
     pricesByDate = newPrices.associateByTo(
       LinkedHashMap(newPrices.size * 4 / 3) // Pre-size map to avoid resizing
     ) { it.date }
-    
+
     notifyDataSetChanged()
   }
-  
+
   /**
    * Efficient hash calculation for price change detection
    */
-  private fun calculatePricesHash(prices: List<PriceData>): Int {
+  private fun calculatePricesHash(prices: List<LDP_PriceData>): Int {
     var hash = prices.size
     // Sample first few items for lightweight comparison
     prices.take(minOf(prices.size, 5)).forEach { priceData ->
@@ -113,7 +113,7 @@ class MultiMonthCalendarAdapter(
     }
     return hash
   }
-  
+
   /**
    * Execute block on main thread if not already on it
    */
@@ -128,29 +128,29 @@ class MultiMonthCalendarAdapter(
   /**
    * Updates prices for a specific month (partial update)
    */
-  fun updatePricesPartial(monthData: MonthPriceData) {
+  fun updatePricesPartial(monthData: LDP_MonthPriceData) {
     // Create new prices map by merging existing data with new month data
     val currentPricesMap = pricesByDate.toMutableMap()
-    
+
     // Remove old prices for this month
     val monthPrefix = monthData.month // "2024-01"
     currentPricesMap.entries.removeIf { it.key.startsWith(monthPrefix) }
-    
+
     // Add new prices for this month
     monthData.prices.toList().forEach { priceData ->
       currentPricesMap[priceData.date] = priceData
     }
-    
+
     // Update with new data
     pricesByDate = currentPricesMap
     shouldShowPrices = true
-    
+
     // Find and notify only the affected month
     runOnMainThread {
       notifyMonthChanged(monthData.month)
     }
   }
-  
+
   /**
    * Notifies only the specific month that changed
    */
@@ -187,7 +187,7 @@ class MultiMonthCalendarAdapter(
   override fun onBindViewHolder(holder: MonthViewHolder, position: Int) {
     val monthData = months[position]
     holder.bind(monthData)
-    
+
     // Detect month visibility for lazy loading
     val monthKey = formatMonthKey(monthData.calendar)
     if (!visibleMonths.contains(monthKey)) {
@@ -328,7 +328,7 @@ class MultiMonthCalendarAdapter(
     // Use DateConverter to ensure proper timezone handling
     return dateConverter.stringFromDate(date, config.calendar.timeZone)
   }
-  
+
   /**
    * Formats calendar to month key for month visibility detection
    * Uses proper timezone from config for accurate month detection
@@ -345,7 +345,7 @@ class MultiMonthCalendarAdapter(
       tempCalendar.get(Calendar.MONTH) + 1
     )
   }
-  
+
 
 
   /**
@@ -396,7 +396,7 @@ class MultiMonthCalendarAdapter(
       val context = itemView.context
       val totalDays = calendarDays.size
       val rows = (totalDays + 6) / 7
-      
+
       // Pre-calculate row layout params to reuse
       val rowLayoutParams = LinearLayout.LayoutParams(
         LinearLayout.LayoutParams.MATCH_PARENT,
@@ -405,9 +405,9 @@ class MultiMonthCalendarAdapter(
 
       for (row in 0 until rows) {
         val rowStartIndex = row * 7
-        
+
         // Quick check if row has actual days (optimized range check)
-        val hasActualDays = rowStartIndex < totalDays && 
+        val hasActualDays = rowStartIndex < totalDays &&
           (rowStartIndex until minOf(rowStartIndex + 7, totalDays)).any { index ->
             calendarDays[index] is CalendarDay.Day
           }

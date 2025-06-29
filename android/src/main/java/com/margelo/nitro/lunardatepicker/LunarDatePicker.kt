@@ -32,7 +32,7 @@ class LunarDatePicker : HybridLunarDatePickerSpec() {
    * Configures the global settings for the date picker
    * @param config Configuration parameters including themes, languages, etc.
    */
-  override fun configure(config: ConfigParams) {
+  override fun configure(config: LDP_ConfigParams) {
     try {
       // Validate configuration before applying
       validateConfiguration(config)
@@ -51,7 +51,7 @@ class LunarDatePicker : HybridLunarDatePickerSpec() {
    * Presents the date picker with the specified parameters
    * @param params Presentation parameters including mode, theme, language, etc.
    */
-  override fun present(params: PresentParams) {
+  override fun present(params: LDP_PresentParams) {
     try {
       // Validate presentation parameters
       validatePresentationParams(params)
@@ -72,7 +72,7 @@ class LunarDatePicker : HybridLunarDatePickerSpec() {
    * Updates prices for the currently displayed date picker
    * @param params Price update parameters with mode and data
    */
-  override fun updatePrices(params: PriceUpdateParams) {
+  override fun updatePrices(params: LDP_PriceUpdateParams) {
     try {
       coordinator.updatePrices(params)
     } catch (e: Exception) {
@@ -87,7 +87,7 @@ class LunarDatePicker : HybridLunarDatePickerSpec() {
    * @param config Configuration to validate
    * @throws LunarDatePickerException.InvalidConfiguration if validation fails
    */
-  private fun validateConfiguration(config: ConfigParams) {
+  private fun validateConfiguration(config: LDP_ConfigParams) {
     // Validate themes
     config.themes.forEach { (_, theme) ->
       validateHexColor(theme.backgroundColor, "backgroundColor")
@@ -120,7 +120,7 @@ class LunarDatePicker : HybridLunarDatePickerSpec() {
    * @param params Presentation parameters to validate
    * @throws LunarDatePickerException.InvalidConfiguration if validation fails
    */
-  private fun validatePresentationParams(params: PresentParams) {
+  private fun validatePresentationParams(params: LDP_PresentParams) {
     // Validate date ranges if provided
     val minimumDateString = params.minimumDate
     val maximumDateString = params.maximumDate
@@ -128,14 +128,14 @@ class LunarDatePicker : HybridLunarDatePickerSpec() {
     if (minimumDateString != null && maximumDateString != null) {
       val minimumDate = dateConverter.dateFromString(minimumDateString)
       val maximumDate = dateConverter.dateFromString(maximumDateString)
-      
+
       if (minimumDate == null) {
         throw LunarDatePickerException.InvalidConfiguration("Invalid minimum date format. Expected YYYY-MM-DD")
       }
       if (maximumDate == null) {
         throw LunarDatePickerException.InvalidConfiguration("Invalid maximum date format. Expected YYYY-MM-DD")
       }
-      
+
       if (minimumDate >= maximumDate) {
         throw LunarDatePickerException.InvalidConfiguration("Minimum date must be less than maximum date")
       }
@@ -147,7 +147,7 @@ class LunarDatePicker : HybridLunarDatePickerSpec() {
       if (fromDate == null) {
         throw LunarDatePickerException.InvalidConfiguration("Invalid initial value 'from' date format. Expected YYYY-MM-DD")
       }
-      
+
       initialValue.to?.let { toDateString ->
         val toDate = dateConverter.dateFromString(toDateString)
         if (toDate == null) {

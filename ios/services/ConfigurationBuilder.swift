@@ -12,8 +12,8 @@ final class ConfigurationBuilder: ConfigurationProviding {
   // MARK: - ConfigurationProviding
 
   func buildPickerConfig(
-    from params: PresentParams,
-    globalConfig: ConfigParams?
+    from params: LDP_PresentParams,
+    globalConfig: LDP_ConfigParams?
   ) -> PickerConfig {
     var pickerConfig = PickerConfig.default
 
@@ -48,7 +48,7 @@ final class ConfigurationBuilder: ConfigurationProviding {
     return pickerConfig
   }
 
-  func applyTheme(_ theme: CustomStyle, to config: inout PickerConfig) {
+  func applyTheme(_ theme: LDP_CustomStyle, to config: inout PickerConfig) {
     // Controller colors
     config.controller.backgroundColor = ColorWrapper(
       fromHex: theme.backgroundColor
@@ -96,7 +96,7 @@ final class ConfigurationBuilder: ConfigurationProviding {
     config.weekView.weekLabelColor = ColorWrapper(fromHex: theme.dateLabelColor)
   }
 
-  func applyLanguage(_ language: CustomLanguage, to config: inout PickerConfig)
+  func applyLanguage(_ language: LDP_CustomLanguage, to config: inout PickerConfig)
   {
     config.monthHeader.monthNames = language.monthNames
     config.weekView.weekdayNames = language.weekdayNames

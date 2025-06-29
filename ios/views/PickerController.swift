@@ -86,7 +86,7 @@ final class PickerController<Value: PickerValue>: UIViewController {
   }
 
   /// Optimized price lookup using date-based key for O(1) access
-  private var pricesByDate: [String: PriceData] = [:]
+  private var pricesByDate: [String: LDP_PriceData] = [:]
   
   /// Reusable calendar instance for better performance
   private var calendar: Calendar {
@@ -213,7 +213,7 @@ final class PickerController<Value: PickerValue>: UIViewController {
 
   /// Updates prices for the calendar with optimized O(1) lookup
   /// - Parameter params: Price update parameters with mode and data
-  public func updatePrices(_ params: PriceUpdateParams) {
+  public func updatePrices(_ params: LDP_PriceUpdateParams) {
     switch params.mode {
     case .replace:
       // Full replace mode (backward compatibility)
@@ -229,7 +229,7 @@ final class PickerController<Value: PickerValue>: UIViewController {
   }
   
   /// Full replace prices (backward compatibility)
-  private func updatePricesReplace(_ newPrices: [PriceData]) {
+  private func updatePricesReplace(_ newPrices: [LDP_PriceData]) {
     pricesByDate.removeAll()
     
     // Create O(1) lookup dictionary using date string keys
@@ -248,7 +248,7 @@ final class PickerController<Value: PickerValue>: UIViewController {
   }
   
   /// Update prices for specific month (partial update)
-  private func updatePricesForMonth(_ monthData: MonthPriceData) {
+  private func updatePricesForMonth(_ monthData: LDP_MonthPriceData) {
     // Remove old prices for this month
     let monthPrefix = monthData.month
     pricesByDate = pricesByDate.filter { !$0.key.hasPrefix(monthPrefix) }

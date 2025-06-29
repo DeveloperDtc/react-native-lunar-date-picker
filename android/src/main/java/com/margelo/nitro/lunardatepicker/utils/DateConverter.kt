@@ -1,7 +1,7 @@
 package com.margelo.nitro.lunardatepicker.utils
 
 import com.margelo.nitro.lunardatepicker.models.*
-import com.margelo.nitro.lunardatepicker.Range
+import com.margelo.nitro.lunardatepicker.LDP_Range
 
 import java.util.*
 import java.text.SimpleDateFormat
@@ -79,8 +79,8 @@ class DateConverter {
    * @param timeZone Optional timezone, defaults to system timezone
    * @return Range with from date string and null to date string
    */
-  fun rangeFromDate(date: Date, timeZone: TimeZone = TimeZone.getDefault()): Range {
-    return Range(
+  fun rangeFromDate(date: Date, timeZone: TimeZone = TimeZone.getDefault()): LDP_Range {
+    return LDP_Range(
       from = stringFromDate(date, timeZone),
       to = null
     )
@@ -93,8 +93,8 @@ class DateConverter {
    * @param timeZone Optional timezone, defaults to system timezone
    * @return Range with both from and to date strings
    */
-  fun rangeFromDates(fromDate: Date, toDate: Date, timeZone: TimeZone = TimeZone.getDefault()): Range {
-    return Range(
+  fun rangeFromDates(fromDate: Date, toDate: Date, timeZone: TimeZone = TimeZone.getDefault()): LDP_Range {
+    return LDP_Range(
       from = stringFromDate(fromDate, timeZone),
       to = stringFromDate(toDate, timeZone)
     )

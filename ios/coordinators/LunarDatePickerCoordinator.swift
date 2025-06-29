@@ -15,7 +15,7 @@ final class LunarDatePickerCoordinator {
   private let configurationBuilder: ConfigurationProviding
   private let presenter: PickerPresenter
   private let dateConverter: DateConverting
-  private var globalConfig: ConfigParams?
+  private var globalConfig: LDP_ConfigParams?
   private var currentRangeController: PickerController<PickerRange>?
   private var currentDateController: PickerController<Date>?
   
@@ -43,14 +43,14 @@ final class LunarDatePickerCoordinator {
 
   /// Configures the global settings for the date picker
   /// - Parameter config: Global configuration parameters
-  func configure(with config: ConfigParams) {
+  func configure(with config: LDP_ConfigParams) {
     self.globalConfig = config
   }
 
   /// Updates prices for the currently displayed calendar
   /// - Parameter params: Price update parameters with mode and data
   /// - Throws: An error if update fails
-  func updatePrices(_ params: PriceUpdateParams) throws {
+  func updatePrices(_ params: LDP_PriceUpdateParams) throws {
     if let controller = currentRangeController {
       controller.updatePrices(params)
     } else if let controller = currentDateController {
@@ -69,7 +69,7 @@ final class LunarDatePickerCoordinator {
   /// Presents the date picker with the specified parameters
   /// - Parameter params: Presentation parameters
   /// - Throws: An error if the presentation fails
-  func present(with params: PresentParams) throws {
+  func present(with params: LDP_PresentParams) throws {
     guard let rootViewController = getCurrentRootViewController() else {
       throw LunarDatePickerError.noRootViewController
     }
@@ -120,7 +120,7 @@ final class LunarDatePickerCoordinator {
 
   private func configureAndPresent(
     rangeController: PickerController<PickerRange>,
-    params: PresentParams,
+    params: LDP_PresentParams,
     from viewController: UIViewController
   ) {
     rangeController.doneHandler = { [weak self] selected in
@@ -148,7 +148,7 @@ final class LunarDatePickerCoordinator {
 
   private func configureAndPresent(
     dateController: PickerController<Date>,
-    params: PresentParams,
+    params: LDP_PresentParams,
     from viewController: UIViewController
   ) {
     dateController.doneHandler = { [weak self] selected in

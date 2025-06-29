@@ -24,10 +24,10 @@ class LunarDatePickerCoordinator(
   }
 
   // MARK: - Properties
-  private var globalConfig: ConfigParams? = null
+  private var globalConfig: LDP_ConfigParams? = null
   private var currentFragment: LunarDatePickerFragment? = null
-  private var pendingPrices: List<PriceData>? = null
-  
+  private var pendingPrices: List<LDP_PriceData>? = null
+
   // Store the onMonthVisible callback
   private var onMonthVisibleCallback: ((String) -> Unit)? = null
 
@@ -37,7 +37,7 @@ class LunarDatePickerCoordinator(
    * Configures the global settings for the date picker
    * @param config Global configuration parameters
    */
-  fun configure(config: ConfigParams) {
+  fun configure(config: LDP_ConfigParams) {
     this.globalConfig = config
     Log.d(TAG, "Global configuration applied")
   }
@@ -46,16 +46,16 @@ class LunarDatePickerCoordinator(
    * Updates prices for the currently active date picker
    * @param params Price update parameters with mode and data
    */
-  fun updatePrices(params: PriceUpdateParams) {
+  fun updatePrices(params: LDP_PriceUpdateParams) {
     when (params.mode) {
-      UpdateMode.REPLACE -> {
+      LDP_UpdateMode.REPLACE -> {
         // Full replace mode (backward compatibility)
         val prices = params.allPrices?.toList() ?: emptyList()
         pendingPrices = prices
         currentFragment?.updatePrices(prices)
       }
-      
-      UpdateMode.MERGE -> {
+
+      LDP_UpdateMode.MERGE -> {
         // Partial merge mode
         params.monthData?.let { monthData ->
           currentFragment?.updatePricesPartial(monthData) ?: run {
@@ -66,7 +66,7 @@ class LunarDatePickerCoordinator(
       }
     }
   }
-  
+
   /**
    * Called when a month becomes visible in the calendar
    * @param month Month in format "YYYY-MM"
@@ -80,7 +80,7 @@ class LunarDatePickerCoordinator(
    * @param params Presentation parameters
    * @throws LunarDatePickerException if the presentation fails
    */
-  suspend fun present(params: PresentParams) {
+  suspend fun present(params: LDP_PresentParams) {
     try {
       val activity = getCurrentActivity()
         ?: throw LunarDatePickerException.NoContextAvailable("No FragmentActivity available for presentation. Make sure your Activity extends FragmentActivity.")
@@ -90,8 +90,8 @@ class LunarDatePickerCoordinator(
       // Ensure we're on the UI thread
       UiThreadUtil.runOnUiThread {
         when (params.mode) {
-          PickerMode.RANGE -> presentRangePicker(activity, params, pickerConfig)
-          PickerMode.SINGLE -> presentSinglePicker(activity, params, pickerConfig)
+          LDP_PickerMode.RANGE -> presentRangePicker(activity, params, pickerConfig)
+          LDP_PickerMode.SINGLE -> presentSinglePicker(activity, params, pickerConfig)
         }
       }
 
@@ -129,19 +129,19 @@ class LunarDatePickerCoordinator(
    */
   private fun presentRangePicker(
     activity: FragmentActivity,
-    params: PresentParams,
+    params: LDP_PresentParams,
     config: PickerConfig
   ) {
     try {
       // Store the onMonthVisible callback
       onMonthVisibleCallback = params.onMonthVisible
-      
+
       // Get timezone from config, fallback to system default
       val timeZone = config.calendar.timeZone
 
       val pickerFragment = LunarDatePickerFragment.newInstance(
         config = config,
-        mode = PickerMode.RANGE,
+        mode = LDP_PickerMode.RANGE,
         minimumDate = params.minimumDate?.let { dateConverter.dateFromString(it, timeZone) },
         maximumDate = params.maximumDate?.let { dateConverter.dateFromString(it, timeZone) },
         initialValue = params.initialValue,
@@ -184,19 +184,19 @@ class LunarDatePickerCoordinator(
    */
   private fun presentSinglePicker(
     activity: FragmentActivity,
-    params: PresentParams,
+    params: LDP_PresentParams,
     config: PickerConfig
   ) {
     try {
       // Store the onMonthVisible callback
       onMonthVisibleCallback = params.onMonthVisible
-      
+
       // Get timezone from config, fallback to system default
       val timeZone = config.calendar.timeZone
 
       val pickerFragment = LunarDatePickerFragment.newInstance(
         config = config,
-        mode = PickerMode.SINGLE,
+        mode = LDP_PickerMode.SINGLE,
         minimumDate = params.minimumDate?.let { dateConverter.dateFromString(it, timeZone) },
         maximumDate = params.maximumDate?.let { dateConverter.dateFromString(it, timeZone) },
         initialValue = params.initialValue,

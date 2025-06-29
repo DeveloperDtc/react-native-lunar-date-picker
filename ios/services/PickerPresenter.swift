@@ -31,7 +31,7 @@ final class PickerPresenter: PickerPresenting {
   // MARK: - PickerPresenting
 
   func presentPicker(
-    params: PresentParams,
+    params: LDP_PresentParams,
     from viewController: UIViewController
   ) throws {
     let pickerController = createPickerController(
@@ -53,8 +53,8 @@ final class PickerPresenter: PickerPresenting {
   // MARK: - Internal Methods
 
   func createPickerController(
-    from params: PresentParams,
-    globalConfig: ConfigParams?,
+    from params: LDP_PresentParams,
+    globalConfig: LDP_ConfigParams?,
     onMonthVisible: ((String) -> Void)? = nil
   ) -> PickerControllerType {
     // Determine if prices should be shown
@@ -100,8 +100,8 @@ final class PickerPresenter: PickerPresenting {
 
   private func configureCommonDateProperties<T: PickerValue>(
     _ controller: PickerController<T>,
-    params: PresentParams,
-    globalConfig: ConfigParams?
+    params: LDP_PresentParams,
+    globalConfig: LDP_ConfigParams?
   ) {
     // Get timezone from config, fallback to current timezone
     let timeZone = globalConfig.flatMap { config in
@@ -119,8 +119,8 @@ final class PickerPresenter: PickerPresenting {
 
   private func configureInitialRangeValue(
     _ controller: PickerController<PickerRange>,
-    params: PresentParams,
-    globalConfig: ConfigParams?
+    params: LDP_PresentParams,
+    globalConfig: LDP_ConfigParams?
   ) {
     guard let initialValue = params.initialValue else { return }
 
@@ -143,8 +143,8 @@ final class PickerPresenter: PickerPresenting {
 
   private func configureInitialDateValue(
     _ controller: PickerController<Date>,
-    params: PresentParams,
-    globalConfig: ConfigParams?
+    params: LDP_PresentParams,
+    globalConfig: LDP_ConfigParams?
   ) {
     guard let initialValue = params.initialValue else { return }
 
@@ -159,7 +159,7 @@ final class PickerPresenter: PickerPresenting {
 
   private func configurePricesProperties<T: PickerValue>(
     _ controller: PickerController<T>,
-    prices: [PriceData],
+    prices: [LDP_PriceData],
     shouldShowPrices: Bool,
     onMonthVisible: ((String) -> Void)? = nil
   ) {
@@ -167,7 +167,7 @@ final class PickerPresenter: PickerPresenting {
     controller.onMonthVisible = onMonthVisible
     if shouldShowPrices {
       // Use old format for initial prices (backward compatibility)
-      let priceUpdateParams = PriceUpdateParams(
+      let priceUpdateParams = LDP_PriceUpdateParams(
         mode: .replace,
         monthData: nil,
         allPrices: prices
@@ -178,8 +178,8 @@ final class PickerPresenter: PickerPresenting {
 
   private func configureRangeController(
     _ controller: PickerController<PickerRange>,
-    params: PresentParams,
-    globalConfig: ConfigParams?
+    params: LDP_PresentParams,
+    globalConfig: LDP_ConfigParams?
   ) {
     controller.doneHandler = { [weak self] selected in
       guard let selected = selected,
@@ -202,8 +202,8 @@ final class PickerPresenter: PickerPresenting {
 
   private func configureDateController(
     _ controller: PickerController<Date>,
-    params: PresentParams,
-    globalConfig: ConfigParams?
+    params: LDP_PresentParams,
+    globalConfig: LDP_ConfigParams?
   ) {
     controller.doneHandler = { [weak self] selected in
       guard let selected = selected,

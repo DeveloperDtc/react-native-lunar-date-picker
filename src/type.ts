@@ -1,46 +1,46 @@
-export interface Range {
+export interface LDP_Range {
   from: string; // YYYY-MM-DD
   to?: string; // YYYY-MM-DD
 }
 
-export type PickerMode = 'range' | 'single';
+export type LDP_PickerMode = 'range' | 'single';
 
-export type UpdateMode = 'replace' | 'merge';
+export type LDP_UpdateMode = 'replace' | 'merge';
 
-export type PriceData = {
+export type LDP_PriceData = {
   date: string; // YYYY-MM-DD
   price: number;
   isCheapest?: boolean;
 };
 
-export type MonthPriceData = {
+export type LDP_MonthPriceData = {
   month: string; // YYYY-MM
-  prices: PriceData[];
+  prices: LDP_PriceData[];
 };
 
-export type PriceUpdateParams = {
-  mode: UpdateMode;
-  monthData?: MonthPriceData;
-  allPrices?: PriceData[];
+export type LDP_PriceUpdateParams = {
+  mode: LDP_UpdateMode;
+  monthData?: LDP_MonthPriceData;
+  allPrices?: LDP_PriceData[];
 };
 
-export type PresentParams = {
+export type LDP_PresentParams = {
   theme: string;
   language: string;
   title: string;
   textCancel: string;
-  mode: PickerMode;
-  onDone: (result: Range) => void;
+  mode: LDP_PickerMode;
+  onDone: (result: LDP_Range) => void;
   minimumDate?: string; // YYYY-MM-DD
   maximumDate?: string; // YYYY-MM-DD
-  initialValue?: Range;
+  initialValue?: LDP_Range;
   /**
    * Prices data for calendar dates
    * - undefined/not provided: Price labels will be completely hidden
    * - empty array []: Price labels will be shown but with empty text for dates without data
    * - array with data: Price labels will be shown with actual price data
    */
-  prices?: PriceData[];
+  prices?: LDP_PriceData[];
 
   /**
    * Callback được gọi khi một tháng mới được hiển thị trên màn hình
@@ -65,7 +65,7 @@ export type PresentParams = {
 /**
  * màu hex nhé
  */
-export type CustomStyle = {
+export type LDP_CustomStyle = {
   titleColor: string;
   cancelColor: string;
 
@@ -85,14 +85,14 @@ export type CustomStyle = {
   rangeBackgroundColor: string;
 };
 
-export type CustomLanguage = {
+export type LDP_CustomLanguage = {
   weekdayNames: string[];
   monthNames: string[];
 };
 
-export type ConfigParams = {
-  themes: Record<string, CustomStyle>;
-  languages: Record<string, CustomLanguage>;
+export type LDP_ConfigParams = {
+  themes: Record<string, LDP_CustomStyle>;
+  languages: Record<string, LDP_CustomLanguage>;
   yearRangeOffset: number;
   timeZoneOffset: number;
 };

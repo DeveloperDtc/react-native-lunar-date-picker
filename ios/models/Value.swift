@@ -8,7 +8,7 @@
 import Foundation
 
 public protocol PickerValue {
-  static var mode: PickerMode { get }
+  static var mode: LDP_PickerMode { get }
 
   func outOfRange(minDate: Date?, maxDate: Date?) -> Bool
 }
@@ -19,7 +19,7 @@ public struct PickerRange: PickerValue, Hashable {
 
   public var toDate: Date
 
-  public static let mode: PickerMode = .range
+  public static let mode: LDP_PickerMode = .range
 
   public init(from fromDate: Date, to toDate: Date) {
     self.fromDate = fromDate
@@ -61,7 +61,7 @@ extension PickerValue {
 
 extension Date: PickerValue {
 
-  public static var mode: PickerMode = .single
+  public static var mode: LDP_PickerMode = .single
 
   public func outOfRange(minDate: Date?, maxDate: Date?) -> Bool {
     self < minDate ?? self || self > maxDate ?? self

@@ -15,7 +15,6 @@ import android.widget.LinearLayout
 import android.widget.FrameLayout
 import android.widget.TextView
 import androidx.core.content.ContextCompat
-import androidx.core.graphics.toColorInt
 import java.util.*
 
 /**
@@ -273,9 +272,9 @@ class CalendarDayView @JvmOverloads constructor(
     calendarDay: CalendarDay.Day,
     selectedFromDate: Date?,
     selectedToDate: Date?,
-    mode: PickerMode,
+    mode: LDP_PickerMode,
     shouldShowPrices: Boolean = false,
-    priceData: PriceData? = null
+    priceData: LDP_PriceData? = null
   ) {
     this.dayData = calendarDay
 
@@ -332,7 +331,7 @@ class CalendarDayView @JvmOverloads constructor(
    */
   private fun configureContent(
     day: CalendarDay.Day,
-    priceData: PriceData?,
+    priceData: LDP_PriceData?,
     shouldShowPrices: Boolean
   ) {
     // Set date text
@@ -349,11 +348,11 @@ class CalendarDayView @JvmOverloads constructor(
   /**
    * Efficiently handles price display configuration
    */
-  private fun configurePriceDisplay(priceData: PriceData?, shouldShowPrices: Boolean) {
+  private fun configurePriceDisplay(priceData: LDP_PriceData?, shouldShowPrices: Boolean) {
     if (shouldShowPrices) {
       priceContainerView.visibility = VISIBLE
       priceLabel.visibility = VISIBLE
-      
+
       if (priceData != null) {
         priceLabel.text = formatPrice(priceData.price)
         priceLabel.setTextColor(
@@ -376,7 +375,7 @@ class CalendarDayView @JvmOverloads constructor(
     day: CalendarDay.Day,
     selectedFromDate: Date?,
     selectedToDate: Date?,
-    mode: PickerMode
+    mode: LDP_PickerMode
   ) {
 
     val isSelected = isDateSelected(day.date, selectedFromDate, selectedToDate)
@@ -515,9 +514,9 @@ class CalendarDayView @JvmOverloads constructor(
     date: Date,
     selectedFromDate: Date?,
     selectedToDate: Date?,
-    mode: PickerMode
+    mode: LDP_PickerMode
   ): Boolean {
-    if (mode != PickerMode.RANGE) return false
+    if (mode != LDP_PickerMode.RANGE) return false
 
     val fromDate = selectedFromDate ?: return false
     val toDate = selectedToDate ?: return false
@@ -557,9 +556,9 @@ class CalendarDayView @JvmOverloads constructor(
     day: CalendarDay.Day,
     selectedFromDate: Date?,
     selectedToDate: Date?,
-    mode: PickerMode
+    mode: LDP_PickerMode
   ) {
-    if (mode != PickerMode.RANGE || selectedFromDate == null || selectedToDate == null) {
+    if (mode != LDP_PickerMode.RANGE || selectedFromDate == null || selectedToDate == null) {
       hideRangeViews()
       return
     }

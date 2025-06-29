@@ -32,11 +32,11 @@ class LunarDatePickerFragment : BottomSheetDialogFragment() {
 
     fun newInstance(
       config: PickerConfig,
-      mode: PickerMode,
+      mode: LDP_PickerMode,
       minimumDate: Date? = null,
       maximumDate: Date? = null,
-      initialValue: Range? = null,
-      onResult: (Range) -> Unit,
+      initialValue: LDP_Range? = null,
+      onResult: (LDP_Range) -> Unit,
       onMonthVisible: ((String) -> Unit)? = null
     ): LunarDatePickerFragment {
       val fragment = LunarDatePickerFragment()
@@ -57,14 +57,14 @@ class LunarDatePickerFragment : BottomSheetDialogFragment() {
   }
 
   // MARK: - Properties
-  private var onResultCallback: ((Range) -> Unit)? = null
+  private var onResultCallback: ((LDP_Range) -> Unit)? = null
   private var onMonthVisibleCallback: ((String) -> Unit)? = null
 
   private lateinit var config: PickerConfig
-  private lateinit var mode: PickerMode
+  private lateinit var mode: LDP_PickerMode
   private var minimumDate: Date? = null
   private var maximumDate: Date? = null
-  private var initialValue: Range? = null
+  private var initialValue: LDP_Range? = null
 
   private var selectedFromDate: Date? = null
   private var selectedToDate: Date? = null
@@ -77,7 +77,7 @@ class LunarDatePickerFragment : BottomSheetDialogFragment() {
   private var monthsToDisplay = 12 // Will be set from config.yearRangeOffset
 
   // Store prices to apply after adapter is initialized
-  private var pendingPrices: List<PriceData>? = null
+  private var pendingPrices: List<LDP_PriceData>? = null
   private var pendingShowPrices: Boolean = true
 
   // MARK: - Lifecycle
@@ -87,7 +87,7 @@ class LunarDatePickerFragment : BottomSheetDialogFragment() {
 
     arguments?.let { args ->
       config = args.getSerializable(ARG_CONFIG) as PickerConfig
-      mode = args.getSerializable(ARG_MODE) as PickerMode
+      mode = args.getSerializable(ARG_MODE) as LDP_PickerMode
       minimumDate = args.getSerializable(ARG_MIN_DATE) as? Date
       maximumDate = args.getSerializable(ARG_MAX_DATE) as? Date
       val serializableRange = args.getSerializable(ARG_INITIAL_VALUE) as? SerializableRange
@@ -304,7 +304,7 @@ class LunarDatePickerFragment : BottomSheetDialogFragment() {
   /**
    * Updates prices for the calendar efficiently
    */
-  fun updatePrices(prices: List<PriceData>, showPrices: Boolean = true) {
+  fun updatePrices(prices: List<LDP_PriceData>, showPrices: Boolean = true) {
     if (::multiMonthAdapter.isInitialized) {
       multiMonthAdapter.updatePrices(prices, showPrices)
     } else {
@@ -312,11 +312,11 @@ class LunarDatePickerFragment : BottomSheetDialogFragment() {
       pendingShowPrices = showPrices
     }
   }
-  
+
   /**
    * Updates prices for a specific month (partial update)
    */
-  fun updatePricesPartial(monthData: MonthPriceData) {
+  fun updatePricesPartial(monthData: LDP_MonthPriceData) {
     if (::multiMonthAdapter.isInitialized) {
       multiMonthAdapter.updatePricesPartial(monthData)
     } else {
@@ -378,7 +378,7 @@ class LunarDatePickerFragment : BottomSheetDialogFragment() {
 
   private fun onDateSelected(date: Date) {
     when (mode) {
-      PickerMode.SINGLE -> {
+      LDP_PickerMode.SINGLE -> {
         // iOS behavior: Select and close immediately
         selectedFromDate = date
         selectedToDate = null
@@ -389,7 +389,7 @@ class LunarDatePickerFragment : BottomSheetDialogFragment() {
         return
       }
 
-      PickerMode.RANGE -> {
+      LDP_PickerMode.RANGE -> {
         var shouldComplete = false
 
         when {
@@ -483,11 +483,11 @@ class LunarDatePickerFragment : BottomSheetDialogFragment() {
     if (fromDate != null) {
       val timeZone = config.calendar.timeZone
       val result = when (mode) {
-        PickerMode.SINGLE -> {
+        LDP_PickerMode.SINGLE -> {
           dateConverter.rangeFromDate(fromDate, timeZone)
         }
 
-        PickerMode.RANGE -> {
+        LDP_PickerMode.RANGE -> {
           val toDate = selectedToDate
           if (toDate != null) {
             dateConverter.rangeFromDates(fromDate, toDate, timeZone)

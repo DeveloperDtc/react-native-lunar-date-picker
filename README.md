@@ -81,7 +81,7 @@ const openDatePicker = () => {
     maximumDate: '2024-12-31',    // Optional: maximum selectable date
     onDone: (result) => {
       console.log('Selected range:', result);
-      // result: { from: "2024-01-15", to?: "2024-01-20" }
+      // result: LDP_Range = { from: "2024-01-15", to?: "2024-01-20" }
     },
   });
 };
@@ -91,70 +91,123 @@ const openDatePicker = () => {
 
 ### Functions
 
-#### `configure(config: ConfigParams): void`
+#### `configure(config: LDP_ConfigParams): void`
 
 Configure the picker with themes, languages, and global settings. **Must be called before using the picker.**
 
-#### `pickDate(params: PresentParams): void`
+#### `pickDate(params: LDP_PresentParams): void`
 
 Display the date picker with specified configuration.
 
-#### `updatePrices(params: PriceUpdateParams): void`
+#### `updatePrices(params: LDP_PriceUpdateParams): void`
 
 Update price data for the calendar. Supports both full replacement and partial updates.
 
 ### Types
 
-#### `PresentParams`
+#### `LDP_PresentParams`
 
 ```typescript
-interface PresentParams {
+interface LDP_PresentParams {
   theme: string;                    // Theme key from configuration
   language: string;                 // Language key from configuration
   title: string;                    // Picker title
   textCancel: string;              // Cancel button text
-  mode: 'range' | 'single';        // Selection mode
-  onDone: (result: Range) => void; // Selection callback
+  mode: LDP_PickerMode;            // Selection mode ('range' | 'single')
+  onDone: (result: LDP_Range) => void; // Selection callback
   minimumDate?: string;            // Minimum selectable date (YYYY-MM-DD)
   maximumDate?: string;            // Maximum selectable date (YYYY-MM-DD)
-  initialValue?: Range;            // Initial selected range
-  prices?: PriceData[];            // Price data for dates
+  initialValue?: LDP_Range;        // Initial selected range
+  prices?: LDP_PriceData[];        // Price data for dates
   onMonthVisible?: (month: string) => void; // Month visibility callback
 }
 ```
 
-#### `PriceData`
+#### `LDP_PriceData`
 
 ```typescript
-interface PriceData {
+interface LDP_PriceData {
   date: string;        // Date in YYYY-MM-DD format
   price: number;       // Price value
   isCheapest?: boolean; // Highlight as cheapest price
 }
 ```
 
-#### `Range`
+#### `LDP_Range`
 
 ```typescript
-interface Range {
+interface LDP_Range {
   from: string;    // Start date in YYYY-MM-DD format
   to?: string;     // End date in YYYY-MM-DD format (optional for single mode)
 }
 ```
 
-#### `PriceUpdateParams`
+#### `LDP_PriceUpdateParams`
 
 ```typescript
-interface PriceUpdateParams {
-  mode: 'replace' | 'merge';     // Update mode
-  monthData?: MonthPriceData;    // For partial month updates
-  allPrices?: PriceData[];       // For full replacement
+interface LDP_PriceUpdateParams {
+  mode: LDP_UpdateMode;              // Update mode ('replace' | 'merge')
+  monthData?: LDP_MonthPriceData;    // For partial month updates
+  allPrices?: LDP_PriceData[];       // For full replacement
 }
 
-interface MonthPriceData {
-  month: string;        // Month in YYYY-MM format
-  prices: PriceData[];  // Price data for the month
+interface LDP_MonthPriceData {
+  month: string;            // Month in YYYY-MM format
+  prices: LDP_PriceData[];  // Price data for the month
 }
+```
+
+#### `LDP_ConfigParams`
+
+```typescript
+interface LDP_ConfigParams {
+  themes: Record<string, LDP_CustomStyle>;       // Theme configurations
+  languages: Record<string, LDP_CustomLanguage>; // Language configurations
+  yearRangeOffset: number;                       // Year range offset for calendar
+  timeZoneOffset: number;                        // Timezone offset (e.g., 7 for GMT+7)
+}
+```
+
+#### `LDP_CustomStyle`
+
+```typescript
+interface LDP_CustomStyle {
+  titleColor: string;                // Title text color (hex)
+  cancelColor: string;               // Cancel button color (hex)
+  dateLabelColor: string;            // Date label color (hex)
+  lunarDateLabelColor: string;       // Lunar date label color (hex)
+  selectedTextColor: string;         // Selected text color (hex)
+  weekendLabelColor: string;         // Weekend label color (hex)
+  specialDayLabelColor: string;      // Special day label color (hex)
+  priceLabelColor: string;           // Price label color (hex)
+  cheapestPriceLabelColor: string;   // Cheapest price label color (hex)
+  monthLabelColor: string;           // Month label color (hex)
+  backgroundColor: string;           // Background color (hex)
+  weekViewBackgroundColor: string;   // Week view background color (hex)
+  selectedBackgroundColor: string;   // Selected background color (hex)
+  rangeBackgroundColor: string;      // Range background color (hex)
+}
+```
+
+#### `LDP_CustomLanguage`
+
+```typescript
+interface LDP_CustomLanguage {
+  weekdayNames: string[];  // Array of weekday names (7 items)
+  monthNames: string[];    // Array of month names (12 items)
+}
+```
+
+#### `LDP_PickerMode`
+
+```typescript
+type LDP_PickerMode = 'range' | 'single';
+```
+
+#### `LDP_UpdateMode`
+
+```typescript
+type LDP_UpdateMode = 'replace' | 'merge';
 ```
 
 ## 🎯 Advanced Usage

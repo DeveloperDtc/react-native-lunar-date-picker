@@ -9,7 +9,7 @@ import UIKit
 
 protocol PickerPresenting {
   func presentPicker(
-    params: PresentParams,
+    params: LDP_PresentParams,
     from viewController: UIViewController
   ) throws
 }

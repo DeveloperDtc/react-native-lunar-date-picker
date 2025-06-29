@@ -13,8 +13,8 @@ protocol DateConverting {
   func javaScriptTimestampFromDate(_ date: Date) -> Double
   func dateFromString(_ dateString: String, timeZone: TimeZone?) -> Date?
   func stringFromDate(_ date: Date, timeZone: TimeZone?) -> String
-  func rangeFromDates(from: Date, to: Date, timeZone: TimeZone?) -> Range
-  func rangeFromDate(_ date: Date, timeZone: TimeZone?) -> Range
+  func rangeFromDates(from: Date, to: Date, timeZone: TimeZone?) -> LDP_Range
+  func rangeFromDate(_ date: Date, timeZone: TimeZone?) -> LDP_Range
 }
 
 /// Default implementation of DateConverting protocol
@@ -70,8 +70,8 @@ struct DateConverter: DateConverting {
   ///   - to: End date
   ///   - timeZone: Optional timezone, defaults to current timezone
   /// - Returns: Range object with converted date strings
-  func rangeFromDates(from: Date, to: Date, timeZone: TimeZone? = nil) -> Range {
-    return Range(
+  func rangeFromDates(from: Date, to: Date, timeZone: TimeZone? = nil) -> LDP_Range {
+    return LDP_Range(
       from: stringFromDate(from, timeZone: timeZone),
       to: stringFromDate(to, timeZone: timeZone)
     )
@@ -82,8 +82,8 @@ struct DateConverter: DateConverting {
   ///   - date: Selected date
   ///   - timeZone: Optional timezone, defaults to current timezone
   /// - Returns: Range object with only 'from' date set
-  func rangeFromDate(_ date: Date, timeZone: TimeZone? = nil) -> Range {
-    return Range(
+  func rangeFromDate(_ date: Date, timeZone: TimeZone? = nil) -> LDP_Range {
+    return LDP_Range(
       from: stringFromDate(date, timeZone: timeZone),
       to: nil
     )

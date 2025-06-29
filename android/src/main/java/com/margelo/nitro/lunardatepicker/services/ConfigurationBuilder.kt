@@ -17,7 +17,7 @@ class ConfigurationBuilder {
    * @param globalConfig Global configuration (nullable)
    * @return Configured PickerConfig
    */
-  fun buildPickerConfig(params: PresentParams, globalConfig: ConfigParams?): PickerConfig {
+  fun buildPickerConfig(params: LDP_PresentParams, globalConfig: LDP_ConfigParams?): PickerConfig {
     var pickerConfig = PickerConfig.default.copy()
 
     // Apply basic configuration
@@ -61,7 +61,7 @@ class ConfigurationBuilder {
    * @param config Current picker configuration
    * @return Updated picker configuration
    */
-  private fun applyTheme(theme: CustomStyle, config: PickerConfig): PickerConfig {
+  private fun applyTheme(theme: LDP_CustomStyle, config: PickerConfig): PickerConfig {
     return config.copy(
       controller = config.controller.copy(
         backgroundColor = ColorUtils.colorFromHex(theme.backgroundColor),
@@ -96,7 +96,7 @@ class ConfigurationBuilder {
    * @param config Current picker configuration
    * @return Updated picker configuration
    */
-  private fun applyLanguage(language: CustomLanguage, config: PickerConfig): PickerConfig {
+  private fun applyLanguage(language: LDP_CustomLanguage, config: PickerConfig): PickerConfig {
     return config.copy(
       monthHeader = config.monthHeader.copy(
         monthNames = language.monthNames

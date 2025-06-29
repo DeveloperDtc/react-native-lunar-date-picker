@@ -35,7 +35,7 @@ final class LunarDatePicker: HybridLunarDatePickerSpec {
   /// Configures the global settings for the date picker
   /// - Parameter config: Configuration parameters including themes, languages, etc.
   /// - Throws: An error if configuration is invalid
-  public func configure(config: ConfigParams) throws {
+  public func configure(config: LDP_ConfigParams) throws {
     // Validate configuration before applying
     try validateConfiguration(config)
 
@@ -46,7 +46,7 @@ final class LunarDatePicker: HybridLunarDatePickerSpec {
   /// Presents the date picker with the specified parameters
   /// - Parameter params: Presentation parameters including mode, theme, language, etc.
   /// - Throws: An error if presentation fails
-  public func present(params: PresentParams) throws {
+  public func present(params: LDP_PresentParams) throws {
     // Ensure we're on the main thread for UI operations
     guard Thread.isMainThread else {
       DispatchQueue.main.async { [weak self] in
@@ -65,7 +65,7 @@ final class LunarDatePicker: HybridLunarDatePickerSpec {
   /// Updates prices for the currently displayed calendar
   /// - Parameter params: Price update parameters with mode and data
   /// - Throws: An error if update fails
-  public func updatePrices(params: PriceUpdateParams) throws {
+  public func updatePrices(params: LDP_PriceUpdateParams) throws {
     // Ensure we're on the main thread for UI operations
     guard Thread.isMainThread else {
       DispatchQueue.main.async { [weak self] in
@@ -83,7 +83,7 @@ final class LunarDatePicker: HybridLunarDatePickerSpec {
   /// Validates the configuration parameters
   /// - Parameter config: Configuration to validate
   /// - Throws: LunarDatePickerError.invalidConfiguration if validation fails
-  private func validateConfiguration(_ config: ConfigParams) throws {
+  private func validateConfiguration(_ config: LDP_ConfigParams) throws {
     // Validate themes
     for (_, theme) in config.themes {
       guard isValidHexColor(theme.backgroundColor),
@@ -118,7 +118,7 @@ final class LunarDatePicker: HybridLunarDatePickerSpec {
   /// Validates the presentation parameters
   /// - Parameter params: Presentation parameters to validate
   /// - Throws: LunarDatePickerError.invalidConfiguration if validation fails
-  private func validatePresentationParams(_ params: PresentParams) throws {
+  private func validatePresentationParams(_ params: LDP_PresentParams) throws {
     // Validate date ranges if provided
     if let minimumDate = params.minimumDate,
       let maximumDate = params.maximumDate
