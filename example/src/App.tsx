@@ -4,7 +4,7 @@ import {
   updatePrices,
 } from '@datacomvn/lunar-date-picker';
 import { useCallback, useEffect, useState } from 'react';
-import { Alert, StyleSheet, Text, View } from 'react-native';
+import { Alert, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 // Imports
 import { ButtonGroup } from './components/ButtonGroup';
@@ -23,6 +23,7 @@ import {
 
 export default function App() {
   const [range, setRange] = useState<DateRange | undefined>(undefined);
+  const [singleDate, setSingleDate] = useState<Date | undefined>(undefined);
   const [priceConfig, setPriceConfig] = useState<PriceConfig>('none');
   const monthLoading = useMonthLoading();
 
@@ -66,61 +67,103 @@ export default function App() {
     [monthLoading]
   );
 
-  const createBaseConfig = useCallback(() => {
-    const today = new Date();
-    const nextYear = new Date();
-    nextYear.setFullYear(today.getFullYear() + 1);
+  const createBaseConfig = useCallback(
+    (mode: 'range' | 'single' = 'range') => {
+      const today = new Date();
+      const nextYear = new Date();
+      nextYear.setFullYear(today.getFullYear() + 1);
 
-    // Format dates as YYYY-MM-DD
-    const formatDate = (date: Date) => {
-      return date.toISOString().split('T')[0];
-    };
+      // Format dates as YYYY-MM-DD
+      const formatDate = (date: Date) => {
+        return date.toISOString().split('T')[0];
+      };
 
-    return {
-      theme: 'light' as const,
-      language: 'vi' as const,
-      title: 'Chọn ngày',
-      textCancel: 'Hủy',
-      mode: 'range' as const,
-      minimumDate: formatDate(today),
-      maximumDate: formatDate(nextYear),
-      initialValue: range
-        ? {
-            from: range.from.toISOString().split('T')[0],
-            to: range.to?.toISOString().split('T')[0],
-          }
-        : undefined,
-      onDone: (result: any) => {
-        setRange({
-          from: new Date(result.from),
-          to: result.to ? new Date(result.to) : undefined,
-        });
-      },
-    };
-  }, [range]);
+      if (mode === 'single') {
+        return {
+          theme: 'light' as const,
+          language: 'vi' as const,
+          title: 'Chọn ngày (Single)',
+          textCancel: 'Hủy',
+          mode: 'single' as const,
+          minimumDate: formatDate(today),
+          maximumDate: formatDate(nextYear),
+          initialValue: singleDate
+            ? {
+                from: singleDate.toISOString().split('T')[0],
+              }
+            : undefined,
+          onDone: (result: any) => {
+            setSingleDate(new Date(result.from));
+          },
+        };
+      }
 
-  const createPickerConfigs = useCallback(() => {
-    const baseConfig = createBaseConfig();
+      return {
+        theme: 'light' as const,
+        language: 'vi' as const,
+        title: 'Chọn ngày (Range)',
+        textCancel: 'Hủy',
+        mode: 'range' as const,
+        minimumDate: formatDate(today),
+        maximumDate: formatDate(nextYear),
+        initialValue: range
+          ? {
+              from: range.from.toISOString().split('T')[0],
+              to: range.to?.toISOString().split('T')[0],
+            }
+          : undefined,
+        onDone: (result: any) => {
+          setRange({
+            from: new Date(result.from),
+            to: result.to ? new Date(result.to) : undefined,
+          });
+        },
+      };
+    },
+    [range, singleDate]
+  );
 
-    return {
-      'none': baseConfig,
-      'empty': { ...baseConfig, prices: [] },
-      'with-data': { ...baseConfig, prices: generateSamplePrices() },
-      'lazy-loading': {
-        ...baseConfig,
-        prices: [],
-        onMonthVisible: handleMonthVisible,
-      },
-    };
-  }, [createBaseConfig, handleMonthVisible]);
+  const createPickerConfigs = useCallback(
+    (mode: 'range' | 'single' = 'range') => {
+      const baseConfig = createBaseConfig(mode);
+
+      return {
+        'none': baseConfig,
+        'empty': { ...baseConfig, prices: [] },
+        'with-data': { ...baseConfig, prices: generateSamplePrices() },
+        'lazy-loading': {
+          ...baseConfig,
+          prices: [],
+          onMonthVisible: handleMonthVisible,
+        },
+      };
+    },
+    [createBaseConfig, handleMonthVisible]
+  );
 
   const handleDatePick = useCallback(
     (configType: PriceConfig) => {
-      const configs = createPickerConfigs();
+      const configs = createPickerConfigs('range');
 
       if (configType === 'lazy-loading') {
         monthLoading.resetState();
-        console.log('🚀 Starting lazy loading session...');
+        console.log('🚀 Starting range lazy loading session...');
+      }
+
+      // @ts-ignore
+      pickDate(configs[configType]);
+      setPriceConfig(configType);
+    },
+    [createPickerConfigs, monthLoading]
+  );
+
+  const handleSingleDatePick = useCallback(
+    (configType: PriceConfig) => {
+      const configs = createPickerConfigs('single');
+
+      if (configType === 'lazy-loading') {
+        monthLoading.resetState();
+        console.log('🚀 Starting single date lazy loading session...');
       }
 
       // @ts-ignore
@@ -152,35 +195,43 @@ export default function App() {
   }, [priceConfig]);
 
   const formatDateRange = useCallback(() => {
+    if (singleDate) {
+      return `📍 Single: ${singleDate.toLocaleDateString()}`;
+    }
     if (!range) return 'Chọn ngày đi';
     const fromDate = range.from.toLocaleDateString();
     const toDate = range.to?.toLocaleDateString() || fromDate;
-    return `${fromDate} => ${toDate}`;
-  }, [range]);
+    return `📅 Range: ${fromDate} => ${toDate}`;
+  }, [range, singleDate]);
 
   return (
-    <View style={styles.container}>
-      <Text style={styles.title}>Test Lunar Date Picker</Text>
-      <Text style={styles.result}>{formatDateRange()}</Text>
+    <ScrollView style={styles.root}>
+      <View style={styles.container}>
+        <Text style={styles.title}>Test Lunar Date Picker</Text>
+        <Text style={styles.result}>{formatDateRange()}</Text>
 
-      {priceConfig === 'lazy-loading' && (
-        <LazyLoadingStatus
-          loadedMonths={monthLoading.loadedMonths}
-          loadingMonths={monthLoading.loadingMonths}
-          visibleMonths={monthLoading.visibleMonths}
+        {priceConfig === 'lazy-loading' && (
+          <LazyLoadingStatus
+            loadedMonths={monthLoading.loadedMonths}
+            loadingMonths={monthLoading.loadingMonths}
+            visibleMonths={monthLoading.visibleMonths}
+          />
+        )}
+
+        <ButtonGroup
+          onPress={handleDatePick}
+          onSinglePress={handleSingleDatePick}
         />
-      )}
 
-      <ButtonGroup onPress={handleDatePick} />
-
-      {priceConfig === 'lazy-loading' && <InstructionsPanel />}
-    </View>
+        {priceConfig === 'lazy-loading' && <InstructionsPanel />}
+      </View>
+    </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
+  root: { paddingVertical: 60 },
   container: {
-    flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
     padding: 20,

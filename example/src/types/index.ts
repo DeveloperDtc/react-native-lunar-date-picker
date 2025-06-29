@@ -5,6 +5,8 @@ export type DateRange = {
 
 export type PriceConfig = 'none' | 'empty' | 'with-data' | 'lazy-loading';
 
+export type DatePickerMode = 'range' | 'single';
+
 export type PriceData = {
   date: string;
   price: number;
