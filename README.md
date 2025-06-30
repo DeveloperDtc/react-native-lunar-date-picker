@@ -14,9 +14,10 @@ A powerful and feature-rich React Native lunar date picker component built with 
 - 🎨 **Customizable themes** - Light/dark themes with full customization
 - 🌍 **Multi-language support** - Vietnamese, English, and extensible for other languages
 - 📅 **Flexible date selection** - Single date or date range selection
+- 🎯 **From date callbacks** - Get notified when user selects the start date in range mode
 - 💰 **Price integration** - Display prices for specific dates with highlighting
 - 🔄 **Lazy loading** - Efficient price loading with month visibility callbacks (debounced and accurate)
-- 🎯 **Smart updates** - Replace or merge price data without full re-render
+- 🔄 **Smart updates** - Replace or merge price data without full re-render
 - ⏰ **Timezone aware** - Proper timezone support for accurate date handling across regions
 - 🚀 **Optimized rendering** - Hash-based change detection and partial updates for better performance
 
@@ -79,6 +80,10 @@ const openDatePicker = () => {
     mode: 'range', // or 'single'
     minimumDate: '2024-01-01',    // Optional: minimum selectable date
     maximumDate: '2024-12-31',    // Optional: maximum selectable date
+    onSelectFromDate: (date, visibleMonths) => {
+      // Optional: triggered when user selects from date in range mode
+      console.log('From date selected:', date, 'Visible months:', visibleMonths);
+    },
     onDone: (result) => {
       console.log('Selected range:', result);
       // result: LDP_Range = { from: "2024-01-15", to?: "2024-01-20" }
@@ -120,6 +125,7 @@ interface LDP_PresentParams {
   initialValue?: LDP_Range;        // Initial selected range
   prices?: LDP_PriceData[];        // Price data for dates
   onMonthVisible?: (month: string) => void; // Month visibility callback (debounced 600ms, visible-only)
+  onSelectFromDate?: (date: string, currentlyVisibleMonths: string[]) => void; // From date selection callback
 }
 ```
 
@@ -284,6 +290,47 @@ pickDate({
 - **Debouncing**: `onMonthVisible` is called 600ms after user stops scrolling to prevent excessive API calls
 - **Visible-only**: Only months actually visible on screen trigger the callback, not months scrolled through quickly
 - **No duplicates**: Each month is only reported once until the picker is reopened
+
+### From Date Selection Callback
+
+Get notified when user selects the start date in range mode. This is useful for triggering API calls, updating UI, or performing validations when the from date is chosen:
+
+```javascript
+pickDate({
+  mode: 'range',
+  initialValue: { from: '2024-01-15' }, // Works with or without initial value
+  onSelectFromDate: (date, currentlyVisibleMonths) => {
+    console.log('User selected from date:', date); // e.g., "2024-01-20"
+    console.log('Currently visible months:', currentlyVisibleMonths); // e.g., ["2024-01", "2024-02"]
+    
+    // Example use cases:
+    // 1. Load prices for visible months
+    loadPricesForMonths(currentlyVisibleMonths);
+    
+    // 2. Update external state
+    setSelectedFromDate(date);
+    
+    // 3. Trigger validation
+    validateDateSelection(date);
+  },
+  onDone: (result) => {
+    // Called when range selection is complete
+    console.log('Final range:', result);
+  },
+});
+```
+
+**Callback Behavior:**
+- **Range mode only**: Only triggers in `mode: 'range'`, not in single mode
+- **New from date selection**: Triggered when user selects a new start date, regardless of `initialValue`
+- **Real-time visible months**: `currentlyVisibleMonths` contains only months currently visible on screen
+- **Not triggered on completion**: Only fires when selecting from date, not when completing the range
+
+**Use Cases:**
+- **Price loading**: Load prices for visible months when user starts selecting a range
+- **Availability checking**: Check room/service availability for the selected date
+- **UI updates**: Update external components when date selection begins
+- **Analytics**: Track user behavior during date selection process
 
 ### Dynamic Price Updates
 

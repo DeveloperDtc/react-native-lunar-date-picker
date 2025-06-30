@@ -198,6 +198,9 @@ final class PickerPresenter: PickerPresenting {
       )
       params.onDone(result)
     }
+    
+    // Set onSelectFromDate callback
+    controller.onSelectFromDate = params.onSelectFromDate
   }
 
   private func configureDateController(

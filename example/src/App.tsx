@@ -118,6 +118,12 @@ export default function App() {
             to: result.to ? new Date(result.to) : undefined,
           });
         },
+        onSelectFromDate: (date: string, currentlyVisibleMonths: string[]) => {
+          console.log('onSelectFromDate called:', {
+            date,
+            currentlyVisibleMonths,
+          });
+        },
       };
     },
     [range, singleDate]

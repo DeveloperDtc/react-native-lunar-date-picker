@@ -37,11 +37,13 @@ class LunarDatePickerFragment : BottomSheetDialogFragment() {
       maximumDate: Date? = null,
       initialValue: LDP_Range? = null,
       onResult: (LDP_Range) -> Unit,
-      onMonthVisible: ((String) -> Unit)? = null
+      onMonthVisible: ((String) -> Unit)? = null,
+      onSelectFromDate: ((String, Array<String>) -> Unit)? = null
     ): LunarDatePickerFragment {
       val fragment = LunarDatePickerFragment()
       fragment.onResultCallback = onResult
       fragment.onMonthVisibleCallback = onMonthVisible
+      fragment.onSelectFromDateCallback = onSelectFromDate
 
       val args = Bundle().apply {
         putSerializable(ARG_CONFIG, config)
@@ -59,6 +61,7 @@ class LunarDatePickerFragment : BottomSheetDialogFragment() {
   // MARK: - Properties
   private var onResultCallback: ((LDP_Range) -> Unit)? = null
   private var onMonthVisibleCallback: ((String) -> Unit)? = null
+  private var onSelectFromDateCallback: ((String, Array<String>) -> Unit)? = null
 
   private lateinit var config: PickerConfig
   private lateinit var mode: LDP_PickerMode
@@ -149,6 +152,7 @@ class LunarDatePickerFragment : BottomSheetDialogFragment() {
     // Clear callback references
     onResultCallback = null
     onMonthVisibleCallback = null
+    onSelectFromDateCallback = null
   }
 
   // MARK: - Private Methods
@@ -420,6 +424,7 @@ class LunarDatePickerFragment : BottomSheetDialogFragment() {
 
       LDP_PickerMode.RANGE -> {
         var shouldComplete = false
+        val currentFromDate = selectedFromDate // Store current from date before any changes
 
         when {
           // No selection yet - set first date (iOS behavior: same date for from and to)
@@ -494,6 +499,24 @@ class LunarDatePickerFragment : BottomSheetDialogFragment() {
           else -> {
             selectedFromDate = getStartOfDay(date)
             selectedToDate = getStartOfDay(date)
+          }
+        }
+
+        // Check if this is a new from date selection
+        // This happens when:
+        // 1. No current from date (first selection)
+        // 2. Current from date exists but we're starting a new range (different from date)
+        val isNewFromDateSelection = !shouldComplete && (
+          currentFromDate == null || 
+          !isSameDay(selectedFromDate!!, currentFromDate)
+        )
+
+        // Call onSelectFromDate callback if this is a new from date selection
+        if (isNewFromDateSelection) {
+          onSelectFromDateCallback?.let { callback ->
+            val fromDateString = dateConverter.stringFromDate(selectedFromDate!!, config.calendar.timeZone)
+            val currentlyVisibleMonths = multiMonthAdapter.getCurrentlyVisibleMonths()
+            callback(fromDateString, currentlyVisibleMonths)
           }
         }
 

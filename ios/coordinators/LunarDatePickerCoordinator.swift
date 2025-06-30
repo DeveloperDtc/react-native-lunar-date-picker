@@ -160,6 +160,9 @@ final class LunarDatePickerCoordinator {
       self.currentRangeController = nil
     }
     
+    // Set onSelectFromDate callback
+    rangeController.onSelectFromDate = params.onSelectFromDate
+    
     rangeController.cancelHandler = { [weak self] in
       self?.cleanup()
     }

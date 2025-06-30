@@ -133,6 +133,9 @@ final class PickerController<Value: PickerValue>: UIViewController {
   /// The block to execute when "Cancel" button will be tapped
   public var cancelHandler: (() -> Void)?
 
+  /// Callback for when user selects from date in range mode
+  public var onSelectFromDate: ((String, [String]) -> Void)?
+
   /// And initial value which will be selected by default
   public var initialValue: Value?
 
@@ -252,6 +255,23 @@ final class PickerController<Value: PickerValue>: UIViewController {
         self.onMonthVisible?(monthKey)
       }
     }
+  }
+
+  /// Gets currently visible months (not accumulated history)
+  /// Returns array of month strings in YYYY-MM format, sorted
+  private func getCurrentlyVisibleMonths() -> [String] {
+    var currentlyVisibleMonths: Set<String> = []
+    
+    // Get all visible months using JTAppleCalendar's visibleDates
+    self.calendarView.visibleDates { visibleDateSegment in
+      // Process month headers (which represent months)
+      for monthDate in visibleDateSegment.monthDates {
+        let monthKey = self.monthKeyFormatter.string(from: monthDate.date)
+        currentlyVisibleMonths.insert(monthKey)
+      }
+    }
+    
+    return Array(currentlyVisibleMonths).sorted()
   }
 
   /// Cleanup method to cancel all pending month visibility callbacks
@@ -570,13 +590,34 @@ final class PickerController<Value: PickerValue>: UIViewController {
   
   private func handleRangeDateSelection(date: Date, calendar: JTACMonthView) {
     let dateHelper = DateRangeHelper(calendar: self.config.calendar)
+    let currentRange = self.value as? PickerRange
     let newRange = dateHelper.calculateNewRange(
-      currentRange: self.value as? PickerRange,
+      currentRange: currentRange,
       selectedDate: date,
       hasInitialValue: self.initialValue != nil
     )
     
+    // Check if this is a new from date selection
+    // This happens when:
+    // 1. No current range (first selection)
+    // 2. Current range exists but we're starting a new range (different from date)
+    let isNewFromDateSelection = !newRange.shouldComplete && (
+      currentRange == nil || 
+      !newRange.range.fromDate.isInSameDay(in: self.config.calendar, date: currentRange!.fromDate)
+    )
+    
     self.value = newRange.range as? Value
+    
+    // Call onSelectFromDate callback if this is a new from date selection
+    if isNewFromDateSelection, let onSelectFromDate = self.onSelectFromDate {
+      let dateConverter = DateConverter()
+      let timeZone = self.config.calendar.timeZone
+      
+      let fromDateString = dateConverter.stringFromDate(newRange.range.fromDate, timeZone: timeZone)
+      let currentlyVisibleMonths = getCurrentlyVisibleMonths()
+      
+      onSelectFromDate(fromDateString, currentlyVisibleMonths)
+    }
     
     if newRange.shouldComplete {
       // Range is complete - dismiss immediately without UI update to avoid visual glitch

@@ -269,6 +269,14 @@ class MultiMonthCalendarAdapter(
   }
 
   /**
+   * Gets months that are currently visible on screen using RecyclerView LayoutManager
+   * Returns an array of month strings in YYYY-MM format
+   */
+  fun getCurrentlyVisibleMonths(): Array<String> {
+    return getActuallyVisibleMonths().sorted().toTypedArray()
+  }
+
+  /**
    * Gets months that are actually visible on screen using RecyclerView LayoutManager
    * Improved visibility detection inspired by iOS visibleDates accuracy
    */
@@ -292,9 +300,9 @@ class MultiMonthCalendarAdapter(
       }
     }
     
-    // For partially visible items, check meaningful visibility (>25% threshold)
-    val firstPartialVisible = layoutManager.findFirstVisibleItemPosition()
-    val lastPartialVisible = layoutManager.findLastVisibleItemPosition()
+          // For partially visible items, check meaningful visibility (>25% threshold)
+      val firstPartialVisible = layoutManager.findFirstVisibleItemPosition()
+      val lastPartialVisible = layoutManager.findLastVisibleItemPosition()
     
     if (firstPartialVisible != RecyclerView.NO_POSITION && lastPartialVisible != RecyclerView.NO_POSITION) {
       for (position in firstPartialVisible..lastPartialVisible) {

@@ -167,7 +167,8 @@ class LunarDatePickerCoordinator(
         },
         onMonthVisible = if (params.onMonthVisible != null) { month ->
           notifyMonthVisible(month)
-        } else null
+        } else null,
+        onSelectFromDate = params.onSelectFromDate
       )
 
       currentFragment = pickerFragment
@@ -222,7 +223,8 @@ class LunarDatePickerCoordinator(
         },
         onMonthVisible = if (params.onMonthVisible != null) { month ->
           notifyMonthVisible(month)
-        } else null
+        } else null,
+        onSelectFromDate = params.onSelectFromDate
       )
 
       currentFragment = pickerFragment

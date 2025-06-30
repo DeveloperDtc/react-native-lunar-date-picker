@@ -64,6 +64,20 @@ export type LDP_PresentParams = {
    * ```
    */
   onMonthVisible?: (month: string) => void;
+
+  /**
+   * Callback được gọi khi user chọn ngày từ
+   * @param date dạng YYYY-MM-DD
+   * @param currentlyVisibleMonths các tháng đang hiển thị trên màn hình
+   * @returns
+   * @example
+   * ```typescript
+   * onSelectFromDate: (date, currentlyVisibleMonths) => {
+   *   console.log('Selected from date:', date);
+   *   console.log('Currently visible months:', currentlyVisibleMonths);
+   * }
+   */
+  onSelectFromDate?: (date: string, currentlyVisibleMonths: string[]) => void;
 };
 
 /**
