@@ -300,7 +300,7 @@ class MultiMonthCalendarAdapter(
       }
     }
     
-          // For partially visible items, check meaningful visibility (>25% threshold)
+          // For partially visible items, check meaningful visibility (>15% threshold)
       val firstPartialVisible = layoutManager.findFirstVisibleItemPosition()
       val lastPartialVisible = layoutManager.findLastVisibleItemPosition()
     
@@ -325,7 +325,7 @@ class MultiMonthCalendarAdapter(
   }
   
   /**
-   * Checks if a view is meaningfully visible (more than 25% on screen)
+   * Checks if a view is meaningfully visible (more than 15% on screen)
    * Prevents false triggers during fast scrolling
    */
   private fun isMeaningfullyVisible(view: android.view.View, recyclerView: RecyclerView): Boolean {
@@ -341,9 +341,9 @@ class MultiMonthCalendarAdapter(
     val visibleBottom = minOf(viewBottom, recyclerBottom)
     val visibleHeight = maxOf(0, visibleBottom - visibleTop)
     
-    // Consider meaningful if >25% visible (more lenient than before)
+    // Consider meaningful if >15% visible (more sensitive than before)
     val visibilityRatio = if (viewHeight > 0) visibleHeight.toFloat() / viewHeight else 0f
-    return visibilityRatio > 0.25f
+    return visibilityRatio > 0.15f
   }
 
   /**
