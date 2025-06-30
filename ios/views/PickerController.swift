@@ -606,8 +606,6 @@ final class PickerController<Value: PickerValue>: UIViewController {
       !newRange.range.fromDate.isInSameDay(in: self.config.calendar, date: currentRange!.fromDate)
     )
     
-    self.value = newRange.range as? Value
-    
     // Call onSelectFromDate callback if this is a new from date selection
     if isNewFromDateSelection, let onSelectFromDate = self.onSelectFromDate {
       let dateConverter = DateConverter()
@@ -620,11 +618,31 @@ final class PickerController<Value: PickerValue>: UIViewController {
     }
     
     if newRange.shouldComplete {
-      // Range is complete - dismiss immediately without UI update to avoid visual glitch
+      // Range is complete - update value and dismiss
+      self.value = newRange.range as? Value
       done()
     } else {
       // Range not complete - update UI for continued selection
-      self.selectValue(newRange.range as? Value, in: calendar)
+      if isNewFromDateSelection {
+        // Clear all selections first to avoid visual conflicts
+        calendar.deselectAllDates(triggerSelectionDelegate: false)
+        // Clear cache to ensure fresh rendering for new from date
+        viewConfigs.removeAll()
+        // Force reload and then update value + selection
+        DispatchQueue.main.async { [weak self] in
+          calendar.reloadData()
+          // Update value after reload to ensure UI sync
+          self?.value = newRange.range as? Value
+          // Small delay to ensure reload completes before selection
+          DispatchQueue.main.asyncAfter(deadline: .now() + 0.01) {
+            self?.selectValue(newRange.range as? Value, in: calendar)
+          }
+        }
+      } else {
+        // Normal case - update value immediately
+        self.value = newRange.range as? Value
+        self.selectValue(newRange.range as? Value, in: calendar)
+      }
     }
   }
 

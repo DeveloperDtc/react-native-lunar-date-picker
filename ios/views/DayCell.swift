@@ -451,13 +451,20 @@ extension DayCell {
       return .full
     }
     
-    // Range selection
+    // Normalize range to ensure startDate <= endDate
+    let startDate = min(fromDate, toDate)
+    let endDate = max(fromDate, toDate)
+    
+    // Check if current date is one of the endpoints
     if dateOnly == fromDate {
-      return .left  // Start of range
+      return .left  // Always treat fromDate as left (start)
     } else if dateOnly == toDate {
-      return .right // End of range
+      return .right // Always treat toDate as right (end)
+    } else if dateOnly > startDate && dateOnly < endDate {
+      return .middle // Date is within the normalized range
     } else {
-      return .middle // Middle of range
+      // Date is outside the range but selected (shouldn't happen in normal flow)
+      return .full
     }
   }
   
