@@ -15,6 +15,12 @@ Pod::Spec.new do |s|
 
   s.source_files = "ios/**/*.{h,m,mm,swift}"
 
+  # Fix Swift compiler crash in Release mode
+  s.pod_target_xcconfig = {
+    'SWIFT_COMPILATION_MODE' => 'singlefile',
+    'SWIFT_DISABLE_SAFETY_CHECKS' => 'YES'
+  }
+
   s.dependency 'JTAppleCalendar'
 
   load 'nitrogen/generated/ios/LunarDatePicker+autolinking.rb'
