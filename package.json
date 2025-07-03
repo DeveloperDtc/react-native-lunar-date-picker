@@ -1,6 +1,6 @@
 {
   "name": "@datacomvn/lunar-date-picker",
-  "version": "0.1.6",
+  "version": "0.1.7",
   "description": "A powerful React Native lunar date picker with timezone support, lazy loading, and native performance built on Nitro Modules",
   "source": "./src/index.tsx",
   "main": "./lib/module/index.js",
@@ -91,7 +91,7 @@
     "prettier": "^3.0.3",
     "react": "19.0.0",
     "react-native": "0.78.2",
-    "react-native-builder-bob": "^0.40.0",
+    "react-native-builder-bob": "latest",
     "react-native-nitro-modules": "^0.26.2",
     "release-it": "^17.10.0",
     "turbo": "^1.10.7",
@@ -193,6 +193,6 @@
   "create-react-native-library": {
     "languages": "kotlin-swift",
     "type": "nitro-module",
-    "version": "0.49.2"
+    "version": "latest"
   }
 }
