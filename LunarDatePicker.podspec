@@ -17,7 +17,7 @@ Pod::Spec.new do |s|
 
   # Fix Swift compiler crash in Release mode
   s.pod_target_xcconfig = {
-    'SWIFT_COMPILATION_MODE' => 'singlefile',
+    'SWIFT_COMPILATION_MODE' => 'incremental',
     'SWIFT_DISABLE_SAFETY_CHECKS' => 'YES'
   }
 
