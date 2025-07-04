@@ -177,16 +177,16 @@ final class DayCell: JTACDayCell {
     NSLayoutConstraint.activate([
       leftRangeView.leftAnchor.constraint(equalTo: contentView.leftAnchor),
       leftRangeView.rightAnchor.constraint(equalTo: contentView.centerXAnchor),
-      leftRangeView.topAnchor.constraint(equalTo: dateContainerView.topAnchor),
-      leftRangeView.bottomAnchor.constraint(equalTo: dateContainerView.bottomAnchor),
+      leftRangeView.topAnchor.constraint(equalTo: dateContainerView.topAnchor, constant: -1),
+      leftRangeView.bottomAnchor.constraint(equalTo: dateContainerView.bottomAnchor, constant: 2),
       
       rightRangeView.leftAnchor.constraint(equalTo: contentView.centerXAnchor),
       rightRangeView.rightAnchor.constraint(
         equalTo: contentView.rightAnchor,
         constant: Constants.Layout.cellPadding
       ),
-      rightRangeView.topAnchor.constraint(equalTo: dateContainerView.topAnchor),
-      rightRangeView.bottomAnchor.constraint(equalTo: dateContainerView.bottomAnchor)
+      rightRangeView.topAnchor.constraint(equalTo: dateContainerView.topAnchor, constant: -1),
+      rightRangeView.bottomAnchor.constraint(equalTo: dateContainerView.bottomAnchor, constant: 2)
     ])
   }
 

@@ -1934,11 +1934,11 @@ __metadata:
   linkType: hard
 
 "@evilmartians/lefthook@npm:^1.5.0":
-  version: 1.11.14
-  resolution: "@evilmartians/lefthook@npm:1.11.14"
+  version: 1.11.16
+  resolution: "@evilmartians/lefthook@npm:1.11.16"
   bin:
     lefthook: bin/index.js
-  checksum: e934095f95a2ed93f18b859677ef35a630ce0d950f439c1191ca94b574373329fa5fa5272e330d3b6c6a3dde4296e9909370d0465e26dac60136dc2a0b8ecc0d
+  checksum: 70de729ce10c4461c858746a2d197798a3222e79f22f794fbf3da5442fd919d92bf94fbf90c34b3e2c2b530cdda0d4c86a284ecaf0a5860b8605d53d80dc25e6
   conditions: (os=darwin | os=linux | os=win32) & (cpu=x64 | cpu=arm64 | cpu=ia32)
   languageName: node
   linkType: hard
@@ -3288,11 +3288,11 @@ __metadata:
   linkType: hard
 
 "@types/node-forge@npm:^1.3.0":
-  version: 1.3.11
-  resolution: "@types/node-forge@npm:1.3.11"
+  version: 1.3.12
+  resolution: "@types/node-forge@npm:1.3.12"
   dependencies:
     "@types/node": "*"
-  checksum: 1e86bd55b92a492eaafd75f6d01f31e7d86a5cdadd0c6bcdc0b1df4103b7f99bb75b832efd5217c7ddda5c781095dc086a868e20b9de00f5a427ddad4c296cd5
+  checksum: 233ca1022dd65875c8453862cbcbb254573c771a8c0f06d27f93b914cb84fbd0a6b1947498fcf1d0035d64ff2fcbb17f45b3b0e447fccee0651116a7c492a3f7
   languageName: node
   linkType: hard
 
@@ -12676,8 +12676,8 @@ __metadata:
   linkType: hard
 
 "zod@npm:^3.23.8":
-  version: 3.25.70
-  resolution: "zod@npm:3.25.70"
-  checksum: 35fe256f2e91991cbf630b6766c7239216e1c5092440f119ec97f06ef5318113ce1e9ee021e38491eee75c9814007966265e2f1f9356d6f1af40be61df232fa9
+  version: 3.25.72
+  resolution: "zod@npm:3.25.72"
+  checksum: 3c393baa4cb1b5d4b3aa28107ddf387ea55bf3ed9cab6e542b717b1eac19b4b4bafdbe6c182b47a61b53e058cc19df22f8febb27c9a96af1ecc830c53f1abd77
   languageName: node
   linkType: hard
