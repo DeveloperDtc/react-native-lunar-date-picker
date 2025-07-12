@@ -165,15 +165,6 @@ final class PickerPresenter: PickerPresenting {
   ) {
     controller.shouldShowPrices = shouldShowPrices
     controller.onMonthVisible = onMonthVisible
-    if shouldShowPrices {
-      // Use old format for initial prices (backward compatibility)
-      let priceUpdateParams = LDP_PriceUpdateParams(
-        mode: .replace,
-        monthData: nil,
-        allPrices: prices
-      )
-      controller.updatePrices(priceUpdateParams)
-    }
   }
 
   private func configureRangeController(

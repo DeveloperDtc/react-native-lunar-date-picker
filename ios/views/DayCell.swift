@@ -32,7 +32,7 @@ final class DayCell: JTACDayCell {
     label.translatesAutoresizingMaskIntoConstraints = false
     label.font = UIFont.systemFont(
       ofSize: Constants.FontSize.dateLabel,
-      weight: .medium
+      weight: .regular
     )
     return label
   }()
@@ -319,6 +319,7 @@ final class DayCell: JTACDayCell {
     if let dateLabelText = config.dateLabelText {
       dateLabel.text = dateLabelText
       dateLabel.textColor = config.dateLabelColor.toUIColor()
+      dateLabel.font = UIFont.systemFont(ofSize: Constants.FontSize.dateLabel, weight: config.dateLabelFontWeight)
       
       lunarDateLabel.text = config.lunarDateLabelText
       lunarDateLabel.textColor = config.lunarDateLabelColor.toUIColor()
@@ -528,6 +529,7 @@ extension DayCell {
     var dateLabelColor: ColorWrapper = ColorWrapper.label
     var lunarDateLabelColor: ColorWrapper = ColorWrapper.label
     var priceLabelColor: ColorWrapper = ColorWrapper.label
+    var dateLabelFontWeight: UIFont.Weight = .regular
   }
 }
 
