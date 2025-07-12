@@ -1,17 +1,20 @@
 package com.margelo.nitro.lunardatepicker.coordinators
 
-import com.margelo.nitro.lunardatepicker.*
-import com.margelo.nitro.lunardatepicker.models.*
-import com.margelo.nitro.lunardatepicker.services.*
-import com.margelo.nitro.lunardatepicker.utils.*
-import com.margelo.nitro.lunardatepicker.exceptions.*
-import com.margelo.nitro.lunardatepicker.ui.fragments.LunarDatePickerFragment
-import com.margelo.nitro.lunardatepicker.constants.DataConstants
-
 import android.util.Log
+import androidx.fragment.app.FragmentActivity
 import com.facebook.react.bridge.UiThreadUtil
 import com.margelo.nitro.NitroModules
-import androidx.fragment.app.FragmentActivity
+import com.margelo.nitro.lunardatepicker.LDP_ConfigParams
+import com.margelo.nitro.lunardatepicker.LDP_PickerMode
+import com.margelo.nitro.lunardatepicker.LDP_PresentParams
+import com.margelo.nitro.lunardatepicker.LDP_PriceData
+import com.margelo.nitro.lunardatepicker.LDP_PriceUpdateParams
+import com.margelo.nitro.lunardatepicker.constants.DataConstants
+import com.margelo.nitro.lunardatepicker.exceptions.LunarDatePickerException
+import com.margelo.nitro.lunardatepicker.models.PickerConfig
+import com.margelo.nitro.lunardatepicker.services.ConfigurationBuilder
+import com.margelo.nitro.lunardatepicker.ui.fragments.LunarDatePickerFragment
+import com.margelo.nitro.lunardatepicker.utils.DateConverter
 
 /**
  * Coordinator responsible for managing the lunar date picker presentation flow
@@ -165,7 +168,7 @@ class LunarDatePickerCoordinator(
 
       // Clear pending prices on new presentation
       pendingPrices = null
-      
+
       // Note: Initial prices are now loaded via onMonthVisible callback
       // No need to handle params.prices here as we use lazy loading
 
@@ -191,7 +194,7 @@ class LunarDatePickerCoordinator(
       onMonthVisibleCallback = params.onMonthVisible
 
       // Get timezone from config, fallback to system default
-      val timeZone = config.calendar.timeZone
+//      val timeZone = config.calendar.timeZone
 
       val pickerFragment = LunarDatePickerFragment.newInstance(
         config = config,
@@ -215,7 +218,7 @@ class LunarDatePickerCoordinator(
 
       // Clear pending prices on new presentation
       pendingPrices = null
-      
+
       // Note: Initial prices are now loaded via onMonthVisible callback
       // No need to handle params.prices here as we use lazy loading
 

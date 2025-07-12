@@ -4,21 +4,51 @@ import com.margelo.nitro.lunardatepicker.*
 import com.margelo.nitro.lunardatepicker.models.*
 import com.margelo.nitro.lunardatepicker.utils.*
 import com.margelo.nitro.lunardatepicker.constants.DataConstants
+import android.util.Log
 
 import java.util.*
 
 /**
- * Service for building picker configurations
+ * Service for building picker configurations with caching optimization
  */
 class ConfigurationBuilder {
 
+  companion object {
+    private const val TAG = DataConstants.LogTags.CONFIG_BUILDER
+  }
+
+  // Cache service for optimized configuration building
+  private val cacheService: ConfigurationCacheService by lazy {
+    ConfigurationCacheService()
+  }
+
   /**
    * Builds a PickerConfig from presentation parameters and global configuration
+   * Uses caching for O(1) configuration building
    * @param params Presentation parameters
    * @param globalConfig Global configuration (nullable)
    * @return Configured PickerConfig
    */
   fun buildPickerConfig(params: LDP_PresentParams, globalConfig: LDP_ConfigParams?): PickerConfig {
+    return try {
+      // Use cache service for O(1) configuration building
+      val config = cacheService.getOrBuildConfiguration(params, globalConfig)
+      
+      Log.d(TAG, "Configuration built successfully using cache service")
+      config
+    } catch (e: Exception) {
+      Log.e(TAG, "Failed to build configuration using cache service, falling back to manual build", e)
+      
+      // Fallback to manual configuration building
+      buildConfigurationManually(params, globalConfig)
+    }
+  }
+
+  /**
+   * Fallback method for manual configuration building
+   * Used when cache service fails
+   */
+  private fun buildConfigurationManually(params: LDP_PresentParams, globalConfig: LDP_ConfigParams?): PickerConfig {
     var pickerConfig = PickerConfig.default.copy()
 
     // Apply basic configuration
@@ -61,6 +91,22 @@ class ConfigurationBuilder {
     }
 
     return pickerConfig
+  }
+
+  /**
+   * Gets configuration cache statistics
+   * @return Cache statistics string
+   */
+  fun getCacheStats(): String {
+    return cacheService.getCacheStats().toString()
+  }
+
+  /**
+   * Clears configuration cache
+   */
+  fun clearCache() {
+    cacheService.clearAllCaches()
+    Log.d(TAG, "Configuration cache cleared")
   }
 
   /**

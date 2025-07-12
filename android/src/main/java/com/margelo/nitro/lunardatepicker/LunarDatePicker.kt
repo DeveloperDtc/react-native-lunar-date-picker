@@ -1,16 +1,17 @@
 package com.margelo.nitro.lunardatepicker
 
-import com.facebook.proguard.annotations.DoNotStrip
+// Module imports
 import android.util.Log
+import com.facebook.proguard.annotations.DoNotStrip
+import com.margelo.nitro.lunardatepicker.constants.DataConstants
+import com.margelo.nitro.lunardatepicker.coordinators.LunarDatePickerCoordinator
+import com.margelo.nitro.lunardatepicker.exceptions.LunarDatePickerException
+import com.margelo.nitro.lunardatepicker.services.ConfigurationCacheService
+import com.margelo.nitro.lunardatepicker.utils.DateConverter
+import com.margelo.nitro.lunardatepicker.utils.MemoryOptimizer
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-
-// Module imports
-import com.margelo.nitro.lunardatepicker.coordinators.*
-import com.margelo.nitro.lunardatepicker.exceptions.*
-import com.margelo.nitro.lunardatepicker.utils.DateConverter
-import com.margelo.nitro.lunardatepicker.constants.DataConstants
 
 @DoNotStrip
 class LunarDatePicker : HybridLunarDatePickerSpec() {
@@ -26,6 +27,9 @@ class LunarDatePicker : HybridLunarDatePickerSpec() {
   private val dateConverter: DateConverter by lazy {
     DateConverter()
   }
+  private val configurationCacheService: ConfigurationCacheService by lazy {
+    ConfigurationCacheService()
+  }
 
   // MARK: - HybridLunarDatePickerSpec Implementation
 
@@ -35,11 +39,17 @@ class LunarDatePicker : HybridLunarDatePickerSpec() {
    */
   override fun configure(config: LDP_ConfigParams) {
     try {
-      // Validate configuration before applying
-      validateConfiguration(config)
+      // Validate configuration using cache service
+      val validationResult = configurationCacheService.validateConfiguration(config)
+      if (validationResult is ConfigurationCacheService.ValidationResult.Invalid) {
+        throw LunarDatePickerException.InvalidConfiguration(validationResult.error)
+      }
 
       // Apply configuration to coordinator
       coordinator.configure(config)
+
+      // Initialize performance optimizations
+      initializePerformanceOptimizations()
 
       Log.d(TAG, "Configuration applied successfully")
     } catch (e: Exception) {
@@ -84,35 +94,38 @@ class LunarDatePicker : HybridLunarDatePickerSpec() {
   // MARK: - Private Methods
 
   /**
-   * Validates the configuration parameters
-   * @param config Configuration to validate
-   * @throws LunarDatePickerException.InvalidConfiguration if validation fails
+   * Initializes performance optimizations including object pooling and caching
    */
-  private fun validateConfiguration(config: LDP_ConfigParams) {
-    // Validate themes
-    config.themes.forEach { (_, theme) ->
-      validateHexColor(theme.backgroundColor, "backgroundColor")
-      validateHexColor(theme.titleColor, "titleColor")
-      validateHexColor(theme.cancelColor, "cancelColor")
-      validateHexColor(theme.dateLabelColor, "dateLabelColor")
-      validateHexColor(theme.lunarDateLabelColor, "lunarDateLabelColor")
-      validateHexColor(theme.selectedTextColor, "selectedTextColor")
-      validateHexColor(theme.weekendLabelColor, "weekendLabelColor")
-      validateHexColor(theme.specialDayLabelColor, "specialDayLabelColor")
-      validateHexColor(theme.monthLabelColor, "monthLabelColor")
-      validateHexColor(theme.weekViewBackgroundColor, "weekViewBackgroundColor")
-      validateHexColor(theme.selectedBackgroundColor, "selectedBackgroundColor")
-      validateHexColor(theme.rangeBackgroundColor, "rangeBackgroundColor")
-    }
+  private fun initializePerformanceOptimizations() {
+    try {
+      // Preload object pools for better memory management
+      MemoryOptimizer.preloadObjectPools()
 
-    // Validate languages
-    config.languages.forEach { (_, language) ->
-      if (language.weekdayNames.size != 7) {
-        throw LunarDatePickerException.InvalidConfiguration("Weekday names must contain exactly 7 items")
-      }
-      if (language.monthNames.size != 12) {
-        throw LunarDatePickerException.InvalidConfiguration("Month names must contain exactly 12 items")
-      }
+      // Preload lunar date cache for faster calculations
+      MemoryOptimizer.preloadLunarDateCache(dateConverter)
+
+      // Log configuration cache statistics
+      logConfigurationCacheStats()
+
+      Log.d(TAG, "Performance optimizations initialized")
+    } catch (e: Exception) {
+      Log.w(TAG, "Failed to initialize performance optimizations", e)
+      // Continue without optimizations - don't fail configuration
+    }
+  }
+
+  /**
+   * Logs configuration cache statistics for performance monitoring
+   */
+  private fun logConfigurationCacheStats() {
+    try {
+      val stats = configurationCacheService.getCacheStats()
+      Log.i(TAG, "Configuration Cache Stats: $stats")
+
+      // Log comprehensive cache statistics
+      MemoryOptimizer.logAllCacheStats()
+    } catch (e: Exception) {
+      Log.w(TAG, "Failed to get configuration cache stats", e)
     }
   }
 

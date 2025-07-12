@@ -1,12 +1,16 @@
 package com.margelo.nitro.lunardatepicker.utils
 
-import com.margelo.nitro.lunardatepicker.models.*
 import com.margelo.nitro.lunardatepicker.LDP_Range
 import com.margelo.nitro.lunardatepicker.constants.DataConstants
-
-import java.time.*
+import java.time.Instant
+import java.time.LocalDate
+import java.time.LocalTime
+import java.time.ZoneId
+import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
-import kotlin.math.*
+import kotlin.math.PI
+import kotlin.math.floor
+import kotlin.math.sin
 
 /**
  * Data class for lunar date information
@@ -15,7 +19,7 @@ data class LunarDate(val day: Int, val month: Int, val year: Int)
 
 /**
  * Service for converting between JavaScript timestamps and Java LocalDate objects
- * Also provides lunar calendar conversion functionality
+ * Also provides lunar calendar conversion functionality with caching for improved performance
  */
 class DateConverter {
 
@@ -26,9 +30,13 @@ class DateConverter {
     private const val DAY_THRESHOLD = 2299161
     private const val DAY_CONSTANT = 32045
     private const val DAY_CONSTANT_OLD = 32083
-    
+
     private val FORMATTER = DateTimeFormatter.ofPattern(DataConstants.Format.ISO_DATE)
+    private const val TAG = DataConstants.LogTags.DATE_CONVERTER
   }
+
+  // Cache instance for lunar date calculations
+  private val lunarDateCache = LunarDateCache.getInstance()
 
   /**
    * Converts a JavaScript timestamp (milliseconds since epoch) to a LocalDate
@@ -141,18 +149,25 @@ class DateConverter {
   }
 
   /**
-   * Converts a LocalDate to Vietnamese lunar date
+   * Converts a LocalDate to Vietnamese lunar date with caching for improved performance
    * @param date LocalDate to convert
    * @param timeZone TimeZone for conversion
    * @return LunarDate object with lunar day, month, year
    */
   fun getVietnameseLunarDate(date: LocalDate, timeZone: ZoneId): LunarDate {
+    // Try to get from cache first
+    lunarDateCache.get(date, timeZone)?.let { cachedResult ->
+      return LunarDate(cachedResult.day, cachedResult.month, cachedResult.year)
+    }
+
+    // Cache miss - calculate and cache the result
     val day = date.dayOfMonth
     val month = date.monthValue
     val year = date.year
 
     val dayNumber = jdFromDate(day, month, year)
-    val timeZoneOffset = timeZone.rules.getOffset(date.atStartOfDay()).totalSeconds / 3600 // Convert to hours
+    val timeZoneOffset =
+      timeZone.rules.getOffset(date.atStartOfDay()).totalSeconds / 3600 // Convert to hours
 
     val (lunarYear, lunarMonth, lunarDay) = calculateLunarDate(
       dayNumber,
@@ -160,7 +175,52 @@ class DateConverter {
       date,
       year
     )
-    return LunarDate(lunarDay, lunarMonth, lunarYear)
+
+    val result = LunarDate(lunarDay, lunarMonth, lunarYear)
+
+    // Cache the result for future use
+    lunarDateCache.put(date, timeZone, result)
+
+    return result
+  }
+
+  /**
+   * Preloads lunar date cache for a given date range
+   * This can be called during app initialization for better performance
+   */
+  fun preloadLunarDateCache(startDate: LocalDate, endDate: LocalDate, timeZone: ZoneId) {
+    lunarDateCache.preloadRange(startDate, endDate, timeZone) { date, tz ->
+      // Use the original calculation method for preloading
+      val day = date.dayOfMonth
+      val month = date.monthValue
+      val year = date.year
+
+      val dayNumber = jdFromDate(day, month, year)
+      val timeZoneOffset = tz.rules.getOffset(date.atStartOfDay()).totalSeconds / 3600
+
+      val (lunarYear, lunarMonth, lunarDay) = calculateLunarDate(
+        dayNumber,
+        timeZoneOffset,
+        date,
+        year
+      )
+
+      LunarDate(lunarDay, lunarMonth, lunarYear)
+    }
+  }
+
+  /**
+   * Gets cache statistics for performance monitoring
+   */
+  fun getCacheStats(): LunarDateCache.CacheStats {
+    return lunarDateCache.getCacheStats()
+  }
+
+  /**
+   * Clears the lunar date cache
+   */
+  fun clearLunarDateCache() {
+    lunarDateCache.clearCache()
   }
 
   // MARK: - Private Lunar Calendar Methods (ported from iOS)
