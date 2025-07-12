@@ -33,10 +33,10 @@ enum Constants {
 
   // MARK: - Layout Constants
   enum Layout {
-    static let defaultCornerRadius: CGFloat = 8
+    static let defaultCornerRadius: CGFloat = 4
     static let weekViewHorizontalPadding: CGFloat = 2
-    static let calendarHorizontalPadding: CGFloat = 12
-    static let weekViewSidePadding: CGFloat = 12
+    static let calendarHorizontalPadding: CGFloat = 6
+    static let weekViewSidePadding: CGFloat = 4
     /// Khoảng cách từ price tới lunarDate
     static let priceLabelTopSpacing: CGFloat = 6
     /// Khoảng cách từ lunarDate tới date

@@ -118,6 +118,14 @@ final class PickerController<Value: PickerValue>: UIViewController {
     return formatter
   }()
   
+  /// Cached today date to avoid creating Date() repeatedly
+  private lazy var todayDate: Date = {
+    return self.config.calendar.startOfDay(for: Date())
+  }()
+  
+  /// Timer to update today date at midnight
+  private var todayUpdateTimer: Timer?
+  
   /// Track visible months to avoid duplicate callbacks
   internal var visibleMonths: Set<String> = []
   
@@ -187,10 +195,6 @@ final class PickerController<Value: PickerValue>: UIViewController {
     fatalError("init(coder:) has not been implemented")
   }
 
-  deinit {
-    cleanup()
-  }
-
   override public func viewDidLoad() {
     super.viewDidLoad()
     self.configureUI()
@@ -198,6 +202,12 @@ final class PickerController<Value: PickerValue>: UIViewController {
     self.configureConstraints()
     self.configureInitialState()
     self.setupCalendarContentInsets()
+    self.setupTodayUpdateTimer()
+  }
+  
+  deinit {
+    cleanup()
+    cleanupTodayTimer()
   }
 
   // MARK: - Public Methods
@@ -286,6 +296,70 @@ final class PickerController<Value: PickerValue>: UIViewController {
     viewConfigs.removeAll()
     cacheAccessOrder.removeAll()
   }
+  
+  // MARK: - Today Date Management
+  
+  /// Setup timer to update today date at midnight
+  private func setupTodayUpdateTimer() {
+    // Calculate seconds until next midnight
+    let calendar = self.config.calendar
+    let now = Date()
+    
+    guard let tomorrow = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: now)) else {
+      return
+    }
+    
+    let timeUntilMidnight = tomorrow.timeIntervalSince(now)
+    
+    // Setup timer to fire at midnight and then every 24 hours
+    todayUpdateTimer = Timer.scheduledTimer(withTimeInterval: timeUntilMidnight, repeats: false) { [weak self] _ in
+      self?.updateTodayDate()
+      self?.setupDailyTimer()
+    }
+    
+    // Add observer for app becoming active (when returning from background)
+    NotificationCenter.default.addObserver(
+      self,
+      selector: #selector(handleAppBecameActive),
+      name: UIApplication.didBecomeActiveNotification,
+      object: nil
+    )
+  }
+  
+  /// Setup daily timer that repeats every 24 hours
+  private func setupDailyTimer() {
+    todayUpdateTimer = Timer.scheduledTimer(withTimeInterval: 24 * 60 * 60, repeats: true) { [weak self] _ in
+      self?.updateTodayDate()
+    }
+  }
+  
+  /// Update today date and refresh visible cells
+  private func updateTodayDate() {
+    let oldToday = todayDate
+    todayDate = self.config.calendar.startOfDay(for: Date())
+    
+    // Only refresh if date actually changed
+    if !self.config.calendar.isDate(oldToday, inSameDayAs: todayDate) {
+      DispatchQueue.main.async { [weak self] in
+        // Clear cache to ensure today styling is updated
+        self?.viewConfigs.removeAll()
+        self?.calendarView.reloadData()
+      }
+    }
+  }
+  
+  /// Cleanup today timer
+  private func cleanupTodayTimer() {
+    todayUpdateTimer?.invalidate()
+    todayUpdateTimer = nil
+    
+    // Remove notification observer
+    NotificationCenter.default.removeObserver(
+      self,
+      name: UIApplication.didBecomeActiveNotification,
+      object: nil
+    )
+  }
 
   /// LRU cache management for view configurations
   private func getCachedConfig(for cacheKey: String) -> DayCell.ViewConfig? {
@@ -319,49 +393,19 @@ final class PickerController<Value: PickerValue>: UIViewController {
   }
 
   /// Updates prices for the calendar with optimized O(1) lookup
-  /// - Parameter params: Price update parameters with mode and data
+  /// - Parameter params: Price update parameters with month and prices data
   public func updatePrices(_ params: LDP_PriceUpdateParams) {
-    switch params.mode {
-    case .replace:
-      // Full replace mode (backward compatibility)
-      let prices = params.allPrices ?? []
-      updatePricesReplace(prices)
-      
-    case .merge:
-      // Partial merge mode
-      if let monthData = params.monthData {
-        updatePricesForMonth(monthData)
-      }
-    }
-  }
-  
-  /// Full replace prices (backward compatibility)
-  private func updatePricesReplace(_ newPrices: [LDP_PriceData]) {
-    pricesByDate.removeAll()
-    
-    // Create O(1) lookup dictionary using date string keys
-    for priceData in newPrices {
-      // PriceData.date is now a string in format "YYYY-MM-DD"
-      pricesByDate[priceData.date] = priceData
-    }
-
-    // Clear cache to force regeneration with new prices
-    viewConfigs.removeAll()
-
-    // Reload calendar on main queue with weak self to prevent retain cycles
-    DispatchQueue.main.async { [weak self] in
-      self?.calendarView.reloadData()
-    }
+    updatePricesForMonth(params)
   }
   
   /// Update prices for specific month (partial update)
-  private func updatePricesForMonth(_ monthData: LDP_MonthPriceData) {
+  private func updatePricesForMonth(_ params: LDP_PriceUpdateParams) {
     // Remove old prices for this month
-    let monthPrefix = monthData.month
+    let monthPrefix = params.month
     pricesByDate = pricesByDate.filter { !$0.key.hasPrefix(monthPrefix) }
     
     // Add new prices
-    for priceData in monthData.prices {
+    for priceData in params.prices {
       pricesByDate[priceData.date] = priceData
     }
     
@@ -496,10 +540,19 @@ final class PickerController<Value: PickerValue>: UIViewController {
         config.dateLabelText = self.dayFormatter.string(from: date)
       }
 
-      // Configure date label color based on weekend
-      config.dateLabelColor = self.config.calendar.isDateInWeekend(date)
-        ? self.config.dayCell.weekendLabelColor
-        : self.config.dayCell.dateLabelColor
+      // Check if this is today
+      let isToday = self.config.calendar.isDate(date, inSameDayAs: todayDate)
+      
+      // Configure date label color and font weight - today gets blue color and medium weight
+      if isToday {
+        config.dateLabelColor = ColorWrapper.systemBlue
+        config.dateLabelFontWeight = .medium
+      } else {
+        config.dateLabelColor = self.config.calendar.isDateInWeekend(date)
+          ? self.config.dayCell.weekendLabelColor
+          : self.config.dayCell.dateLabelColor
+        config.dateLabelFontWeight = .regular
+      }
 
       // Configure lunar date
       configureLunarDate(for: &config, date: date)
@@ -678,8 +731,17 @@ final class PickerController<Value: PickerValue>: UIViewController {
     // Use timeIntervalSince1970 for performance (faster than dateFormatter)
     let dateKey = String(format: "%.0f", date.timeIntervalSince1970)
     
-    // Simple, efficient key: date + selection state + belongs to current month
-    return "\(dateKey)|\(selectionState)|\(cellState.dateBelongsTo == .thisMonth ? "T" : "O")"
+    // Check if this date is today for cache key
+    let isToday = self.config.calendar.isDate(date, inSameDayAs: todayDate)
+    let todayState = isToday ? "T" : "N"
+    
+    // Enhanced cache key: date + selection state + belongs to current month + today state
+    return "\(dateKey)|\(selectionState)|\(cellState.dateBelongsTo == .thisMonth ? "M" : "O")|\(todayState)"
+  }
+
+  @objc
+  private func handleAppBecameActive() {
+    updateTodayDate()
   }
 }
 
