@@ -53,6 +53,7 @@ data class DayCellConfig(
  */
 data class MonthHeaderConfig(
   var labelColor: Int = Color.BLACK,
+  var monthLabelColor: Int = Color.BLACK, // Alias for optimized calendar compatibility
   var monthNames: Array<String> = arrayOf(
     "January", "February", "March", "April", "May", "June",
     "July", "August", "September", "October", "November", "December"
@@ -116,5 +117,11 @@ data class WeekViewConfig(
  */
 data class CalendarConfig(
   var timeZone: TimeZone = TimeZone.getDefault(),
-  var locale: Locale = Locale.getDefault()
+  var locale: Locale = Locale.getDefault(),
+  // Color properties used by optimized calendar
+  var dateLabelColor: Int = Color.BLACK,
+  var lunarDateLabelColor: Int = "#8E8E93".toColorInt(),
+  var selectedBackgroundColor: Int = "#007AFF".toColorInt(),
+  var selectedTextColor: Int = Color.WHITE,
+  var rangeBackgroundColor: Int = "#E5F3FF".toColorInt()
 ) : Serializable

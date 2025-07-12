@@ -5,7 +5,7 @@ export interface LDP_Range {
 
 export type LDP_PickerMode = 'range' | 'single';
 
-export type LDP_UpdateMode = 'replace' | 'merge';
+// export type LDP_UpdateMode = 'replace' | 'merge';
 
 export type LDP_PriceData = {
   date: string; // YYYY-MM-DD
@@ -13,15 +13,12 @@ export type LDP_PriceData = {
   isCheapest?: boolean;
 };
 
-export type LDP_MonthPriceData = {
+/**
+ * Hiện tại chỉ cần làm trường hợp update cho từng tháng
+ */
+export type LDP_PriceUpdateParams = {
   month: string; // YYYY-MM
   prices: LDP_PriceData[];
-};
-
-export type LDP_PriceUpdateParams = {
-  mode: LDP_UpdateMode;
-  monthData?: LDP_MonthPriceData;
-  allPrices?: LDP_PriceData[];
 };
 
 export type LDP_PresentParams = {

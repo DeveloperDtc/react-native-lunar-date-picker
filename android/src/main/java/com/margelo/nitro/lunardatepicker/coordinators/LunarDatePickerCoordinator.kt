@@ -5,6 +5,8 @@ import com.margelo.nitro.lunardatepicker.models.*
 import com.margelo.nitro.lunardatepicker.services.*
 import com.margelo.nitro.lunardatepicker.utils.*
 import com.margelo.nitro.lunardatepicker.exceptions.*
+import com.margelo.nitro.lunardatepicker.ui.fragments.LunarDatePickerFragment
+import com.margelo.nitro.lunardatepicker.constants.DataConstants
 
 import android.util.Log
 import com.facebook.react.bridge.UiThreadUtil
@@ -20,11 +22,12 @@ class LunarDatePickerCoordinator(
 ) {
 
   companion object {
-    private const val TAG = "LunarDatePickerCoordinator"
+    private const val TAG = DataConstants.LogTags.COORDINATOR
   }
 
   // MARK: - Properties
   private var globalConfig: LDP_ConfigParams? = null
+
   // Use weak reference to prevent memory leaks
   private var currentFragment: LunarDatePickerFragment? = null
   private var pendingPrices: List<LDP_PriceData>? = null
@@ -59,26 +62,12 @@ class LunarDatePickerCoordinator(
 
   /**
    * Updates prices for the currently active date picker
-   * @param params Price update parameters with mode and data
+   * @param params Price update parameters with month and prices
    */
   fun updatePrices(params: LDP_PriceUpdateParams) {
-    when (params.mode) {
-      LDP_UpdateMode.REPLACE -> {
-        // Full replace mode (backward compatibility)
-        val prices = params.allPrices?.toList() ?: emptyList()
-        pendingPrices = prices
-        currentFragment?.updatePrices(prices)
-      }
-
-      LDP_UpdateMode.MERGE -> {
-        // Partial merge mode
-        params.monthData?.let { monthData ->
-          currentFragment?.updatePricesPartial(monthData) ?: run {
-            // Store for later if fragment not ready
-            pendingPrices = monthData.prices.toList()
-          }
-        }
-      }
+    currentFragment?.updatePrices(params.month, params.prices.toList()) ?: run {
+      // Store for later if fragment not ready
+      pendingPrices = params.prices.toList()
     }
   }
 
@@ -157,8 +146,8 @@ class LunarDatePickerCoordinator(
       val pickerFragment = LunarDatePickerFragment.newInstance(
         config = config,
         mode = LDP_PickerMode.RANGE,
-        minimumDate = params.minimumDate?.let { dateConverter.dateFromString(it, timeZone) },
-        maximumDate = params.maximumDate?.let { dateConverter.dateFromString(it, timeZone) },
+        minimumDate = params.minimumDate?.let { dateConverter.dateFromString(it) },
+        maximumDate = params.maximumDate?.let { dateConverter.dateFromString(it) },
         initialValue = params.initialValue,
         onResult = { result ->
           currentFragment = null
@@ -174,17 +163,11 @@ class LunarDatePickerCoordinator(
       currentFragment = pickerFragment
       pickerFragment.show(activity.supportFragmentManager, "LunarDatePickerRange")
 
-      // Handle price initialization based on params
-      if (params.prices != null) {
-        // Explicit prices provided in params - use them and clear pending
-        pickerFragment.updatePrices(params.prices.toList())
-        pendingPrices = null
-      } else {
-        // No prices in params - clear pending prices and force "no prices" mode
-        pendingPrices = null
-        // Force empty prices to ensure UI shows no prices
-        pickerFragment.updatePrices(emptyList(), showPrices = false)
-      }
+      // Clear pending prices on new presentation
+      pendingPrices = null
+      
+      // Note: Initial prices are now loaded via onMonthVisible callback
+      // No need to handle params.prices here as we use lazy loading
 
     } catch (e: Exception) {
       Log.e(TAG, "Failed to present range picker", e)
@@ -213,8 +196,8 @@ class LunarDatePickerCoordinator(
       val pickerFragment = LunarDatePickerFragment.newInstance(
         config = config,
         mode = LDP_PickerMode.SINGLE,
-        minimumDate = params.minimumDate?.let { dateConverter.dateFromString(it, timeZone) },
-        maximumDate = params.maximumDate?.let { dateConverter.dateFromString(it, timeZone) },
+        minimumDate = params.minimumDate?.let { dateConverter.dateFromString(it) },
+        maximumDate = params.maximumDate?.let { dateConverter.dateFromString(it) },
         initialValue = params.initialValue,
         onResult = { result ->
           currentFragment = null
@@ -230,17 +213,11 @@ class LunarDatePickerCoordinator(
       currentFragment = pickerFragment
       pickerFragment.show(activity.supportFragmentManager, "LunarDatePickerSingle")
 
-      // Handle price initialization based on params
-      if (params.prices != null) {
-        // Explicit prices provided in params - use them and clear pending
-        pickerFragment.updatePrices(params.prices.toList())
-        pendingPrices = null
-      } else {
-        // No prices in params - clear pending prices and force "no prices" mode
-        pendingPrices = null
-        // Force empty prices to ensure UI shows no prices
-        pickerFragment.updatePrices(emptyList(), showPrices = false)
-      }
+      // Clear pending prices on new presentation
+      pendingPrices = null
+      
+      // Note: Initial prices are now loaded via onMonthVisible callback
+      // No need to handle params.prices here as we use lazy loading
 
     } catch (e: Exception) {
       Log.e(TAG, "Failed to present single picker", e)

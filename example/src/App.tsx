@@ -49,8 +49,8 @@ export default function App() {
         const prices = await fetchPricesForMonth(month);
 
         updatePrices({
-          mode: 'merge',
-          monthData: { month, prices },
+          month,
+          prices,
         });
 
         monthLoading.addLoadedMonth(month);
@@ -192,8 +192,8 @@ export default function App() {
       }));
 
       updatePrices({
-        mode: 'replace',
-        allPrices: randomPrices,
+        month: '2025-07',
+        prices: randomPrices,
       });
     }, UPDATE_INTERVAL);
 
