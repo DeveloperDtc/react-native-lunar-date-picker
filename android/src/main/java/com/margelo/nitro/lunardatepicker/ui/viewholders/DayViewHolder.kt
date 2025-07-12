@@ -21,6 +21,7 @@ import com.margelo.nitro.lunardatepicker.utils.ContinuousSelectionHelper.isInDat
 import com.margelo.nitro.lunardatepicker.utils.ContinuousSelectionHelper.isOutDateBetweenSelection
 import com.margelo.nitro.lunardatepicker.utils.DateConverter
 import com.margelo.nitro.lunardatepicker.utils.DimensionUtils.dpToPx
+import com.margelo.nitro.lunardatepicker.utils.ObjectPoolManager
 import java.time.LocalDate
 import java.time.ZoneId
 
@@ -49,6 +50,9 @@ class DayViewHolder(
   var selectedToDate: LocalDate? = null
   var pricesByDate: Map<String, LDP_PriceData> = emptyMap()
   var shouldShowPrices: Boolean = false
+
+  // Object pooling for memory optimization
+  private var currentDrawable: GradientDrawable? = null
 
   companion object {
     private val today = LocalDate.now()
@@ -162,6 +166,12 @@ class DayViewHolder(
   }
 
   private fun resetViews() {
+    // Release drawable back to pool before clearing
+    currentDrawable?.let { drawable ->
+      ObjectPoolManager.gradientDrawablePool.release(drawable)
+      currentDrawable = null
+    }
+    
     selectionContainer.background = null
     rightRangeView.setBackgroundColor(UIConstants.Colors.TRANSPARENT)
     leftRangeView.setBackgroundColor(UIConstants.Colors.TRANSPARENT)
@@ -283,10 +293,15 @@ class DayViewHolder(
   }
 
   private fun applySelectedCircle() {
-    val circle = GradientDrawable().apply {
+    // Use object pooling to reduce memory allocation
+    val circle = ObjectPoolManager.gradientDrawablePool.acquire().apply {
       shape = GradientDrawable.OVAL
       setColor(config.calendar.selectedBackgroundColor)
     }
+    
+    // Keep reference to release later
+    currentDrawable = circle
+    
     selectionContainer.background = circle
     dayText.setTextColor(config.calendar.selectedTextColor)
     lunarText.setTextColor(config.calendar.selectedTextColor)
@@ -338,6 +353,17 @@ class DayViewHolder(
       // Fallback calculation if lunar converter fails
       val fallbackText = "${date.dayOfMonth % DataConstants.Numeric.LUNAR_DAY_MOD}"
       LunarDateInfo(fallbackText, config.dayCell.lunarDateLabelColor)
+    }
+  }
+
+  /**
+   * Cleanup method to release pooled resources
+   * Should be called when ViewHolder is no longer needed
+   */
+  fun cleanup() {
+    currentDrawable?.let { drawable ->
+      ObjectPoolManager.gradientDrawablePool.release(drawable)
+      currentDrawable = null
     }
   }
 }

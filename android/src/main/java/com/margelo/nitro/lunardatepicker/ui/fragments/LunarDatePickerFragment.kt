@@ -13,7 +13,6 @@ import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
 import com.kizitonwose.calendar.core.CalendarDay
 import com.kizitonwose.calendar.core.CalendarMonth
-import com.kizitonwose.calendar.core.daysOfWeek
 import com.kizitonwose.calendar.view.CalendarView
 import com.kizitonwose.calendar.view.MarginValues
 import com.kizitonwose.calendar.view.MonthDayBinder
@@ -32,6 +31,7 @@ import com.margelo.nitro.lunardatepicker.ui.builders.UIBuilder
 import com.margelo.nitro.lunardatepicker.ui.viewholders.DayViewHolder
 import com.margelo.nitro.lunardatepicker.ui.viewholders.MonthViewHolder
 import com.margelo.nitro.lunardatepicker.utils.DateConverter
+import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.ZoneId
@@ -258,7 +258,8 @@ class LunarDatePickerFragment : BottomSheetDialogFragment() {
         val endMonth = maximumDate?.let { YearMonth.from(it) }
             ?: YearMonth.from(currentDate.plusYears(config.yearRangeOffset.toLong()))
 
-        calendarView.setup(startMonth, endMonth, daysOfWeek().first())
+        // Use Monday as the first day of the week (instead of Sunday)
+        calendarView.setup(startMonth, endMonth, DayOfWeek.MONDAY)
         calendarView.scrollToMonth(YearMonth.from(currentDate))
     }
 
@@ -489,6 +490,7 @@ class LunarDatePickerFragment : BottomSheetDialogFragment() {
         onMonthVisibleCallback = null
         onSelectFromDateCallback = null
         pendingPriceUpdates.clear()
+
         priceRepository.clearPrices()
     }
 

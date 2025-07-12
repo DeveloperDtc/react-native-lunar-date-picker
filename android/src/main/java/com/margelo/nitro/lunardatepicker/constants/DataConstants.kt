@@ -54,6 +54,18 @@ object DataConstants {
         const val PRICE_UPDATE_BATCH_SIZE = 50
     }
     
+    // Cache configuration constants
+    object Cache {
+        const val LUNAR_DATE_CACHE_SIZE = 1000  // ~3 years of calendar data
+        const val CACHE_PRELOAD_MONTHS = 6     // Number of months to preload
+        const val CACHE_CLEANUP_THRESHOLD = 0.8  // Clean when 80% full
+        
+        // Object pool sizes
+        const val DRAWABLE_POOL_SIZE = 50      // Pool for GradientDrawable objects
+        const val DATA_POOL_SIZE = 100         // Pool for data objects like LunarDate
+        const val UI_POOL_SIZE = 30            // Pool for UI helper objects
+    }
+    
     // Log tags
     object LogTags {
         const val MAIN = "LunarDatePicker"
