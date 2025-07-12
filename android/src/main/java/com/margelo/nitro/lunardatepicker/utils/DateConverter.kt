@@ -2,9 +2,10 @@ package com.margelo.nitro.lunardatepicker.utils
 
 import com.margelo.nitro.lunardatepicker.models.*
 import com.margelo.nitro.lunardatepicker.LDP_Range
+import com.margelo.nitro.lunardatepicker.constants.DataConstants
 
-import java.util.*
-import java.text.SimpleDateFormat
+import java.time.*
+import java.time.format.DateTimeFormatter
 import kotlin.math.*
 
 /**
@@ -13,7 +14,7 @@ import kotlin.math.*
 data class LunarDate(val day: Int, val month: Int, val year: Int)
 
 /**
- * Service for converting between JavaScript timestamps and Java Date objects
+ * Service for converting between JavaScript timestamps and Java LocalDate objects
  * Also provides lunar calendar conversion functionality
  */
 class DateConverter {
@@ -25,171 +26,138 @@ class DateConverter {
     private const val DAY_THRESHOLD = 2299161
     private const val DAY_CONSTANT = 32045
     private const val DAY_CONSTANT_OLD = 32083
+    
+    private val FORMATTER = DateTimeFormatter.ofPattern(DataConstants.Format.ISO_DATE)
   }
 
   /**
-   * Converts a JavaScript timestamp (milliseconds since epoch) to a Java Date
+   * Converts a JavaScript timestamp (milliseconds since epoch) to a LocalDate
    * @param timestamp JavaScript timestamp in milliseconds
-   * @return Java Date object
+   * @return LocalDate object
    */
-  fun dateFromJavaScriptTimestamp(timestamp: Double): Date {
-    return Date(timestamp.toLong())
+  fun dateFromJavaScriptTimestamp(timestamp: Double): LocalDate {
+    return Instant.ofEpochMilli(timestamp.toLong())
+      .atZone(ZoneId.systemDefault())
+      .toLocalDate()
   }
 
   /**
-   * Converts a Java Date to a JavaScript timestamp (milliseconds since epoch)
-   * @param date Java Date object
+   * Converts a LocalDate to a JavaScript timestamp (milliseconds since epoch)
+   * @param date LocalDate object
    * @return JavaScript timestamp in milliseconds
    */
-  fun javaScriptTimestampFromDate(date: Date): Double {
-    return date.time.toDouble()
+  fun javaScriptTimestampFromDate(date: LocalDate): Double {
+    return date.atStartOfDay(ZoneId.systemDefault())
+      .toInstant()
+      .toEpochMilli()
+      .toDouble()
   }
 
   /**
-   * Parses a date string in YYYY-MM-DD format to a Java Date
+   * Parses a date string in YYYY-MM-DD format to a LocalDate
    * @param dateString Date string in YYYY-MM-DD format
-   * @param timeZone Optional timezone, defaults to system timezone
-   * @return Java Date object, or null if parsing fails
+   * @return LocalDate object, or null if parsing fails
    */
-  fun dateFromString(dateString: String, timeZone: TimeZone = TimeZone.getDefault()): Date? {
+  fun dateFromString(dateString: String): LocalDate? {
     return try {
-      val formatter = SimpleDateFormat("yyyy-MM-dd", Locale.US)
-      formatter.timeZone = timeZone
-      formatter.parse(dateString)
+      LocalDate.parse(dateString, FORMATTER)
     } catch (e: Exception) {
       null
     }
   }
 
   /**
-   * Converts a Java Date to a string in YYYY-MM-DD format
-   * @param date Java Date object
-   * @param timeZone Optional timezone, defaults to system timezone
+   * Converts a LocalDate to a string in YYYY-MM-DD format
+   * @param date LocalDate object
    * @return Date string in YYYY-MM-DD format
    */
-  fun stringFromDate(date: Date, timeZone: TimeZone = TimeZone.getDefault()): String {
-    val formatter = SimpleDateFormat("yyyy-MM-dd", Locale.US)
-    formatter.timeZone = timeZone
-    return formatter.format(date)
+  fun stringFromDate(date: LocalDate): String {
+    return date.format(FORMATTER)
   }
 
   /**
-   * Creates a Range from a single Date (for single date selection)
+   * Creates a Range from a single LocalDate (for single date selection)
    * @param date The selected date
-   * @param timeZone Optional timezone, defaults to system timezone
    * @return Range with from date string and null to date string
    */
-  fun rangeFromDate(date: Date, timeZone: TimeZone = TimeZone.getDefault()): LDP_Range {
+  fun rangeFromDate(date: LocalDate): LDP_Range {
     return LDP_Range(
-      from = stringFromDate(date, timeZone),
+      from = stringFromDate(date),
       to = null
     )
   }
 
   /**
-   * Creates a Range from two dates (for range selection)
+   * Creates a Range from two LocalDates (for range selection)
    * @param fromDate The start date of the range
    * @param toDate The end date of the range
-   * @param timeZone Optional timezone, defaults to system timezone
    * @return Range with both from and to date strings
    */
-  fun rangeFromDates(fromDate: Date, toDate: Date, timeZone: TimeZone = TimeZone.getDefault()): LDP_Range {
+  fun rangeFromDates(fromDate: LocalDate, toDate: LocalDate): LDP_Range {
     return LDP_Range(
-      from = stringFromDate(fromDate, timeZone),
-      to = stringFromDate(toDate, timeZone)
+      from = stringFromDate(fromDate),
+      to = stringFromDate(toDate)
     )
   }
 
   /**
-   * Creates a Calendar instance with the specified timezone
-   * @param timeZoneOffsetHours Timezone offset in hours
-   * @return Calendar instance with the specified timezone
-   */
-  fun createCalendar(timeZoneOffsetHours: Double): Calendar {
-    val timeZone =
-      TimeZone.getTimeZone("GMT${if (timeZoneOffsetHours >= 0) "+" else ""}${timeZoneOffsetHours.toInt()}")
-    return Calendar.getInstance(timeZone)
-  }
-
-  /**
-   * Gets the start of day for a given date
+   * Gets the start of day for a given LocalDate with timezone
    * @param date Input date
-   * @param timeZoneOffsetHours Timezone offset in hours
-   * @return Date representing the start of the day
+   * @param timeZone Timezone for conversion
+   * @return ZonedDateTime representing the start of the day
    */
-  fun startOfDay(date: Date, timeZoneOffsetHours: Double = 0.0): Date {
-    val calendar = createCalendar(timeZoneOffsetHours)
-    calendar.time = date
-    calendar.set(Calendar.HOUR_OF_DAY, 0)
-    calendar.set(Calendar.MINUTE, 0)
-    calendar.set(Calendar.SECOND, 0)
-    calendar.set(Calendar.MILLISECOND, 0)
-    return calendar.time
+  fun startOfDay(date: LocalDate, timeZone: ZoneId = ZoneId.systemDefault()): ZonedDateTime {
+    return date.atStartOfDay(timeZone)
   }
 
   /**
-   * Gets the end of day for a given date
+   * Gets the end of day for a given LocalDate with timezone
    * @param date Input date
-   * @param timeZoneOffsetHours Timezone offset in hours
-   * @return Date representing the end of the day
+   * @param timeZone Timezone for conversion
+   * @return ZonedDateTime representing the end of the day
    */
-  fun endOfDay(date: Date, timeZoneOffsetHours: Double = 0.0): Date {
-    val calendar = createCalendar(timeZoneOffsetHours)
-    calendar.time = date
-    calendar.set(Calendar.HOUR_OF_DAY, 23)
-    calendar.set(Calendar.MINUTE, 59)
-    calendar.set(Calendar.SECOND, 59)
-    calendar.set(Calendar.MILLISECOND, 999)
-    return calendar.time
+  fun endOfDay(date: LocalDate, timeZone: ZoneId = ZoneId.systemDefault()): ZonedDateTime {
+    return date.atTime(LocalTime.MAX).atZone(timeZone)
   }
 
   /**
-   * Adds days to a date
+   * Adds days to a LocalDate
    * @param date Base date
    * @param days Number of days to add (can be negative)
-   * @param timeZoneOffsetHours Timezone offset in hours
-   * @return New date with days added
+   * @return New LocalDate with days added
    */
-  fun addDays(date: Date, days: Int, timeZoneOffsetHours: Double = 0.0): Date {
-    val calendar = createCalendar(timeZoneOffsetHours)
-    calendar.time = date
-    calendar.add(Calendar.DAY_OF_MONTH, days)
-    return calendar.time
+  fun addDays(date: LocalDate, days: Int): LocalDate {
+    return date.plusDays(days.toLong())
   }
 
   /**
-   * Adds months to a date
+   * Adds months to a LocalDate
    * @param date Base date
    * @param months Number of months to add (can be negative)
-   * @param timeZoneOffsetHours Timezone offset in hours
-   * @return New date with months added
+   * @return New LocalDate with months added
    */
-  fun addMonths(date: Date, months: Int, timeZoneOffsetHours: Double = 0.0): Date {
-    val calendar = createCalendar(timeZoneOffsetHours)
-    calendar.time = date
-    calendar.add(Calendar.MONTH, months)
-    return calendar.time
+  fun addMonths(date: LocalDate, months: Int): LocalDate {
+    return date.plusMonths(months.toLong())
   }
 
   /**
-   * Converts a Gregorian date to Vietnamese lunar date
-   * @param date Gregorian date to convert
+   * Converts a LocalDate to Vietnamese lunar date
+   * @param date LocalDate to convert
    * @param timeZone TimeZone for conversion
    * @return LunarDate object with lunar day, month, year
    */
-  fun getVietnameseLunarDate(date: Date, timeZone: TimeZone): LunarDate {
-    val calendar = Calendar.getInstance(timeZone).apply { time = date }
-    val day = calendar.get(Calendar.DAY_OF_MONTH)
-    val month = calendar.get(Calendar.MONTH) + 1 // Calendar.MONTH is 0-based
-    val year = calendar.get(Calendar.YEAR)
+  fun getVietnameseLunarDate(date: LocalDate, timeZone: ZoneId): LunarDate {
+    val day = date.dayOfMonth
+    val month = date.monthValue
+    val year = date.year
 
     val dayNumber = jdFromDate(day, month, year)
-    val timeZoneOffset = timeZone.getOffset(date.time) / 3600000 // Convert to hours
+    val timeZoneOffset = timeZone.rules.getOffset(date.atStartOfDay()).totalSeconds / 3600 // Convert to hours
 
     val (lunarYear, lunarMonth, lunarDay) = calculateLunarDate(
       dayNumber,
       timeZoneOffset,
-      calendar,
+      date,
       year
     )
     return LunarDate(lunarDay, lunarMonth, lunarYear)
@@ -261,13 +229,11 @@ class DateConverter {
     return floor(L / PI * 6).toInt()
   }
 
-  private fun getLunarMonth11(year: Int, timeZone: Int, calendar: Calendar): Int {
-    calendar.set(year, Calendar.DECEMBER, 31)
-    val date = calendar.time
-    calendar.time = date
-    val d = calendar.get(Calendar.DAY_OF_MONTH)
-    val m = calendar.get(Calendar.MONTH) + 1
-    val y = calendar.get(Calendar.YEAR)
+  private fun getLunarMonth11(year: Int, timeZone: Int, date: LocalDate): Int {
+    val endOfYear = LocalDate.of(year, 12, 31)
+    val d = endOfYear.dayOfMonth
+    val m = endOfYear.monthValue
+    val y = endOfYear.year
 
     val off = jdFromDate(d, m, y) - 2415021
     val k = floor(off.toDouble() / 29.530588853).toInt()
@@ -292,7 +258,7 @@ class DateConverter {
   private fun calculateLunarDate(
     dayNumber: Int,
     timeZone: Int,
-    calendar: Calendar,
+    date: LocalDate,
     year: Int
   ): Triple<Int, Int, Int> {
     val k = floor((dayNumber.toDouble() - DAY_OFFSET) / LUNAR_MONTH_DAYS).toInt()
@@ -301,14 +267,14 @@ class DateConverter {
       monthStart = getNewMoonDay(k, timeZone)
     }
 
-    var a11 = getLunarMonth11(year, timeZone, calendar)
-    var b11 = getLunarMonth11(year + 1, timeZone, calendar)
+    var a11 = getLunarMonth11(year, timeZone, date)
+    var b11 = getLunarMonth11(year + 1, timeZone, date)
     var lunarYear = year + 1
 
     if (a11 >= monthStart) {
       lunarYear = year
-      a11 = getLunarMonth11(year - 1, timeZone, calendar)
-      b11 = getLunarMonth11(year, timeZone, calendar)
+      a11 = getLunarMonth11(year - 1, timeZone, date)
+      b11 = getLunarMonth11(year, timeZone, date)
     }
 
     val lunarDay = dayNumber - monthStart + 1

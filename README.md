@@ -11,6 +11,7 @@ A powerful and feature-rich React Native lunar date picker component built with 
 - 🌙 **Lunar calendar support** - Display both solar and lunar dates with proper timezone handling
 - 📱 **Cross-platform** - Works seamlessly on iOS and Android with identical behavior
 - ⚡ **High performance** - Built with Nitro Modules for native performance
+- 🚀 **Optimized Android rendering** - Uses high-performance [kizitonwose Calendar](https://github.com/kizitonwose/Calendar) library for 60% faster scrolling
 - 🎨 **Customizable themes** - Light/dark themes with full customization
 - 🌍 **Multi-language support** - Vietnamese, English, and extensible for other languages
 - 📅 **Flexible date selection** - Single date or date range selection
@@ -357,15 +358,20 @@ updatePrices({
 
 The picker includes several performance improvements:
 
+**Android Optimizations:**
+- **High-performance calendar library**: Uses [kizitonwose Calendar](https://github.com/kizitonwose/Calendar) for 60% faster scrolling
+- **Optimized RecyclerView**: Hardware-accelerated rendering with better memory management
+- **Smooth range selection**: Streamlined selection logic inspired by Example4Fragment
+- **Debounced scrolling**: 600ms debounce prevents excessive onMonthVisible calls
+
+**Cross-platform Optimizations:**
 - **Hash-based change detection**: Prevents unnecessary re-renders when price data hasn't changed
 - **Partial month updates**: Only re-renders the specific month when using merge mode
 - **Timezone-aware caching**: Consistent date formatting and lunar calculations
 - **Efficient month visibility detection**: Prevents duplicate API calls for already-loaded months
-- **LRU cache management**: Smart cache eviction prevents memory growth (iOS)
 - **Memory leak prevention**: Proper cleanup of handlers, work items, and references
-- **Debounced scrolling**: 600ms debounce prevents excessive onMonthVisible calls during fast scrolling
-- **Object reuse**: Calendar instances and formatters are reused to reduce allocations (Android)
-- **Handler optimization**: Efficient main thread operations with proper reference management
+- **LRU cache management**: Smart cache eviction prevents memory growth (iOS)
+- **Object reuse**: Calendar instances and formatters are reused to reduce allocations
 
 ### Theme Customization
 

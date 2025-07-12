@@ -10,12 +10,13 @@ import kotlinx.coroutines.launch
 import com.margelo.nitro.lunardatepicker.coordinators.*
 import com.margelo.nitro.lunardatepicker.exceptions.*
 import com.margelo.nitro.lunardatepicker.utils.DateConverter
+import com.margelo.nitro.lunardatepicker.constants.DataConstants
 
 @DoNotStrip
 class LunarDatePicker : HybridLunarDatePickerSpec() {
 
   companion object {
-    private const val TAG = "LunarDatePicker"
+    private const val TAG = DataConstants.LogTags.MAIN
   }
 
   // MARK: - Properties
