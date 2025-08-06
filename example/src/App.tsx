@@ -73,6 +73,9 @@ export default function App() {
       const nextYear = new Date();
       nextYear.setFullYear(today.getFullYear() + 1);
 
+      const lastYear = new Date();
+      lastYear.setFullYear(today.getFullYear() - 1);
+
       // Format dates as YYYY-MM-DD
       const formatDate = (date: Date) => {
         return date.toISOString().split('T')[0];
@@ -85,8 +88,10 @@ export default function App() {
           title: 'Chọn ngày (Single)',
           textCancel: 'Hủy',
           mode: 'single' as const,
-          minimumDate: formatDate(today),
-          maximumDate: formatDate(nextYear),
+          minimumDate: formatDate(lastYear),
+          maximumDate: formatDate(today),
+          // minimumDate: formatDate(today),
+          // maximumDate: formatDate(nextYear),
           initialValue: singleDate
             ? {
                 from: singleDate.toISOString().split('T')[0],

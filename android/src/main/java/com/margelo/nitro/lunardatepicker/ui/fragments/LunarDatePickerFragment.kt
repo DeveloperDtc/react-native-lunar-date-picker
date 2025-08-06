@@ -463,9 +463,6 @@ class LunarDatePickerFragment : BottomSheetDialogFragment() {
     }
 
     private fun isDateEnabled(date: LocalDate): Boolean {
-        val currentDate = LocalDate.now()
-        if (date.isBefore(currentDate)) return false
-
         minimumDate?.let { if (date.isBefore(it)) return false }
         maximumDate?.let { if (date.isAfter(it)) return false }
 
