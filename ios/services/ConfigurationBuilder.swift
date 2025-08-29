@@ -19,7 +19,10 @@ final class ConfigurationBuilder: ConfigurationProviding {
 
     // Apply basic configuration
     pickerConfig.controller.title = params.title
-    pickerConfig.controller.cancelButtonTitle = params.textCancel
+    pickerConfig.controller.fromText = params.fromText
+    pickerConfig.controller.toText = params.toText
+    pickerConfig.controller.submitText = params.submitText
+    pickerConfig.controller.notSelectedText = params.notSelectedText
 
     // Apply theme if available
     if let globalConfig = globalConfig,
@@ -45,11 +48,6 @@ final class ConfigurationBuilder: ConfigurationProviding {
       applyYearRange(yearRangeOffset, to: &pickerConfig)
     }
 
-    // Apply month visible debounce delay if available
-    if let debounceDelay = globalConfig?.monthVisibleDebounceDelaySeconds {
-      applyMonthVisibleDebounceDelay(debounceDelay, to: &pickerConfig)
-    }
-
     return pickerConfig
   }
 
@@ -60,6 +58,8 @@ final class ConfigurationBuilder: ConfigurationProviding {
     )
     config.controller.cancelColor = ColorWrapper(fromHex: theme.cancelColor)
     config.controller.titleColor = ColorWrapper(fromHex: theme.titleColor)
+    config.controller.secondaryTextColor = ColorWrapper(fromHex: theme.secondColor)
+    config.controller.borderColor = ColorWrapper(fromHex: theme.borderColor)
 
     // Day cell colors
     config.dayCell.dateLabelColor = ColorWrapper(fromHex: theme.dateLabelColor)
@@ -81,12 +81,6 @@ final class ConfigurationBuilder: ConfigurationProviding {
     config.dayCell.selectedTextColor = ColorWrapper(
       fromHex: theme.selectedTextColor
     )
-    config.dayCell.priceLabelColor = ColorWrapper(
-      fromHex: theme.priceLabelColor
-    )
-    config.dayCell.cheapestPriceLabelColor = ColorWrapper(
-      fromHex: theme.cheapestPriceLabelColor
-    )
 
     // Month header colors
     config.monthHeader.labelColor = ColorWrapper(fromHex: theme.monthLabelColor)
@@ -99,12 +93,16 @@ final class ConfigurationBuilder: ConfigurationProviding {
       fromHex: theme.weekendLabelColor
     )
     config.weekView.weekLabelColor = ColorWrapper(fromHex: theme.dateLabelColor)
+
+    // Confirm button gradient colors (always provided by TS)
+    config.controller.confirmGradientColors = theme.gradientColors.map { ColorWrapper(fromHex: $0) }
   }
 
   func applyLanguage(_ language: LDP_CustomLanguage, to config: inout PickerConfig)
   {
-    config.monthHeader.monthNames = language.monthNames
     config.weekView.weekdayNames = language.weekdayNames
+    // Apply locale for all native date formatting
+    config.calendar.locale = Locale(identifier: language.locale)
   }
 
   func applyTimeZone(_ offset: Double, to config: inout PickerConfig) {
@@ -114,9 +112,5 @@ final class ConfigurationBuilder: ConfigurationProviding {
 
   func applyYearRange(_ offset: Double, to config: inout PickerConfig) {
     config.yearRangeOffset = Int(offset)
-  }
-
-  func applyMonthVisibleDebounceDelay(_ delay: Double, to config: inout PickerConfig) {
-    config.monthVisibleDebounceDelaySeconds = TimeInterval(delay)
   }
 }

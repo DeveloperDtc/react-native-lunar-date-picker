@@ -18,8 +18,7 @@ extension PickerController: JTACMonthViewDataSource {
     let configManager = CalendarConfigurationManager(
       config: config,
       minimumDate: privateMinimumDate,
-      maximumDate: privateMaximumDate,
-      shouldShowPrices: shouldShowPrices
+      maximumDate: privateMaximumDate
     )
     return configManager.createConfigurationParameters()
   }
@@ -56,8 +55,6 @@ extension PickerController: JTACMonthViewDataSource {
 
     header.applyConfig(config.monthHeader)
     header.configure(for: range.start, calendar: config.calendar)
-    // Trigger visibility check when any month header is displayed
-    triggerVisibilityCheck()
     return header
   }
 
@@ -111,7 +108,7 @@ extension PickerController: JTACMonthViewDelegate {
     cellState: CellState,
     indexPath: IndexPath
   ) {
-    if cellState.selectionType == .some(.userInitiated), Value.mode == .range {
+    if cellState.selectionType == .some(.userInitiated) {
       handleDateTap(in: calendar, date: date)
     } else if let cell {
       configureCell(

@@ -74,12 +74,11 @@ final class MonthHeader: JTACMonthReusableView {
   }
 
   internal func configure(for date: Date, calendar: Calendar = .current) {
-    let monthIndex = calendar.component(.month, from: date) - 1  // Month index is zero-based
-    let year = calendar.component(.year, from: date)
-
-    let monthName = self.monthNames[monthIndex]
-
-    self.monthLabel.text = "\(monthName) \(year)"
+    // Use DateFormatter with provided calendar locale/timezone for localization
+    self.monthFormatter.locale = calendar.locale
+    self.monthFormatter.timeZone = calendar.timeZone
+    self.monthFormatter.dateFormat = "LLLL yyyy"
+    self.monthLabel.text = self.monthFormatter.string(from: date)
   }
 
   internal func applyConfig(_ config: PickerConfig.MonthHeader) {

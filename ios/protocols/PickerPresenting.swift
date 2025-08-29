@@ -2,7 +2,7 @@
 //  PickerPresenting.swift
 //  LunarDatePicker
 //
-//  Protocol for presenting picker controllers
+//  Protocol for presenting picker controllers (kept for project references)
 //
 
 import UIKit
@@ -13,3 +13,4 @@ protocol PickerPresenting {
     from viewController: UIViewController
   ) throws
 }
+

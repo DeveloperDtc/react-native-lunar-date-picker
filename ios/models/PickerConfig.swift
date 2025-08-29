@@ -17,8 +17,6 @@ public struct PickerConfig {
 
   public var yearRangeOffset = Constants.Calendar.yearRangeOffset
 
-  public var monthVisibleDebounceDelaySeconds = Constants.Performance.monthVisibleDebounceDelaySeconds
-
   public var controller = PickerConfig.PickerController()
 
   public var monthHeader = PickerConfig.MonthHeader(

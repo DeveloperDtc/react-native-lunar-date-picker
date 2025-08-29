@@ -17,10 +17,6 @@ final class LunarDatePickerCoordinator {
   private let dateConverter: DateConverting
   private var globalConfig: LDP_ConfigParams?
   private var currentRangeController: PickerController<PickerRange>?
-  private var currentDateController: PickerController<Date>?
-  
-  // Store the onMonthVisible callback
-  private var onMonthVisibleCallback: ((String) -> Void)?
 
   // MARK: - Initialization
 
@@ -51,32 +47,12 @@ final class LunarDatePickerCoordinator {
     self.globalConfig = config
   }
 
-  /// Updates prices for the currently displayed calendar
-  /// - Parameter params: Price update parameters with mode and data
-  /// - Throws: An error if update fails
-  func updatePrices(_ params: LDP_PriceUpdateParams) throws {
-    if let controller = currentRangeController {
-      controller.updatePrices(params)
-    } else if let controller = currentDateController {
-      controller.updatePrices(params)
-    } else {
-      throw LunarDatePickerError.presentationFailed
-    }
-  }
   
-  /// Called when a month becomes visible in the calendar
-  /// - Parameter month: Month in format "YYYY-MM"
-  func notifyMonthVisible(_ month: String) {
-    onMonthVisibleCallback?(month)
-  }
   
   /// Cleanup method to clear all references and prevent memory leaks
   func cleanup() {
-    onMonthVisibleCallback = nil
     currentRangeController?.cleanup()
-    currentDateController?.cleanup()
     currentRangeController = nil
-    currentDateController = nil
   }
 
   /// Presents the date picker with the specified parameters
@@ -87,35 +63,16 @@ final class LunarDatePickerCoordinator {
       throw LunarDatePickerError.noRootViewController
     }
 
-    // Store the onMonthVisible callback
-    onMonthVisibleCallback = params.onMonthVisible
-
-    let pickerController = presenter.createPickerController(
+    let controller = presenter.createPickerController(
       from: params,
-      globalConfig: globalConfig,
-      onMonthVisible: params.onMonthVisible != nil ? { [weak self] month in
-        self?.notifyMonthVisible(month)
-      } : nil
+      globalConfig: globalConfig
     )
-
-    switch pickerController {
-    case .range(let controller):
-      currentRangeController = controller
-      currentDateController = nil
-      configureAndPresent(
-        rangeController: controller,
-        params: params,
-        from: rootViewController
-      )
-    case .date(let controller):
-      currentDateController = controller
-      currentRangeController = nil
-      configureAndPresent(
-        dateController: controller,
-        params: params,
-        from: rootViewController
-      )
-    }
+    currentRangeController = controller
+    configureAndPresent(
+      rangeController: controller,
+      params: params,
+      from: rootViewController
+    )
   }
 
   // MARK: - Private Methods
@@ -148,56 +105,20 @@ final class LunarDatePickerCoordinator {
 
       let result = self.dateConverter.rangeFromDates(
         from: selected.fromDate,
-        to: selected.toDate,
+        to: selected.toDate ?? selected.fromDate,
         timeZone: timeZone
       )
       
       // Call completion BEFORE clearing callbacks
       params.onDone(result)
-      
-      // Clear callback after completion
-      self.onMonthVisibleCallback = nil
+
       self.currentRangeController = nil
     }
-    
-    // Set onSelectFromDate callback
-    rangeController.onSelectFromDate = params.onSelectFromDate
     
     rangeController.cancelHandler = { [weak self] in
       self?.cleanup()
     }
     rangeController.present(above: viewController)
-  }
-
-  private func configureAndPresent(
-    dateController: PickerController<Date>,
-    params: LDP_PresentParams,
-    from viewController: UIViewController
-  ) {
-    dateController.doneHandler = { [weak self] selected in
-      guard let selected = selected,
-        let self = self
-      else { return }
-
-      // Get timezone from config, fallback to current timezone
-      let timeZone = self.globalConfig.flatMap { config in
-        TimeZone(secondsFromGMT: Int(config.timeZoneOffset * 3600))
-      }
-
-      let result = self.dateConverter.rangeFromDate(selected, timeZone: timeZone)
-      
-      // Call completion BEFORE clearing callbacks
-      params.onDone(result)
-      
-      // Clear callback after completion
-      self.onMonthVisibleCallback = nil
-      self.currentDateController = nil
-    }
-    
-    dateController.cancelHandler = { [weak self] in
-      self?.cleanup()
-    }
-    dateController.present(above: viewController)
   }
 }
 

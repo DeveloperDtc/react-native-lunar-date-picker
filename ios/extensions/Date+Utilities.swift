@@ -35,11 +35,6 @@ extension Date {
     calendar.isDate(self, equalTo: date, toGranularity: .day)
   }
 
-  func isInSameMonth(in calendar: Calendar = .current, date: Date) -> Bool {
-    calendar.component(.month, from: self)
-      == calendar.component(.month, from: date)
-  }
-
   func startOfDay(in calendar: Calendar = .current) -> Date {
     calendar.startOfDay(for: self)
   }

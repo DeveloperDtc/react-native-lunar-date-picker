@@ -4,18 +4,9 @@ import { StyleSheet, Text, View } from 'react-native';
 export const InstructionsPanel: React.FC = () => (
   <View style={styles.container}>
     <Text style={styles.title}>💡 Instructions:</Text>
-    <Text style={styles.text}>
-      • Scroll through months to trigger lazy loading
-    </Text>
-    <Text style={styles.text}>
-      • Each month loads prices automatically when visible
-    </Text>
-    <Text style={styles.text}>
-      • Check console logs for detailed loading info
-    </Text>
-    <Text style={styles.text}>
-      • Watch the status above for real-time updates
-    </Text>
+    <Text style={styles.text}>• Scroll through months</Text>
+    <Text style={styles.text}>• Check console logs for details</Text>
+    <Text style={styles.text}>• Watch the status above for updates</Text>
   </View>
 );
 

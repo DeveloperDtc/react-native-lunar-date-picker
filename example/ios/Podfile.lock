@@ -32,7 +32,7 @@ PODS:
     - ReactCommon/turbomodule/bridging
     - ReactCommon/turbomodule/core
     - Yoga
-  - NitroModules (0.26.3):
+  - NitroModules (0.28.1):
     - DoubleConversion
     - glog
     - hermes-engine
@@ -1801,7 +1801,7 @@ SPEC CHECKSUMS:
   hermes-engine: 2771b98fb813fdc6f92edd7c9c0035ecabf9fee7
   JTAppleCalendar: 16c6501b22cb27520372c28b0a2e0b12c8d0cd73
   LunarDatePicker: 6dde74dada7042f93a3caba180cd71819839d8cc
-  NitroModules: 32179fb5810f55a2ebc5b51289c412beab883769
+  NitroModules: 5a3ac7eed3b196497e0aea047f7d589e77c24e72
   RCT-Folly: e78785aa9ba2ed998ea4151e314036f6c49e6d82
   RCTDeprecation: be794de7dc6ed8f9f7fbf525f86e7651b8b68746
   RCTRequired: a83787b092ec554c2eb6019ff3f5b8d125472b3b

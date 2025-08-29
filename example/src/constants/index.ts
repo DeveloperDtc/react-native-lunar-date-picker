@@ -1,38 +1,12 @@
 export const PICKER_CONFIG = {
   languages: {
     vi: {
-      monthNames: [
-        'Tháng 1',
-        'Tháng 2',
-        'Tháng 3',
-        'Tháng 4',
-        'Tháng 5',
-        'Tháng 6',
-        'Tháng 7',
-        'Tháng 8',
-        'Tháng 9',
-        'Tháng 10',
-        'Tháng 11',
-        'Tháng 12',
-      ],
       weekdayNames: ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'],
+      locale: 'vi_VN',
     },
     en: {
-      monthNames: [
-        'January',
-        'February',
-        'March',
-        'April',
-        'May',
-        'June',
-        'July',
-        'August',
-        'September',
-        'October',
-        'November',
-        'December',
-      ],
       weekdayNames: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+      locale: 'en_US',
     },
   },
   themes: {
@@ -49,8 +23,9 @@ export const PICKER_CONFIG = {
       specialDayLabelColor: '#ff3300',
       weekViewBackgroundColor: '#F3F4F6',
       selectedBackgroundColor: '#3B82F6',
-      cheapestPriceLabelColor: '#00b300',
-      priceLabelColor: '#ff9933',
+      gradientColors: ['#004F65', '#006885'],
+      secondColor: '##FBAF1A',
+      borderColor: '#E5E7EB',
     },
     dark: {
       backgroundColor: '#000000',
@@ -65,23 +40,18 @@ export const PICKER_CONFIG = {
       specialDayLabelColor: '#ff3300',
       weekViewBackgroundColor: '#000000',
       selectedBackgroundColor: '#3399ff',
-      cheapestPriceLabelColor: '#00b300',
-      priceLabelColor: '#ff9933',
+      gradientColors: ['#004F65', '#006885'],
+      secondColor: '##FBAF1A',
+      borderColor: '#E5E7EB',
     },
   },
   yearRangeOffset: 2,
   timeZoneOffset: 7,
-  monthVisibleDebounceDelaySeconds: 1.2,
 };
 
 export const MOCK_API_CONFIG = {
   MIN_DELAY: 1000,
   MAX_DELAY: 3000,
-  MIN_PRICES_PER_MONTH: 5,
-  MAX_PRICES_PER_MONTH: 20,
-  MIN_PRICE: 100000,
-  MAX_PRICE: 10000000,
-  CHEAPEST_PROBABILITY: 0.1,
 } as const;
 
 export const UPDATE_INTERVAL = 3000;

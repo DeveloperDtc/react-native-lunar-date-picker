@@ -14,7 +14,6 @@ protocol DateConverting {
   func dateFromString(_ dateString: String, timeZone: TimeZone?) -> Date?
   func stringFromDate(_ date: Date, timeZone: TimeZone?) -> String
   func rangeFromDates(from: Date, to: Date, timeZone: TimeZone?) -> LDP_Range
-  func rangeFromDate(_ date: Date, timeZone: TimeZone?) -> LDP_Range
 }
 
 /// Default implementation of DateConverting protocol
@@ -77,15 +76,5 @@ struct DateConverter: DateConverting {
     )
   }
 
-  /// Creates a Range object from a single date (for single date selection)
-  /// - Parameters:
-  ///   - date: Selected date
-  ///   - timeZone: Optional timezone, defaults to current timezone
-  /// - Returns: Range object with only 'from' date set
-  func rangeFromDate(_ date: Date, timeZone: TimeZone? = nil) -> LDP_Range {
-    return LDP_Range(
-      from: stringFromDate(date, timeZone: timeZone),
-      to: nil
-    )
-  }
+  // Single-date helper removed: picker is range-only
 }

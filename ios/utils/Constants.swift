@@ -12,12 +12,11 @@ enum Constants {
 
   // MARK: - UI Dimensions
   enum UI {
-    static let cellSizeWithPrice: CGFloat = 60
-    static let cellSizeWithoutPrice: CGFloat = 40
+    static let cellSizeWithoutPrice: CGFloat = 44
     static let rangeViewCornerRadius: CGFloat = 6
     static let weekViewHeight: CGFloat = 28
     static let defaultPickerSize = CGSize(width: 445, height: 550)
-    static let minimumLineSpacing: CGFloat = 4
+    static let minimumLineSpacing: CGFloat = 8
     static let minimumInteritemSpacing: CGFloat = 0
   }
 
@@ -25,7 +24,6 @@ enum Constants {
   enum FontSize {
     static let dateLabel: CGFloat = 16
     static let lunarDateLabel: CGFloat = 8
-    static let priceLabel: CGFloat = 10
     static let monthHeader: CGFloat = 17
     static let weekLabel: CGFloat = 12
     static let title: CGFloat = 17
@@ -37,11 +35,8 @@ enum Constants {
     static let weekViewHorizontalPadding: CGFloat = 2
     static let calendarHorizontalPadding: CGFloat = 6
     static let weekViewSidePadding: CGFloat = 4
-    /// Khoảng cách từ price tới lunarDate
-    static let priceLabelTopSpacing: CGFloat = 6
     /// Khoảng cách từ lunarDate tới date
     static let lunarDateLabelTopSpacing: CGFloat = 2
-    static let priceLabelBottomSpacing: CGFloat = 2
     static let monthHeaderLeftPadding: CGFloat = 8
     static let monthHeaderRightPadding: CGFloat = -16
     static let monthHeaderTopPadding: CGFloat = 20
@@ -72,9 +67,6 @@ enum Constants {
   // MARK: - Performance Configuration
   enum Performance {
     static let maxCacheSize = 500
-    /// Debounce delay for onMonthVisible callback to avoid excessive API calls
-    /// when user scrolls quickly through months
-    static let monthVisibleDebounceDelaySeconds: TimeInterval = 0.6
   }
 
   // MARK: - Date Range Configuration

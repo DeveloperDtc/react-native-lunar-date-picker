@@ -7,7 +7,7 @@
 
 import UIKit
 
-final class PickerPresenter: PickerPresenting {
+final class PickerPresenter {
 
   // MARK: - Properties
 
@@ -28,72 +28,25 @@ final class PickerPresenter: PickerPresenting {
     self.controllerFactory = controllerFactory
   }
 
-  // MARK: - PickerPresenting
-
-  func presentPicker(
-    params: LDP_PresentParams,
-    from viewController: UIViewController
-  ) throws {
-    let pickerController = createPickerController(
-      from: params,
-      globalConfig: nil
-    )
-
-    switch pickerController {
-    case .range(let rangeController):
-      configureRangeController(rangeController, params: params, globalConfig: nil)
-      rangeController.present(above: viewController)
-
-    case .date(let dateController):
-      configureDateController(dateController, params: params, globalConfig: nil)
-      dateController.present(above: viewController)
-    }
-  }
+  // Intentionally no direct present method; Coordinator drives presentation
 
   // MARK: - Internal Methods
 
   func createPickerController(
     from params: LDP_PresentParams,
-    globalConfig: LDP_ConfigParams?,
-    onMonthVisible: ((String) -> Void)? = nil
-  ) -> PickerControllerType {
-    // Determine if prices should be shown
-    // nil = don't show prices, empty array = show prices but empty
-    let shouldShowPrices = params.prices != nil
-    let pricesData = params.prices ?? []
-
+    globalConfig: LDP_ConfigParams?
+  ) -> PickerController<PickerRange> {
     let pickerConfig = configurationBuilder.buildPickerConfig(
       from: params,
       globalConfig: globalConfig
     )
 
-    if params.mode == .range {
-      let controller = controllerFactory.makeRangePickerController(
-        config: pickerConfig
-      )
-      configureCommonDateProperties(controller, params: params, globalConfig: globalConfig)
-      configureInitialRangeValue(controller, params: params, globalConfig: globalConfig)
-      configurePricesProperties(
-        controller,
-        prices: pricesData,
-        shouldShowPrices: shouldShowPrices,
-        onMonthVisible: onMonthVisible
-      )
-      return .range(controller)
-    } else {
-      let controller = controllerFactory.makeSinglePickerController(
-        config: pickerConfig
-      )
-      configureCommonDateProperties(controller, params: params, globalConfig: globalConfig)
-      configureInitialDateValue(controller, params: params, globalConfig: globalConfig)
-      configurePricesProperties(
-        controller,
-        prices: pricesData,
-        shouldShowPrices: shouldShowPrices,
-        onMonthVisible: onMonthVisible
-      )
-      return .date(controller)
-    }
+    let controller = controllerFactory.makeRangePickerController(
+      config: pickerConfig
+    )
+    configureCommonDateProperties(controller, params: params, globalConfig: globalConfig)
+    configureInitialRangeValue(controller, params: params, globalConfig: globalConfig)
+    return controller
   }
 
   // MARK: - Private Methods
@@ -140,86 +93,12 @@ final class PickerPresenter: PickerPresenting {
       controller.initialValue = PickerRange(from: fromDate, to: fromDate)
     }
   }
+ 
 
-  private func configureInitialDateValue(
-    _ controller: PickerController<Date>,
-    params: LDP_PresentParams,
-    globalConfig: LDP_ConfigParams?
-  ) {
-    guard let initialValue = params.initialValue else { return }
-
-    // Get timezone from config, fallback to current timezone
-    let timeZone = globalConfig.flatMap { config in
-      TimeZone(secondsFromGMT: Int(config.timeZoneOffset * 3600))
-    }
-
-    guard let fromDate = dateConverter.dateFromString(initialValue.from, timeZone: timeZone) else { return }
-    controller.initialValue = fromDate
-  }
-
-  private func configurePricesProperties<T: PickerValue>(
-    _ controller: PickerController<T>,
-    prices: [LDP_PriceData],
-    shouldShowPrices: Bool,
-    onMonthVisible: ((String) -> Void)? = nil
-  ) {
-    controller.shouldShowPrices = shouldShowPrices
-    controller.onMonthVisible = onMonthVisible
-  }
-
-  private func configureRangeController(
-    _ controller: PickerController<PickerRange>,
-    params: LDP_PresentParams,
-    globalConfig: LDP_ConfigParams?
-  ) {
-    controller.doneHandler = { [weak self] selected in
-      guard let selected = selected,
-        let self = self
-      else { return }
-
-      // Get timezone from config, fallback to current timezone
-      let timeZone = globalConfig.flatMap { config in
-        TimeZone(secondsFromGMT: Int(config.timeZoneOffset * 3600))
-      }
-
-      let result = self.dateConverter.rangeFromDates(
-        from: selected.fromDate,
-        to: selected.toDate,
-        timeZone: timeZone
-      )
-      params.onDone(result)
-    }
-    
-    // Set onSelectFromDate callback
-    controller.onSelectFromDate = params.onSelectFromDate
-  }
-
-  private func configureDateController(
-    _ controller: PickerController<Date>,
-    params: LDP_PresentParams,
-    globalConfig: LDP_ConfigParams?
-  ) {
-    controller.doneHandler = { [weak self] selected in
-      guard let selected = selected,
-        let self = self
-      else { return }
-
-      // Get timezone from config, fallback to current timezone
-      let timeZone = globalConfig.flatMap { config in
-        TimeZone(secondsFromGMT: Int(config.timeZoneOffset * 3600))
-      }
-
-      let result = self.dateConverter.rangeFromDate(selected, timeZone: timeZone)
-      params.onDone(result)
-    }
-  }
+  // No-op: doneHandler is configured by Coordinator
+  
 }
 
 // MARK: - Supporting Types
 
-extension PickerPresenter {
-  enum PickerControllerType {
-    case range(PickerController<PickerRange>)
-    case date(PickerController<Date>)
-  }
-}
+extension PickerPresenter {}

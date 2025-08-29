@@ -19,13 +19,6 @@ final class DayCell: JTACDayCell {
     return view
   }()
 
-  lazy var priceContainerView: UIView = {
-    let view = UIView()
-    view.translatesAutoresizingMaskIntoConstraints = false
-    view.isHidden = true
-    return view
-  }()
-
   lazy var dateLabel: UILabel = {
     let label = UILabel()
     label.textAlignment = .center
@@ -48,14 +41,6 @@ final class DayCell: JTACDayCell {
     return label
   }()
 
-  lazy var priceLabel: UILabel = {
-    let label = UILabel()
-    label.textAlignment = .center
-    label.translatesAutoresizingMaskIntoConstraints = false
-    label.font = UIFont.systemFont(ofSize: Constants.FontSize.priceLabel)
-    label.alpha = 1.0
-    return label
-  }()
 
   lazy var selectionBackgroundView: UIView = {
     let view = UIView()
@@ -86,8 +71,7 @@ final class DayCell: JTACDayCell {
   // MARK: - Properties
 
   private var config: PickerConfig = PickerConfig.default
-  private var isPriceContainerConfigured: Bool = false
-  private var priceContainerConstraints: [NSLayoutConstraint] = []
+  
 
   // MARK: - Lifecycle
 
@@ -127,9 +111,7 @@ final class DayCell: JTACDayCell {
     
     // Ensure corner radius is updated for visible selection
     if !config.isSelectedViewHidden {
-      DispatchQueue.main.async {
-        self.updateSelectionBackgroundCornerRadius()
-      }
+      setNeedsLayout()
     }
   }
 
@@ -146,7 +128,6 @@ final class DayCell: JTACDayCell {
     dateContainerView.addSubview(dateLabel)
     dateContainerView.addSubview(lunarDateLabel)
     
-    // Price container will be added when needed
   }
 
   private func setupConstraints() {
@@ -205,28 +186,7 @@ final class DayCell: JTACDayCell {
     ])
   }
 
-  private func setupPriceContainerIfNeeded() {
-    guard !isPriceContainerConfigured else { return }
-    
-    contentView.addSubview(priceContainerView)
-    priceContainerView.addSubview(priceLabel)
-    
-    priceContainerConstraints = [
-      priceContainerView.centerXAnchor.constraint(equalTo: contentView.centerXAnchor),
-      priceContainerView.topAnchor.constraint(
-        equalTo: dateContainerView.bottomAnchor,
-        constant: Constants.Layout.priceLabelTopSpacing
-      ),
-      priceContainerView.widthAnchor.constraint(equalTo: contentView.widthAnchor),
-      
-      priceLabel.centerXAnchor.constraint(equalTo: priceContainerView.centerXAnchor),
-      priceLabel.topAnchor.constraint(equalTo: priceContainerView.topAnchor),
-      priceLabel.bottomAnchor.constraint(equalTo: priceContainerView.bottomAnchor)
-    ]
-    
-    NSLayoutConstraint.activate(priceContainerConstraints)
-    isPriceContainerConfigured = true
-  }
+  
 
   private func updateViewsWithConfig() {
     let backgroundColor = config.dayCell.rangeBackgroundColor.toUIColor()
@@ -265,7 +225,6 @@ final class DayCell: JTACDayCell {
   private func resetCell() {
     dateLabel.isHidden = false
     lunarDateLabel.isHidden = false
-    priceContainerView.isHidden = true
     
     selectionBackgroundView.isHidden = true
     leftRangeView.isHidden = true
@@ -277,12 +236,10 @@ final class DayCell: JTACDayCell {
     // Reset alpha values
     dateLabel.alpha = 1.0
     lunarDateLabel.alpha = 1.0
-    priceLabel.alpha = 1.0
   }
 
   private func configureVisibility(_ config: ViewConfig) {
     let hasDateContent = config.dateLabelText != nil
-    let hasPriceContent = config.priceLabelText != nil
     
     dateLabel.isHidden = !hasDateContent
     lunarDateLabel.isHidden = !hasDateContent
@@ -295,23 +252,10 @@ final class DayCell: JTACDayCell {
       setNeedsLayout()
       layoutIfNeeded()
       updateSelectionBackgroundCornerRadius()
-      
-      // Additional update on next run loop to ensure frame is ready
-      DispatchQueue.main.async {
-        self.updateSelectionBackgroundCornerRadius()
-      }
     }
     
     isUserInteractionEnabled = hasDateContent && config.isDateEnabled && config.lunarDateLabelText != nil
     clipsToBounds = !hasDateContent || config.lunarDateLabelText == nil
-    
-    // Handle price container
-    if hasPriceContent {
-      setupPriceContainerIfNeeded()
-      priceContainerView.isHidden = false
-    } else if isPriceContainerConfigured {
-      priceContainerView.isHidden = true
-    }
   }
 
   private func configureContent(_ config: ViewConfig) {
@@ -335,13 +279,6 @@ final class DayCell: JTACDayCell {
         dateLabel.textColor = selectedColor
         lunarDateLabel.textColor = selectedColor
       }
-    }
-    
-    // Configure price label
-    if let priceLabelText = config.priceLabelText {
-      priceLabel.text = priceLabelText
-      priceLabel.textColor = config.priceLabelColor.toUIColor()
-      priceLabel.alpha = config.isDateEnabled ? 1.0 : 0.4
     }
   }
 
@@ -416,18 +353,15 @@ extension DayCell {
         calendar: calendar
       )
       
-      // Only show circle highlight for single selection or range endpoints
-      // Middle dates in range should only show range background, not circle
+      // SIMPLIFIED LOGIC FOR RANGE PICKER ONLY:
+      // - From date: show selectionBackgroundView + leftRangeView
+      // - To date: show selectionBackgroundView + rightRangeView  
+      // - In range: show leftRangeView + rightRangeView (no circle)
+      
       config.isSelectedViewHidden = (position == .middle)
       
-      // Configure range views for non-single selections
-      if position != .full {
-        config.rangeView = calculateRangeConfig(
-          for: position,
-          dayOfWeek: state.day.rawValue,
-          calendar: calendar
-        )
-      }
+      // Configure range views with simplified logic
+      config.rangeView = calculateSimplifiedRangeConfig(for: position)
     }
 
     return config
@@ -445,23 +379,34 @@ extension DayCell {
     
     let dateOnly = date.startOfDay(in: calendar)
     let fromDate = range.fromDate.startOfDay(in: calendar)
-    let toDate = range.toDate.startOfDay(in: calendar)
+    let toDateStart = (range.toDate ?? range.fromDate).startOfDay(in: calendar)
     
-    // Same day selection
-    if fromDate == toDate {
+    // Same day selection - when from date equals to date
+    // This happens in two cases:
+    // 1. User just selected from date (incomplete selection) → show rightRangeView
+    // 2. User completed selection on same day as from date → show only circle
+    if fromDate == toDateStart {
+      // Same calendar day selection
+      if dateOnly == fromDate {
+        // Distinguish: if range incomplete (from == to and equal by exact time), treat as single-day selecting
+        // Completed same-day range should still show only circle (no range extension)
+        return range.toDate == nil ? .full : .full
+      }
       return .full
     }
     
-    // Normalize range to ensure startDate <= endDate
-    let startDate = min(fromDate, toDate)
-    let endDate = max(fromDate, toDate)
-    
-    // Check if current date is one of the endpoints
+    // Check if current date is one of the endpoints BEFORE normalization
     if dateOnly == fromDate {
       return .left  // Always treat fromDate as left (start)
-    } else if dateOnly == toDate {
+    } else if dateOnly == toDateStart {
       return .right // Always treat toDate as right (end)
-    } else if dateOnly > startDate && dateOnly < endDate {
+    }
+    
+    // Normalize range to ensure startDate <= endDate
+    let startDate = min(fromDate, toDateStart)
+    let endDate = max(fromDate, toDateStart)
+    
+    if dateOnly > startDate && dateOnly < endDate {
       return .middle // Date is within the normalized range
     } else {
       // Date is outside the range but selected (shouldn't happen in normal flow)
@@ -469,26 +414,22 @@ extension DayCell {
     }
   }
   
-  private static func calculateRangeConfig(
-    for position: SelectionRangePosition,
-    dayOfWeek: Int,
-    calendar: Calendar
+  private static func calculateSimplifiedRangeConfig(
+    for position: SelectionRangePosition
   ) -> RangeViewConfig {
     var config = RangeViewConfig()
-    let isFirstDay = dayOfWeek == calendar.firstWeekday
-    let isLastDay = dayOfWeek == calendar.lastWeekday
     
     switch position {
     case .left:
-      // Start of range: show right side background
-      config.rightSideState = isLastDay ? .rounded : .squared
+      // From date in a completed range: extend to the right
+      config.rightSideState = .squared
     case .right:
-      // End of range: show left side background
-      config.leftSideState = isFirstDay ? .rounded : .squared
+      // To date: show circle + leftRangeView (background extends to the left)
+      config.leftSideState = .squared
     case .middle:
-      // Middle of range: show both sides
-      config.leftSideState = isFirstDay ? .rounded : .squared
-      config.rightSideState = isLastDay ? .rounded : .squared
+      // In range: show both leftRangeView and rightRangeView (background both sides)
+      config.leftSideState = .squared
+      config.rightSideState = .squared
     default:
       // .full - single selection, no range background needed
       break
@@ -522,13 +463,11 @@ extension DayCell {
   struct ViewConfig {
     var dateLabelText: String?
     var lunarDateLabelText: String?
-    var priceLabelText: String?
     var isSelectedViewHidden = true
     var isDateEnabled = true
     var rangeView = RangeViewConfig()
     var dateLabelColor: ColorWrapper = ColorWrapper.label
     var lunarDateLabelColor: ColorWrapper = ColorWrapper.label
-    var priceLabelColor: ColorWrapper = ColorWrapper.label
     var dateLabelFontWeight: UIFont.Weight = .regular
   }
 }
@@ -544,7 +483,5 @@ extension PickerConfig {
     public var rangeBackgroundColor: ColorWrapper = ColorWrapper.customBlack
     public var selectedBackgroundColor: ColorWrapper = ColorWrapper.systemBlue
     public var selectedTextColor: ColorWrapper = ColorWrapper.customWhite
-    public var priceLabelColor: ColorWrapper = ColorWrapper.systemBlue
-    public var cheapestPriceLabelColor: ColorWrapper = ColorWrapper.systemRed
   }
 }

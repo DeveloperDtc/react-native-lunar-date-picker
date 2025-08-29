@@ -44,7 +44,7 @@ final class LunarDatePicker: HybridLunarDatePickerSpec {
   }
 
   /// Presents the date picker with the specified parameters
-  /// - Parameter params: Presentation parameters including mode, theme, language, etc.
+  /// - Parameter params: Presentation parameters including theme, language, etc.
   /// - Throws: An error if presentation fails
   public func present(params: LDP_PresentParams) throws {
     // Ensure we're on the main thread for UI operations
@@ -60,23 +60,7 @@ final class LunarDatePicker: HybridLunarDatePickerSpec {
 
     // Present using coordinator
     try coordinator.present(with: params)
-  }
-
-  /// Updates prices for the currently displayed calendar
-  /// - Parameter params: Price update parameters with mode and data
-  /// - Throws: An error if update fails
-  public func updatePrices(params: LDP_PriceUpdateParams) throws {
-    // Ensure we're on the main thread for UI operations
-    guard Thread.isMainThread else {
-      DispatchQueue.main.async { [weak self] in
-        try? self?.updatePrices(params: params)
-      }
-      return
-    }
-
-    // Update using coordinator
-    try coordinator.updatePrices(params)
-  }
+  }  
 
   // MARK: - Private Methods
 
@@ -88,7 +72,6 @@ final class LunarDatePicker: HybridLunarDatePickerSpec {
     for (_, theme) in config.themes {
       guard isValidHexColor(theme.backgroundColor),
         isValidHexColor(theme.titleColor),
-        isValidHexColor(theme.cancelColor),
         isValidHexColor(theme.dateLabelColor),
         isValidHexColor(theme.lunarDateLabelColor),
         isValidHexColor(theme.selectedTextColor),
@@ -97,9 +80,7 @@ final class LunarDatePicker: HybridLunarDatePickerSpec {
         isValidHexColor(theme.monthLabelColor),
         isValidHexColor(theme.weekViewBackgroundColor),
         isValidHexColor(theme.selectedBackgroundColor),
-        isValidHexColor(theme.rangeBackgroundColor),
-        isValidHexColor(theme.priceLabelColor),
-        isValidHexColor(theme.cheapestPriceLabelColor)
+        isValidHexColor(theme.rangeBackgroundColor)
       else {
         throw LunarDatePickerError.invalidConfiguration
       }
@@ -107,8 +88,7 @@ final class LunarDatePicker: HybridLunarDatePickerSpec {
 
     // Validate languages
     for (_, language) in config.languages {
-      guard language.weekdayNames.count == 7,
-        language.monthNames.count == 12
+      guard language.weekdayNames.count == 7
       else {
         throw LunarDatePickerError.invalidConfiguration
       }

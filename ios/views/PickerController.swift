@@ -18,7 +18,7 @@ final class PickerController<Value: PickerValue>: UIViewController {
   /// Cancel button in navigation bar
   private lazy var cancelBarButtonItem: UIBarButtonItem = {
     let barButtonItem = UIBarButtonItem(
-      title: self.config.controller.cancelButtonTitle,
+      image: UIImage(named: "location-cross"),
       style: .plain,
       target: self,
       action: #selector(self.cancel)
@@ -42,13 +42,62 @@ final class PickerController<Value: PickerValue>: UIViewController {
     return titleLabel
   }()
 
+  /// Bottom container with confirm button
+  private lazy var bottomContainer: UIView = {
+    let view = UIView()
+    view.translatesAutoresizingMaskIntoConstraints = false
+    view.backgroundColor = self.config.controller.backgroundColor.toUIColor()
+    return view
+  }()
+
+  private lazy var bottomTopBorder: UIView = {
+    let view = UIView()
+    view.translatesAutoresizingMaskIntoConstraints = false
+    view.backgroundColor = self.config.controller.borderColor.toUIColor()
+    return view
+  }()
+
+  private lazy var confirmButton: UIButton = {
+    let button = UIButton(type: .system)
+    button.translatesAutoresizingMaskIntoConstraints = false
+    var config = UIButton.Configuration.plain()
+    var title = AttributedString(self.config.controller.submitText)
+    title.font = UIFont.systemFont(ofSize: 14, weight: .semibold)
+    title.foregroundColor = UIColor.white
+    config.attributedTitle = title
+    config.contentInsets = NSDirectionalEdgeInsets(
+      top: 13,
+      leading: 0,
+      bottom: 13,
+      trailing: 0
+    )
+    config.baseForegroundColor = .white
+    button.configuration = config
+    button.layer.cornerRadius = 12
+    button.layer.masksToBounds = true
+    button.isEnabled = false
+    button.alpha = 0.6
+    button.addTarget(
+      self,
+      action: #selector(self.confirmTapped),
+      for: .touchUpInside
+    )
+    return button
+  }()
+
+  private let confirmGradientLayer: CAGradientLayer = {
+    let layer = CAGradientLayer()
+    layer.startPoint = CGPoint(x: 0.0, y: 0.0)
+    layer.endPoint = CGPoint(x: 1.0, y: 0.0)
+    return layer
+  }()
+
   /// Main calendar view
   private lazy var calendarView: JTACMonthView = {
     let configManager = CalendarConfigurationManager(
       config: self.config,
       minimumDate: self.privateMinimumDate,
-      maximumDate: self.privateMaximumDate,
-      shouldShowPrices: self.shouldShowPrices
+      maximumDate: self.privateMaximumDate
     )
     let monthView = configManager.createCalendarView(for: Value.self)
     monthView.ibCalendarDelegate = self
@@ -66,6 +115,78 @@ final class PickerController<Value: PickerValue>: UIViewController {
     return view
   }()
 
+  /// Top gradient header showing "Ngày đi" / "Ngày về" and dates
+  private lazy var topHeaderContainer: UIView = {
+    let view = UIView()
+    view.translatesAutoresizingMaskIntoConstraints = false
+    view.layer.masksToBounds = true
+    return view
+  }()
+
+  private let topHeaderGradientLayer: CAGradientLayer = {
+    let layer = CAGradientLayer()
+    layer.startPoint = CGPoint(x: 0.0, y: 0.0)
+    layer.endPoint = CGPoint(x: 1.0, y: 0.0)
+    return layer
+  }()
+
+  private lazy var departTitleLabel: UILabel = {
+    let label = UILabel()
+    label.translatesAutoresizingMaskIntoConstraints = false
+    label.text = self.config.controller.fromText
+    label.font = UIFont.systemFont(ofSize: 11, weight: .regular)
+    label.textColor = UIColor.white
+    return label
+  }()
+
+  private lazy var departDateLabel: UILabel = {
+    let label = UILabel()
+    label.translatesAutoresizingMaskIntoConstraints = false
+    label.text = self.config.controller.notSelectedText
+    label.font = UIFont.systemFont(ofSize: 12, weight: .semibold)
+    label.textColor = self.config.controller.secondaryTextColor.toUIColor()
+    return label
+  }()
+
+  private lazy var returnTitleLabel: UILabel = {
+    let label = UILabel()
+    label.translatesAutoresizingMaskIntoConstraints = false
+    label.text = self.config.controller.toText
+    label.font = UIFont.systemFont(ofSize: 11, weight: .regular)
+    label.textColor = UIColor.white
+    return label
+  }()
+
+  private lazy var returnDateLabel: UILabel = {
+    let label = UILabel()
+    label.translatesAutoresizingMaskIntoConstraints = false
+    label.text = self.config.controller.notSelectedText
+    label.font = UIFont.systemFont(ofSize: 12, weight: .semibold)
+    label.textColor = self.config.controller.secondaryTextColor.toUIColor()
+    return label
+  }()
+
+  private lazy var topHeaderDivider: UIView = {
+    let view = UIView()
+    view.translatesAutoresizingMaskIntoConstraints = false
+    view.backgroundColor = UIColor(white: 1.0, alpha: 0.4)
+    return view
+  }()
+
+  private lazy var leftDecorImageView: UIImageView = {
+    let iv = UIImageView(image: UIImage(named: "calendar_from"))
+    iv.translatesAutoresizingMaskIntoConstraints = false
+    iv.contentMode = .scaleAspectFit
+    return iv
+  }()
+
+  private lazy var rightDecorImageView: UIImageView = {
+    let iv = UIImageView(image: UIImage(named: "calendar_to"))
+    iv.translatesAutoresizingMaskIntoConstraints = false
+    iv.contentMode = .scaleAspectFit
+    return iv
+  }()
+
   // MARK: - Properties
 
   /// Configuration for the picker
@@ -75,23 +196,13 @@ final class PickerController<Value: PickerValue>: UIViewController {
   internal let dayCellReuseIdentifier = "DayCellReuseIdentifier"
   internal let monthHeaderReuseIdentifier = "MonthHeaderReuseIdentifier"
 
-  /// Cache for cell view configurations with LRU eviction
-  internal var viewConfigs: [String: DayCell.ViewConfig] = [:]
-  private var cacheAccessOrder: [String] = []
+  /// Cache for lunar date calculations only (not UI state)
+  private var lunarDateCache: [String: (day: Int, month: Int)] = [:]
 
-  /// Optimized price lookup using date-based key for O(1) access
-  private var pricesByDate: [String: LDP_PriceData] = [:]
-  
   /// Reusable calendar instance for better performance
   private var calendar: Calendar {
     return self.config.calendar
   }
-
-  /// Flag to control whether price labels should be shown
-  internal var shouldShowPrices: Bool = false
-  
-  /// Callback for month visibility detection
-  internal var onMonthVisible: ((String) -> Void)?
 
   /// Date constraints
   internal var privateMinimumDate: Date?
@@ -99,16 +210,7 @@ final class PickerController<Value: PickerValue>: UIViewController {
 
   /// Date formatter for day labels
   private var dayFormatter = DateFormatter()
-  
-  /// Date formatter for price keys (reusable)
-  private lazy var dateKeyFormatter: DateFormatter = {
-    let formatter = DateFormatter()
-    formatter.dateFormat = "yyyy-MM-dd"
-    formatter.locale = Locale(identifier: "en_US_POSIX")
-    formatter.timeZone = self.config.calendar.timeZone
-    return formatter
-  }()
-  
+
   /// Date formatter for month keys (reusable)
   internal lazy var monthKeyFormatter: DateFormatter = {
     let formatter = DateFormatter()
@@ -117,32 +219,23 @@ final class PickerController<Value: PickerValue>: UIViewController {
     formatter.timeZone = self.config.calendar.timeZone
     return formatter
   }()
-  
+
   /// Cached today date to avoid creating Date() repeatedly
   private lazy var todayDate: Date = {
     return self.config.calendar.startOfDay(for: Date())
   }()
-  
+
   /// Timer to update today date at midnight
   private var todayUpdateTimer: Timer?
-  
-  /// Track visible months to avoid duplicate callbacks
-  internal var visibleMonths: Set<String> = []
-  
-  /// Single debounce work item for checking all visible months
-  private var visibilityCheckWorkItem: DispatchWorkItem?
 
   /// Currently selected value
   private var value: Value?
 
   /// The block to execute after "Done" button will be tapped
   public var doneHandler: ((Value?) -> Void)?
-  
+
   /// The block to execute when "Cancel" button will be tapped
   public var cancelHandler: (() -> Void)?
-
-  /// Callback for when user selects from date in range mode
-  public var onSelectFromDate: ((String, [String]) -> Void)?
 
   /// And initial value which will be selected by default
   public var initialValue: Value?
@@ -176,20 +269,6 @@ final class PickerController<Value: PickerValue>: UIViewController {
     super.init(nibName: nil, bundle: nil)
   }
 
-  public convenience init(
-    mode: PickerModeRange,
-    config: PickerConfig = .default
-  ) where Value == PickerRange {
-    self.init(config: config)
-  }
-
-  public convenience init(
-    mode: PickerModeSingle,
-    config: PickerConfig = .default
-  ) where Value == Date {
-    self.init(config: config)
-  }
-
   @available(*, unavailable)
   public required init?(coder: NSCoder) {
     fatalError("init(coder:) has not been implemented")
@@ -203,8 +282,10 @@ final class PickerController<Value: PickerValue>: UIViewController {
     self.configureInitialState()
     self.setupCalendarContentInsets()
     self.setupTodayUpdateTimer()
+    // Prewarm lunar cache for upcoming months to reduce first-render cost
+    self.prewarmLunarCache(monthsBefore: 0, monthsAfter: 2)
   }
-  
+
   deinit {
     cleanup()
     cleanupTodayTimer()
@@ -228,95 +309,56 @@ final class PickerController<Value: PickerValue>: UIViewController {
     viewController.present(navVc, animated: flag, completion: completion)
   }
 
-  /// Triggers a debounced check for all visible months
-  /// Only calls onMonthVisible for months actually visible on screen after user stops scrolling
-  internal func triggerVisibilityCheck() {
-    // Cancel any pending visibility check
-    self.visibilityCheckWorkItem?.cancel()
-    
-    // Create new debounced check for all visible months
-    let workItem = DispatchWorkItem { [weak self] in
-      self?.checkAndNotifyVisibleMonths()
-      self?.visibilityCheckWorkItem = nil
-    }
-    
-    // Store and schedule the check
-    self.visibilityCheckWorkItem = workItem
-    DispatchQueue.main.asyncAfter(deadline: .now() + self.config.monthVisibleDebounceDelaySeconds, execute: workItem)
-  }
-
-  /// Checks all currently visible months and calls onMonthVisible for new ones
-  private func checkAndNotifyVisibleMonths() {
-    var currentlyVisibleMonths: Set<String> = []
-    
-    // Get all visible months using JTAppleCalendar's visibleDates
-    self.calendarView.visibleDates { visibleDateSegment in
-      // Process month headers (which represent months)
-      for monthDate in visibleDateSegment.monthDates {
-        let monthKey = self.monthKeyFormatter.string(from: monthDate.date)
-        currentlyVisibleMonths.insert(monthKey)
-      }
-    }
-    
-    // Call onMonthVisible for newly visible months
-    for monthKey in currentlyVisibleMonths {
-      if !self.visibleMonths.contains(monthKey) {
-        self.visibleMonths.insert(monthKey)
-        self.onMonthVisible?(monthKey)
-      }
-    }
-  }
-
-  /// Gets currently visible months (not accumulated history)
-  /// Returns array of month strings in YYYY-MM format, sorted
-  private func getCurrentlyVisibleMonths() -> [String] {
-    var currentlyVisibleMonths: Set<String> = []
-    
-    // Get all visible months using JTAppleCalendar's visibleDates
-    self.calendarView.visibleDates { visibleDateSegment in
-      // Process month headers (which represent months)
-      for monthDate in visibleDateSegment.monthDates {
-        let monthKey = self.monthKeyFormatter.string(from: monthDate.date)
-        currentlyVisibleMonths.insert(monthKey)
-      }
-    }
-    
-    return Array(currentlyVisibleMonths).sorted()
-  }
-
   /// Cleanup method to cancel all pending month visibility callbacks
   /// Should be called when the controller is being destroyed to prevent memory leaks
   internal func cleanup() {
-    // Cancel visibility check
-    self.visibilityCheckWorkItem?.cancel()
-    self.visibilityCheckWorkItem = nil
-    self.visibleMonths.removeAll()
-    
+    // Invalidate timers & observers early
+    cleanupTodayTimer()
+
+    // Break delegate/dataSource links to avoid retain cycles
+    self.calendarView.ibCalendarDelegate = nil
+    self.calendarView.ibCalendarDataSource = nil
+
+    // Remove gradient sublayer if still attached
+    self.confirmGradientLayer.removeFromSuperlayer()
+
+    // Break closure references
+    self.doneHandler = nil
+    self.cancelHandler = nil
+
     // Clear caches to prevent memory leaks
-    viewConfigs.removeAll()
-    cacheAccessOrder.removeAll()
+    lunarDateCache.removeAll()
   }
-  
+
   // MARK: - Today Date Management
-  
+
   /// Setup timer to update today date at midnight
   private func setupTodayUpdateTimer() {
     // Calculate seconds until next midnight
     let calendar = self.config.calendar
     let now = Date()
-    
-    guard let tomorrow = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: now)) else {
+
+    guard
+      let tomorrow = calendar.date(
+        byAdding: .day,
+        value: 1,
+        to: calendar.startOfDay(for: now)
+      )
+    else {
       return
     }
-    
+
     let timeUntilMidnight = tomorrow.timeIntervalSince(now)
-    
+
     // Setup timer to fire at midnight and then every 24 hours
-    todayUpdateTimer = Timer.scheduledTimer(withTimeInterval: timeUntilMidnight, repeats: false) { [weak self] _ in
+    todayUpdateTimer = Timer.scheduledTimer(
+      withTimeInterval: timeUntilMidnight,
+      repeats: false
+    ) { [weak self] _ in
       self?.updateTodayDate()
       self?.setupDailyTimer()
     }
-    
+
     // Add observer for app becoming active (when returning from background)
     NotificationCenter.default.addObserver(
       self,
@@ -325,34 +367,36 @@ final class PickerController<Value: PickerValue>: UIViewController {
       object: nil
     )
   }
-  
+
   /// Setup daily timer that repeats every 24 hours
   private func setupDailyTimer() {
-    todayUpdateTimer = Timer.scheduledTimer(withTimeInterval: 24 * 60 * 60, repeats: true) { [weak self] _ in
+    todayUpdateTimer = Timer.scheduledTimer(
+      withTimeInterval: 24 * 60 * 60,
+      repeats: true
+    ) { [weak self] _ in
       self?.updateTodayDate()
     }
   }
-  
+
   /// Update today date and refresh visible cells
   private func updateTodayDate() {
     let oldToday = todayDate
     todayDate = self.config.calendar.startOfDay(for: Date())
-    
+
     // Only refresh if date actually changed
     if !self.config.calendar.isDate(oldToday, inSameDayAs: todayDate) {
       DispatchQueue.main.async { [weak self] in
-        // Clear cache to ensure today styling is updated
-        self?.viewConfigs.removeAll()
+        // No need to clear lunar date cache - only affects UI styling
         self?.calendarView.reloadData()
       }
     }
   }
-  
+
   /// Cleanup today timer
   private func cleanupTodayTimer() {
     todayUpdateTimer?.invalidate()
     todayUpdateTimer = nil
-    
+
     // Remove notification observer
     NotificationCenter.default.removeObserver(
       self,
@@ -361,69 +405,49 @@ final class PickerController<Value: PickerValue>: UIViewController {
     )
   }
 
-  /// LRU cache management for view configurations
-  private func getCachedConfig(for cacheKey: String) -> DayCell.ViewConfig? {
-    guard let config = viewConfigs[cacheKey] else { return nil }
-    
-    // Move to front of access order (most recently used)
-    if let existingIndex = cacheAccessOrder.firstIndex(of: cacheKey) {
-      cacheAccessOrder.remove(at: existingIndex)
+  /// Simple cache for lunar date calculations only
+  private func getCachedLunarDate(for date: Date) -> (day: Int, month: Int)? {
+    let key = lunarCacheKey(for: date)
+    if let mem = lunarDateCache[key] {
+      return mem
     }
-    cacheAccessOrder.append(cacheKey)
-    
-    return config
+    if let persisted = LunarPersistentCache.shared.get(key) {
+      lunarDateCache[key] = persisted
+      return persisted
+    }
+    return nil
   }
-  
-  private func setCachedConfig(_ config: DayCell.ViewConfig, for cacheKey: String) {
-    // Add new config
-    viewConfigs[cacheKey] = config
-    
-    // Update access order
-    if let existingIndex = cacheAccessOrder.firstIndex(of: cacheKey) {
-      cacheAccessOrder.remove(at: existingIndex)
-    }
-    cacheAccessOrder.append(cacheKey)
-    
-    // Evict oldest if cache is full
-    while viewConfigs.count > Constants.Performance.maxCacheSize {
-      guard let oldestCacheKey = cacheAccessOrder.first else { break }
-      cacheAccessOrder.removeFirst()
-      viewConfigs.removeValue(forKey: oldestCacheKey)
+
+  private func setCachedLunarDate(
+    _ lunarDate: (day: Int, month: Int),
+    for date: Date
+  ) {
+    let key = lunarCacheKey(for: date)
+    lunarDateCache[key] = lunarDate
+    LunarPersistentCache.shared.set(lunarDate, for: key)
+
+    // Simple size limit - remove oldest entries if cache gets too large
+    if lunarDateCache.count > 1000 {
+      let sortedKeys = lunarDateCache.keys.sorted()
+      let keysToRemove = sortedKeys.prefix(200)  // Remove oldest 200 entries
+      for key in keysToRemove {
+        lunarDateCache.removeValue(forKey: key)
+      }
     }
   }
 
-  /// Updates prices for the calendar with optimized O(1) lookup
-  /// - Parameter params: Price update parameters with month and prices data
-  public func updatePrices(_ params: LDP_PriceUpdateParams) {
-    updatePricesForMonth(params)
+  private func lunarCacheKey(for date: Date) -> String {
+    let start = calendar.startOfDay(for: date)
+    let ts = start.timeIntervalSince1970
+    let tz = self.config.calendar.timeZone.secondsFromGMT(for: start)
+    return String(format: "%.0f.tz.%d", ts, tz)
   }
-  
-  /// Update prices for specific month (partial update)
-  private func updatePricesForMonth(_ params: LDP_PriceUpdateParams) {
-    // Remove old prices for this month
-    let monthPrefix = params.month
-    pricesByDate = pricesByDate.filter { !$0.key.hasPrefix(monthPrefix) }
-    
-    // Add new prices
-    for priceData in params.prices {
-      pricesByDate[priceData.date] = priceData
-    }
-    
-    // Clear ALL cache to ensure fresh data (more aggressive approach)
-    viewConfigs.removeAll()
-    
-    // Reload calendar on main thread with weak self to prevent retain cycles
-    DispatchQueue.main.async { [weak self] in
-      self?.calendarView.reloadData()
-    }
-  }
-  
-
 
   // MARK: - Private Methods
 
   private func configureUI() {
-    self.view.backgroundColor = self.config.controller.backgroundColor.toUIColor()
+    self.view.backgroundColor = self.config.controller.backgroundColor
+      .toUIColor()
     self.navigationItem.largeTitleDisplayMode = .never
     self.navigationItem.titleView = self.titleUI
     self.navigationItem.leftBarButtonItem = self.cancelBarButtonItem
@@ -440,14 +464,139 @@ final class PickerController<Value: PickerValue>: UIViewController {
       withReuseIdentifier: self.monthHeaderReuseIdentifier
     )
 
+    self.view.addSubview(self.topHeaderContainer)
+    self.topHeaderContainer.layer.insertSublayer(
+      self.topHeaderGradientLayer,
+      at: 0
+    )
+    self.topHeaderGradientLayer.colors = self.config.controller
+      .confirmGradientColors?.map { $0.toUIColor().cgColor }
+
+    self.topHeaderContainer.addSubview(self.departTitleLabel)
+    self.topHeaderContainer.addSubview(self.departDateLabel)
+    self.topHeaderContainer.addSubview(self.topHeaderDivider)
+    self.topHeaderContainer.addSubview(self.returnTitleLabel)
+    self.topHeaderContainer.addSubview(self.returnDateLabel)
+    self.topHeaderContainer.addSubview(self.leftDecorImageView)
+    self.topHeaderContainer.addSubview(self.rightDecorImageView)
+
     self.view.addSubview(self.weekView)
     self.view.addSubview(self.calendarView)
+    self.view.addSubview(self.bottomContainer)
+    self.bottomContainer.addSubview(self.bottomTopBorder)
+    self.bottomContainer.addSubview(self.confirmButton)
+    self.confirmButton.layer.insertSublayer(self.confirmGradientLayer, at: 0)
+
+    // Apply gradient colors from config (always provided)
+    self.confirmGradientLayer.colors = self.config.controller
+      .confirmGradientColors?.map { $0.toUIColor().cgColor }
   }
 
   private func configureConstraints() {
     NSLayoutConstraint.activate([
-      self.weekView.topAnchor.constraint(
+      self.topHeaderContainer.topAnchor.constraint(
         equalTo: self.view.safeAreaLayoutGuide.topAnchor
+      ),
+      self.topHeaderContainer.leftAnchor.constraint(
+        equalTo: self.view.leftAnchor
+      ),
+      self.topHeaderContainer.rightAnchor.constraint(
+        equalTo: self.view.rightAnchor
+      ),
+    ])
+
+    // Layout internal labels in header (centered per half)
+    let leftGuide = UILayoutGuide()
+    let rightGuide = UILayoutGuide()
+    self.topHeaderContainer.addLayoutGuide(leftGuide)
+    self.topHeaderContainer.addLayoutGuide(rightGuide)
+
+    NSLayoutConstraint.activate([
+      leftGuide.leadingAnchor.constraint(
+        equalTo: self.topHeaderContainer.leadingAnchor
+      ),
+      leftGuide.trailingAnchor.constraint(
+        equalTo: self.topHeaderDivider.leadingAnchor
+      ),
+      leftGuide.topAnchor.constraint(
+        equalTo: self.topHeaderContainer.topAnchor
+      ),
+      leftGuide.bottomAnchor.constraint(
+        equalTo: self.topHeaderContainer.bottomAnchor
+      ),
+
+      rightGuide.leadingAnchor.constraint(
+        equalTo: self.topHeaderDivider.trailingAnchor
+      ),
+      rightGuide.trailingAnchor.constraint(
+        equalTo: self.topHeaderContainer.trailingAnchor
+      ),
+      rightGuide.topAnchor.constraint(
+        equalTo: self.topHeaderContainer.topAnchor
+      ),
+      rightGuide.bottomAnchor.constraint(
+        equalTo: self.topHeaderContainer.bottomAnchor
+      ),
+    ])
+
+    NSLayoutConstraint.activate([
+      self.departTitleLabel.topAnchor.constraint(
+        equalTo: self.topHeaderContainer.topAnchor,
+        constant: 8
+      ),
+      self.departTitleLabel.centerXAnchor.constraint(
+        equalTo: leftGuide.centerXAnchor
+      ),
+
+      self.departDateLabel.topAnchor.constraint(
+        equalTo: self.departTitleLabel.bottomAnchor,
+        constant: 8
+      ),
+      self.departDateLabel.centerXAnchor.constraint(
+        equalTo: leftGuide.centerXAnchor
+      ),
+      self.departDateLabel.bottomAnchor.constraint(
+        equalTo: self.topHeaderContainer.bottomAnchor,
+        constant: -8
+      ),
+
+      self.topHeaderDivider.centerXAnchor.constraint(
+        equalTo: self.topHeaderContainer.centerXAnchor
+      ),
+      self.topHeaderDivider.topAnchor.constraint(
+        equalTo: self.topHeaderContainer.topAnchor,
+        constant: 8
+      ),
+      self.topHeaderDivider.bottomAnchor.constraint(
+        equalTo: self.topHeaderContainer.bottomAnchor,
+        constant: -8
+      ),
+      self.topHeaderDivider.widthAnchor.constraint(equalToConstant: 1),
+
+      self.returnTitleLabel.topAnchor.constraint(
+        equalTo: self.topHeaderContainer.topAnchor,
+        constant: 8
+      ),
+      self.returnTitleLabel.centerXAnchor.constraint(
+        equalTo: rightGuide.centerXAnchor
+      ),
+
+      self.returnDateLabel.topAnchor.constraint(
+        equalTo: self.returnTitleLabel.bottomAnchor,
+        constant: 8
+      ),
+      self.returnDateLabel.centerXAnchor.constraint(
+        equalTo: rightGuide.centerXAnchor
+      ),
+      self.returnDateLabel.bottomAnchor.constraint(
+        equalTo: self.topHeaderContainer.bottomAnchor,
+        constant: -8
+      ),
+    ])
+
+    NSLayoutConstraint.activate([
+      self.weekView.topAnchor.constraint(
+        equalTo: self.topHeaderContainer.bottomAnchor
       ),
       self.weekView.leftAnchor.constraint(
         equalTo: self.view.leftAnchor,
@@ -457,6 +606,31 @@ final class PickerController<Value: PickerValue>: UIViewController {
         equalTo: self.view.rightAnchor,
         constant: -Constants.Layout.weekViewSidePadding
       ),
+    ])
+
+    // Decorative images constraints (absolute positions)
+    NSLayoutConstraint.activate([
+      self.leftDecorImageView.leftAnchor.constraint(
+        equalTo: self.topHeaderContainer.leftAnchor,
+        constant: 0
+      ),
+      self.leftDecorImageView.topAnchor.constraint(
+        equalTo: self.topHeaderContainer.topAnchor,
+        constant: 0
+      ),
+      self.leftDecorImageView.widthAnchor.constraint(equalToConstant: 40),
+      self.leftDecorImageView.heightAnchor.constraint(equalToConstant: 40),
+
+      self.rightDecorImageView.rightAnchor.constraint(
+        equalTo: self.topHeaderContainer.rightAnchor,
+        constant: 0
+      ),
+      self.rightDecorImageView.topAnchor.constraint(
+        equalTo: self.topHeaderContainer.topAnchor,
+        constant: 0
+      ),
+      self.rightDecorImageView.widthAnchor.constraint(equalToConstant: 40),
+      self.rightDecorImageView.heightAnchor.constraint(equalToConstant: 40),
     ])
 
     NSLayoutConstraint.activate([
@@ -474,12 +648,54 @@ final class PickerController<Value: PickerValue>: UIViewController {
     ])
 
     NSLayoutConstraint.activate([
+      self.bottomContainer.leftAnchor.constraint(equalTo: self.view.leftAnchor),
+      self.bottomContainer.rightAnchor.constraint(
+        equalTo: self.view.rightAnchor
+      ),
+      self.bottomContainer.bottomAnchor.constraint(
+        equalTo: self.view.safeAreaLayoutGuide.bottomAnchor
+      ),
+    ])
+
+    NSLayoutConstraint.activate([
+      self.bottomTopBorder.topAnchor.constraint(
+        equalTo: self.bottomContainer.topAnchor
+      ),
+      self.bottomTopBorder.leftAnchor.constraint(
+        equalTo: self.bottomContainer.leftAnchor
+      ),
+      self.bottomTopBorder.rightAnchor.constraint(
+        equalTo: self.bottomContainer.rightAnchor
+      ),
+      self.bottomTopBorder.heightAnchor.constraint(equalToConstant: 1.0),
+    ])
+
+    NSLayoutConstraint.activate([
+      self.confirmButton.leftAnchor.constraint(
+        equalTo: self.bottomContainer.leftAnchor,
+        constant: 12
+      ),
+      self.confirmButton.rightAnchor.constraint(
+        equalTo: self.bottomContainer.rightAnchor,
+        constant: -12
+      ),
+      self.confirmButton.topAnchor.constraint(
+        equalTo: self.bottomContainer.topAnchor,
+        constant: 12
+      ),
+      self.confirmButton.bottomAnchor.constraint(
+        equalTo: self.bottomContainer.bottomAnchor,
+        constant: -4
+      ),
+    ])
+
+    NSLayoutConstraint.activate([
       self.calendarView.bottomAnchor.constraint(
-        equalTo: self.view.bottomAnchor
+        equalTo: self.bottomContainer.topAnchor
       )
     ])
   }
-  
+
   private func setupCalendarContentInsets() {
     self.calendarView.contentInset.bottom = 20
     self.calendarView.verticalScrollIndicatorInsets.bottom = 20
@@ -487,17 +703,18 @@ final class PickerController<Value: PickerValue>: UIViewController {
 
   private func configureInitialState() {
     self.value = self.initialValue
-    if let date = self.value as? Date {
-      self.calendarView.selectDates([date])
-      self.calendarView.scrollToHeaderForDate(date)
-    } else if let rangeValue = self.value as? PickerRange {
+    if let rangeValue = self.value as? PickerRange {
       self.selectRange(rangeValue, in: self.calendarView)
       self.calendarView.scrollToHeaderForDate(rangeValue.fromDate)
+      setConfirmButtonEnabled(true)
+      updateTopHeader(with: rangeValue)
     } else {
       let nowDate = Date()
       let targetDate = self.privateMaximumDate ?? nowDate
       let scrollDate = targetDate < nowDate ? targetDate : nowDate
       self.calendarView.scrollToHeaderForDate(scrollDate)
+      setConfirmButtonEnabled(false)
+      updateTopHeader(with: nil)
     }
   }
 
@@ -508,23 +725,19 @@ final class PickerController<Value: PickerValue>: UIViewController {
     indexPath: IndexPath
   ) {
     guard let cell = cell as? DayCell else { return }
-    
+
     cell.applyConfig(self.config)
-    
-    // Create cache key that includes selection state to avoid stale cache
-    let cacheKey = createCacheKey(for: indexPath, cellState: cellState, date: date)
-    
-    if let cachedConfig = getCachedConfig(for: cacheKey) {
-      cell.configure(for: cachedConfig)
-    } else {
-      let newConfig = createCellConfig(for: cellState, date: date)
-      setCachedConfig(newConfig, for: cacheKey)
-      cell.configure(for: newConfig)
-    }
+
+    // Always create fresh config to avoid UI state cache issues
+    // Only lunar date calculation is cached separately
+    let newConfig = createCellConfig(for: cellState, date: date)
+    cell.configure(for: newConfig)
   }
-  
+
   /// Creates cell configuration with optimized price lookup
-  private func createCellConfig(for cellState: CellState, date: Date) -> DayCell.ViewConfig {
+  private func createCellConfig(for cellState: CellState, date: Date)
+    -> DayCell.ViewConfig
+  {
     var config = DayCell.makeViewConfig(
       for: cellState,
       minimumDate: self.privateMinimumDate,
@@ -542,59 +755,55 @@ final class PickerController<Value: PickerValue>: UIViewController {
 
       // Check if this is today
       let isToday = self.config.calendar.isDate(date, inSameDayAs: todayDate)
-      
+
       // Configure date label color and font weight - today gets blue color and medium weight
       if isToday {
         config.dateLabelColor = ColorWrapper.systemBlue
-        config.dateLabelFontWeight = .medium
+        config.dateLabelFontWeight = UIFont.Weight.medium
       } else {
-        config.dateLabelColor = self.config.calendar.isDateInWeekend(date)
+        config.dateLabelColor =
+          self.config.calendar.isDateInWeekend(date)
           ? self.config.dayCell.weekendLabelColor
           : self.config.dayCell.dateLabelColor
-        config.dateLabelFontWeight = .regular
+        config.dateLabelFontWeight = UIFont.Weight.regular
       }
 
       // Configure lunar date
       configureLunarDate(for: &config, date: date)
-      
-      // Configure price information if needed
-      if shouldShowPrices {
-        configurePriceInfo(for: &config, date: date)
-      } else {
-        // Ensure price is cleared when prices are disabled
-        config.priceLabelText = ""
-      }
+
     }
 
     return config
   }
-  
-  /// Configures lunar date information for the cell
-  private func configureLunarDate(for config: inout DayCell.ViewConfig, date: Date) {
-    let lunarDate = getVietnameseLunarDate(date, self.config.calendar.timeZone)
-    
-    config.lunarDateLabelText = lunarDate.day == 1
+
+  /// Configures lunar date information for the cell with caching
+  private func configureLunarDate(
+    for config: inout DayCell.ViewConfig,
+    date: Date
+  ) {
+    // Try to get from cache first
+    let lunarDate: (day: Int, month: Int)
+    if let cached = getCachedLunarDate(for: date) {
+      lunarDate = cached
+    } else {
+      // Calculate and cache the result
+      let calculated = getVietnameseLunarDate(
+        date,
+        self.config.calendar.timeZone
+      )
+      lunarDate = (day: calculated.day, month: calculated.month)
+      setCachedLunarDate(lunarDate, for: date)
+    }
+
+    config.lunarDateLabelText =
+      lunarDate.day == 1
       ? "\(lunarDate.day)/\(lunarDate.month)"
       : "\(lunarDate.day)"
-    
-    config.lunarDateLabelColor = lunarDate.day == 1
+
+    config.lunarDateLabelColor =
+      lunarDate.day == 1
       ? self.config.dayCell.specialDateLabelColor
       : self.config.dayCell.lunarDateLabelColor
-  }
-  
-  /// Configures price information with O(1) lookup
-  private func configurePriceInfo(for config: inout DayCell.ViewConfig, date: Date) {
-    let normalizedDate = date.startOfDay(in: self.config.calendar)
-    let dateKey = dateKeyFormatter.string(from: normalizedDate)
-    
-    if let priceData = pricesByDate[dateKey] {
-      config.priceLabelText = formatPrice(priceData.price)
-      config.priceLabelColor = priceData.isCheapest == true
-        ? self.config.dayCell.cheapestPriceLabelColor
-        : self.config.dayCell.priceLabelColor
-    } else {
-      config.priceLabelText = ""
-    }
   }
 
   // MARK: - Actions
@@ -616,32 +825,20 @@ final class PickerController<Value: PickerValue>: UIViewController {
     self.navigationController?.dismiss(animated: true)
   }
 
+  @objc
+  private func confirmTapped() {
+    self.done()
+  }
+
   private func selectValue(_ value: Value?, in calendar: JTACMonthView) {
-    if let date = value as? Date {
-      calendar.selectDates([date])
-    } else if let range = value as? PickerRange {
+    if let range = value as? PickerRange {
       self.selectRange(range, in: calendar)
     }
   }
 
   // MARK: - Range Selection Logic
-  
+
   internal func handleDateTap(in calendar: JTACMonthView, date: Date) {
-    switch Value.mode {
-    case .single:
-      handleSingleDateSelection(date: date, calendar: calendar)
-    case .range:
-      handleRangeDateSelection(date: date, calendar: calendar)
-    }
-  }
-  
-  private func handleSingleDateSelection(date: Date, calendar: JTACMonthView) {
-    self.value = date as? Value
-    self.selectValue(date as? Value, in: calendar)
-    done()
-  }
-  
-  private func handleRangeDateSelection(date: Date, calendar: JTACMonthView) {
     let dateHelper = DateRangeHelper(calendar: self.config.calendar)
     let currentRange = self.value as? PickerRange
     let newRange = dateHelper.calculateNewRange(
@@ -649,38 +846,34 @@ final class PickerController<Value: PickerValue>: UIViewController {
       selectedDate: date,
       hasInitialValue: self.initialValue != nil
     )
-    
+
     // Check if this is a new from date selection
     // This happens when:
     // 1. No current range (first selection)
     // 2. Current range exists but we're starting a new range (different from date)
-    let isNewFromDateSelection = !newRange.shouldComplete && (
-      currentRange == nil || 
-      !newRange.range.fromDate.isInSameDay(in: self.config.calendar, date: currentRange!.fromDate)
-    )
-    
-    // Call onSelectFromDate callback if this is a new from date selection
-    if isNewFromDateSelection, let onSelectFromDate = self.onSelectFromDate {
-      let dateConverter = DateConverter()
-      let timeZone = self.config.calendar.timeZone
-      
-      let fromDateString = dateConverter.stringFromDate(newRange.range.fromDate, timeZone: timeZone)
-      let currentlyVisibleMonths = getCurrentlyVisibleMonths()
-      
-      onSelectFromDate(fromDateString, currentlyVisibleMonths)
-    }
-    
+    let isNewFromDateSelection =
+      !newRange.shouldComplete
+      && (currentRange == nil
+        || !newRange.range.fromDate.isInSameDay(
+          in: self.config.calendar,
+          date: currentRange!.fromDate
+        ))
+
     if newRange.shouldComplete {
-      // Range is complete - update value and dismiss
+      // Range is complete - update value and enable confirm
       self.value = newRange.range as? Value
-      done()
+
+      // THÊM DÒNG NÀY: Cập nhật UI để hiển thị range selection
+      self.selectValue(newRange.range as? Value, in: calendar)
+
+      setConfirmButtonEnabled(true)
+      updateTopHeader(with: newRange.range)
     } else {
       // Range not complete - update UI for continued selection
       if isNewFromDateSelection {
         // Clear all selections first to avoid visual conflicts
         calendar.deselectAllDates(triggerSelectionDelegate: false)
-        // Clear cache to ensure fresh rendering for new from date
-        viewConfigs.removeAll()
+        // No need to clear cache - UI state is not cached
         // Force reload and then update value + selection
         DispatchQueue.main.async { [weak self] in
           calendar.reloadData()
@@ -696,52 +889,111 @@ final class PickerController<Value: PickerValue>: UIViewController {
         self.value = newRange.range as? Value
         self.selectValue(newRange.range as? Value, in: calendar)
       }
+      setConfirmButtonEnabled(false)
     }
-  }
-
-  private func formatPrice(_ price: Double) -> String {
-    let millions = price / 1_000_000
-    if millions > 1 {
-      return String(format: "%.2ftr", millions)
-    }
-
-    let k = price / 1_000
-    return String(format: "%.0fk", k)
   }
 
   private func selectRange(_ range: PickerRange, in calendar: JTACMonthView) {
     calendar.deselectAllDates(triggerSelectionDelegate: false)
     calendar.selectDates(
       from: range.fromDate,
-      to: range.toDate,
+      to: range.toDate ?? range.fromDate,
       triggerSelectionDelegate: true,
       keepSelectionIfMultiSelectionAllowed: false
     )
     // Remove reloadItems() call as it overrides the selection state set by selectDates()
     // The triggerSelectionDelegate: true above will properly configure the cells
+    updateTopHeader(with: range)
   }
 
-  // Note: Selective cache invalidation methods removed as they are no longer needed.
-  // Cache key now includes selection state, so cache automatically misses when selection changes.
-
-  /// Creates a unique cache key that includes selection state to avoid stale cache
-  private func createCacheKey(for indexPath: IndexPath, cellState: CellState, date: Date) -> String {
-    let selectionState = cellState.isSelected ? "S" : "U"
-    
-    // Use timeIntervalSince1970 for performance (faster than dateFormatter)
-    let dateKey = String(format: "%.0f", date.timeIntervalSince1970)
-    
-    // Check if this date is today for cache key
-    let isToday = self.config.calendar.isDate(date, inSameDayAs: todayDate)
-    let todayState = isToday ? "T" : "N"
-    
-    // Enhanced cache key: date + selection state + belongs to current month + today state
-    return "\(dateKey)|\(selectionState)|\(cellState.dateBelongsTo == .thisMonth ? "M" : "O")|\(todayState)"
-  }
+  // Note: UI state cache removed - only lunar date calculations are cached
+  // This eliminates all cache-related UI bugs while maintaining performance for expensive lunar calculations
 
   @objc
   private func handleAppBecameActive() {
     updateTodayDate()
+  }
+
+  private func setConfirmButtonEnabled(_ enabled: Bool) {
+    self.confirmButton.isEnabled = enabled
+    self.confirmButton.alpha = enabled ? 1.0 : 0.7
+  }
+
+  private func updateTopHeader(with range: PickerRange?) {
+    let tz = self.config.calendar.timeZone
+    let formatter = DateFormatter()
+    formatter.locale = self.config.calendar.locale
+    formatter.timeZone = tz
+    formatter.dateFormat = "EEEE, dd MMMM yyyy"
+
+    if let range = range {
+      // From: show if available
+      self.departDateLabel.text = formatter.string(from: range.fromDate)
+      // To: show only if not nil
+      if let toDate = range.toDate {
+        self.returnDateLabel.text = formatter.string(from: toDate)
+      } else {
+        self.returnDateLabel.text = self.config.controller.notSelectedText
+      }
+    } else {
+      self.departDateLabel.text = self.config.controller.notSelectedText
+      self.returnDateLabel.text = self.config.controller.notSelectedText
+    }
+  }
+
+  override public func viewDidLayoutSubviews() {
+    super.viewDidLayoutSubviews()
+    self.confirmGradientLayer.frame = self.confirmButton.bounds
+    self.confirmGradientLayer.cornerRadius =
+      self.confirmButton.layer.cornerRadius
+    self.confirmGradientLayer.masksToBounds = true
+
+    self.topHeaderGradientLayer.frame = self.topHeaderContainer.bounds
+    self.topHeaderContainer.setNeedsLayout()
+    self.topHeaderContainer.layoutIfNeeded()
+  }
+
+  // MARK: - Cache Prewarm
+
+  /// Pre-calculate lunar dates for a range of months and persist them to the on-disk cache.
+  /// This runs on a background queue and does not modify the in-memory cache to avoid contention.
+  private func prewarmLunarCache(monthsBefore: Int, monthsAfter: Int) {
+    let calendar = self.config.calendar
+    let timeZone = calendar.timeZone
+    let now = Date()
+
+    DispatchQueue.global(qos: .utility).async { [weak self] in
+      guard let self = self else { return }
+
+      let startOffset = -abs(monthsBefore)
+      let endOffset = abs(monthsAfter)
+
+      if startOffset > endOffset { return }
+
+      for offset in startOffset...endOffset {
+        guard
+          let monthDate = calendar.date(
+            byAdding: .month,
+            value: offset,
+            to: now
+          )
+        else { continue }
+        let startOfMonth = monthDate.startOfMonth(in: calendar)
+        let endOfMonth = monthDate.endOfMonth(in: calendar)
+
+        var cursor = startOfMonth
+        while cursor <= endOfMonth {
+          let key = self.lunarCacheKey(for: cursor)
+          if LunarPersistentCache.shared.get(key) == nil {
+            let ld = getVietnameseLunarDate(cursor, timeZone)
+            LunarPersistentCache.shared.set((ld.day, ld.month), for: key)
+          }
+          guard let next = calendar.date(byAdding: .day, value: 1, to: cursor)
+          else { break }
+          cursor = next
+        }
+      }
+    }
   }
 }
 
@@ -750,10 +1002,16 @@ final class PickerController<Value: PickerValue>: UIViewController {
 extension PickerConfig {
   public struct PickerController {
     public var title = ""
-    public var cancelButtonTitle = "Cancel"
     public var cancelColor = ColorWrapper.systemBlue
     public var titleColor = ColorWrapper.customBlack
     public var backgroundColor = ColorWrapper.customWhite
+    public var confirmGradientColors: [ColorWrapper]? = nil
+    public var secondaryTextColor: ColorWrapper = ColorWrapper.customBlack
+    public var fromText: String = "Ngày đi"
+    public var toText: String = "Ngày về"
+    public var submitText: String = "Xác nhận"
+    public var notSelectedText: String = "Chưa chọn"
+    public var borderColor: ColorWrapper = ColorWrapper.systemBlue
   }
 }
 
@@ -762,56 +1020,81 @@ extension PickerConfig {
 /// Helper class to manage date range selection logic
 private struct DateRangeHelper {
   let calendar: Calendar
-  
+
   struct RangeResult {
     let range: PickerRange
     let shouldComplete: Bool
   }
-  
+
   func calculateNewRange(
     currentRange: PickerRange?,
     selectedDate: Date,
     hasInitialValue: Bool
   ) -> RangeResult {
-    
+
     guard let currentValue = currentRange else {
       return RangeResult(
         range: .from(
           selectedDate.startOfDay(in: calendar),
-          to: selectedDate.startOfDay(in: calendar)
+          to: nil
         ),
         shouldComplete: false
       )
     }
-    
-    let rangeSelected = !currentValue.fromDate.isInSameDay(date: currentValue.toDate)
-    
+
+    // Range is complete if toDate is not nil
+    let rangeSelected = currentValue.toDate != nil
+
     // Handle initial value case
     if !rangeSelected && hasInitialValue {
-      return handleInitialValueCase(currentValue: currentValue, selectedDate: selectedDate)
+      return handleInitialValueCase(
+        currentValue: currentValue,
+        selectedDate: selectedDate
+      )
     }
-    
-    // Handle range already selected case
+
+    // Handle range already selected case (including completed same-day range)
     if rangeSelected {
+      // Begin a new selection from the newly selected date (incomplete)
       return RangeResult(
         range: .from(
           selectedDate.startOfDay(in: calendar),
-          to: selectedDate.endOfDay(in: calendar)
+          to: nil
         ),
         shouldComplete: false
       )
     }
-    
-    // Handle same day selections
-    return handleSameDaySelection(currentValue: currentValue, selectedDate: selectedDate)
-  }
-  
-  private func handleInitialValueCase(currentValue: PickerRange, selectedDate: Date) -> RangeResult {
+
+    // Simple rule: if selectedDate < from -> swap (new from = selected, to = old from)
     if selectedDate < currentValue.fromDate {
       return RangeResult(
         range: .from(
           selectedDate.startOfDay(in: calendar),
-          to: selectedDate.startOfDay(in: calendar)
+          to: currentValue.fromDate.endOfDay(in: calendar)
+        ),
+        shouldComplete: true
+      )
+    }
+
+    // Otherwise set toDate to selected (complete), even if same-day
+    return RangeResult(
+      range: .from(
+        currentValue.fromDate,
+        to: selectedDate.endOfDay(in: calendar)
+      ),
+      shouldComplete: true
+    )
+  }
+
+  private func handleInitialValueCase(
+    currentValue: PickerRange,
+    selectedDate: Date
+  ) -> RangeResult {
+    if selectedDate < currentValue.fromDate {
+      return RangeResult(
+        range: .from(
+          selectedDate.startOfDay(in: calendar),
+          to: nil
         ),
         shouldComplete: false
       )
@@ -825,48 +1108,6 @@ private struct DateRangeHelper {
       )
     }
   }
-  
-  private func handleSameDaySelection(currentValue: PickerRange, selectedDate: Date) -> RangeResult {
-    // Same day as from date
-    if selectedDate.isInSameDay(in: calendar, date: currentValue.fromDate) {
-      return RangeResult(
-        range: .from(
-          currentValue.fromDate,
-          to: selectedDate.endOfDay(in: calendar)
-        ),
-        shouldComplete: true
-      )
-    }
-    
-    // Same day as to date
-    if selectedDate.isInSameDay(in: calendar, date: currentValue.toDate) {
-      return RangeResult(
-        range: .from(
-          selectedDate.startOfDay(in: calendar),
-          to: currentValue.toDate
-        ),
-        shouldComplete: true
-      )
-    }
-    
-    // Date before from date
-    if selectedDate < currentValue.fromDate {
-      return RangeResult(
-        range: .from(
-          selectedDate.startOfDay(in: calendar),
-          to: selectedDate.endOfDay(in: calendar)
-        ),
-        shouldComplete: false
-      )
-    }
-    
-    // Date after from date
-    return RangeResult(
-      range: .from(
-        currentValue.fromDate,
-        to: selectedDate.endOfDay(in: calendar)
-      ),
-      shouldComplete: true
-    )
-  }
+
+
 }
