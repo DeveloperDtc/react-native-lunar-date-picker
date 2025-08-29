@@ -17,13 +17,17 @@ final class PickerController<Value: PickerValue>: UIViewController {
 
   /// Cancel button in navigation bar
   private lazy var cancelBarButtonItem: UIBarButtonItem = {
-    let barButtonItem = UIBarButtonItem(
-      image: UIImage(named: "location-cross"),
-      style: .plain,
-      target: self,
-      action: #selector(self.cancel)
-    )
-    barButtonItem.tintColor = self.config.controller.cancelColor.toUIColor()
+    let button = UIButton(type: .system)
+    button.translatesAutoresizingMaskIntoConstraints = false
+    let image = UIImage(named: "location_cross")?.withRenderingMode(.alwaysTemplate)
+    button.setImage(image, for: .normal)
+    button.tintColor = self.config.controller.cancelColor.toUIColor()
+    NSLayoutConstraint.activate([
+      button.widthAnchor.constraint(equalToConstant: 20),
+      button.heightAnchor.constraint(equalToConstant: 20),
+    ])
+    button.addTarget(self, action: #selector(self.cancel), for: .touchUpInside)
+    let barButtonItem = UIBarButtonItem(customView: button)
     return barButtonItem
   }()
 

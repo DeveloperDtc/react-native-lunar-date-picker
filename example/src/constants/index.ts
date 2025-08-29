@@ -24,7 +24,7 @@ export const PICKER_CONFIG = {
       weekViewBackgroundColor: '#F3F4F6',
       selectedBackgroundColor: '#3B82F6',
       gradientColors: ['#004F65', '#006885'],
-      secondColor: '##FBAF1A',
+      secondColor: '#FBAF1A',
       borderColor: '#E5E7EB',
     },
     dark: {
@@ -41,7 +41,7 @@ export const PICKER_CONFIG = {
       weekViewBackgroundColor: '#000000',
       selectedBackgroundColor: '#3399ff',
       gradientColors: ['#004F65', '#006885'],
-      secondColor: '##FBAF1A',
+      secondColor: '#FBAF1A',
       borderColor: '#E5E7EB',
     },
   },

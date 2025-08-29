@@ -12,7 +12,6 @@ import android.widget.TextView
 import com.kizitonwose.calendar.core.CalendarDay
 import com.kizitonwose.calendar.core.DayPosition
 import com.kizitonwose.calendar.view.ViewContainer
-import com.margelo.nitro.lunardatepicker.LDP_PriceData
 import com.margelo.nitro.lunardatepicker.constants.DataConstants
 import com.margelo.nitro.lunardatepicker.constants.LayoutConstants
 import com.margelo.nitro.lunardatepicker.constants.UIConstants
@@ -25,22 +24,17 @@ import com.margelo.nitro.lunardatepicker.utils.ObjectPoolManager
 import java.time.LocalDate
 import java.time.ZoneId
 
-/**
- * ViewHolder for day cells in the calendar
- */
 class DayViewHolder(
   view: View,
   private val config: PickerConfig,
   private val dateConverter: DateConverter,
   private val timeZone: ZoneId,
   private val isDateEnabled: (LocalDate) -> Boolean,
-  private val formatPrice: (Double) -> String,
   private val onDateClick: (LocalDate) -> Unit
 ) : ViewContainer(view) {
 
   private lateinit var dayText: TextView
   private lateinit var lunarText: TextView
-  private lateinit var priceText: TextView
   private lateinit var rootFrame: FrameLayout
   private lateinit var leftRangeView: View
   private lateinit var rightRangeView: View
@@ -48,10 +42,7 @@ class DayViewHolder(
 
   var selectedFromDate: LocalDate? = null
   var selectedToDate: LocalDate? = null
-  var pricesByDate: Map<String, LDP_PriceData> = emptyMap()
-  var shouldShowPrices: Boolean = false
 
-  // Object pooling for memory optimization
   private var currentDrawable: GradientDrawable? = null
 
   companion object {
@@ -124,11 +115,6 @@ class DayViewHolder(
       textSize = LayoutConstants.TextSize.LUNAR_TEXT
     }
 
-    priceText = TextView(context).apply {
-      gravity = Gravity.CENTER
-      textSize = LayoutConstants.TextSize.PRICE_TEXT
-    }
-
     selectionContainer = LinearLayout(context).apply {
       orientation = LinearLayout.VERTICAL
       gravity = Gravity.CENTER
@@ -142,7 +128,6 @@ class DayViewHolder(
     selectionContainer.addView(lunarText)
 
     cellVertical.addView(selectionContainer)
-    cellVertical.addView(priceText)
 
     rootFrame.addView(rangeContainer)
     rootFrame.addView(cellVertical)
@@ -166,7 +151,6 @@ class DayViewHolder(
   }
 
   private fun resetViews() {
-    // Release drawable back to pool before clearing
     currentDrawable?.let { drawable ->
       ObjectPoolManager.gradientDrawablePool.release(drawable)
       currentDrawable = null
@@ -185,44 +169,16 @@ class DayViewHolder(
       alpha = UIConstants.Alpha.FULLY_VISIBLE
     }
 
-    // Calculate lunar date info once and use for both text and color
     val lunarInfo = getLunarDateInfo(data.date)
     lunarText.apply {
       text = lunarInfo.text
       setTextColor(lunarInfo.color)
     }
 
-    bindPriceData(data.date)
-
     if (!isDateEnabled(data.date)) {
       dayText.alpha = UIConstants.Alpha.DISABLED_DATE
     } else {
       applyDateSelection(data.date)
-    }
-  }
-
-  @SuppressLint("DefaultLocale")
-  private fun bindPriceData(date: LocalDate) {
-    if (shouldShowPrices) {
-      val dateKey = String.format(
-        DataConstants.Format.DATE_KEY,
-        date.year,
-        date.monthValue,
-        date.dayOfMonth
-      )
-      pricesByDate[dateKey]?.let { priceData ->
-        priceText.apply {
-          text = formatPrice(priceData.price)
-          setTextColor(
-            if (priceData.isCheapest == true) config.dayCell.cheapestPriceLabelColor
-            else config.dayCell.priceLabelColor
-          )
-        }
-      } ?: run {
-        priceText.text = ""
-      }
-    } else {
-      priceText.text = ""
     }
   }
 
@@ -264,7 +220,6 @@ class DayViewHolder(
   private fun bindInDateAndOutDate(data: CalendarDay) {
     dayText.text = ""
     lunarText.text = ""
-    priceText.text = ""
     selectionContainer.background = null
 
     if (selectedFromDate != null && selectedToDate != null) {
@@ -293,13 +248,11 @@ class DayViewHolder(
   }
 
   private fun applySelectedCircle() {
-    // Use object pooling to reduce memory allocation
     val circle = ObjectPoolManager.gradientDrawablePool.acquire().apply {
       shape = GradientDrawable.OVAL
       setColor(config.calendar.selectedBackgroundColor)
     }
     
-    // Keep reference to release later
     currentDrawable = circle
     
     selectionContainer.background = circle
@@ -317,31 +270,22 @@ class DayViewHolder(
     }
   }
 
-  /**
-   * Data class to hold lunar date display information
-   */
   private data class LunarDateInfo(
     val text: String,
     val color: Int
   )
 
-  /**
-   * Calculates lunar date info (text and color) in a single call for optimal performance
-   * Returns special color for lunar days 1 and 15, normal color otherwise
-   */
   @SuppressLint("DefaultLocale")
   private fun getLunarDateInfo(date: LocalDate): LunarDateInfo {
     return try {
       val lunarDate = dateConverter.getVietnameseLunarDate(date, timeZone)
       
-      // Generate text
       val text = if (lunarDate.day == DataConstants.Numeric.FIRST_DAY_OF_MONTH) {
         String.format(DataConstants.Format.LUNAR_FIRST_DAY, lunarDate.day, lunarDate.month)
       } else {
         String.format(DataConstants.Format.LUNAR_OTHER_DAY, lunarDate.day)
       }
       
-      // Determine color based on special days
       val color = when (lunarDate.day) {
         DataConstants.Numeric.FIRST_DAY_OF_MONTH, 
         DataConstants.Numeric.FIFTEENTH_DAY_OF_MONTH -> config.dayCell.specialDateLabelColor
@@ -350,16 +294,11 @@ class DayViewHolder(
       
       LunarDateInfo(text, color)
     } catch (_: Exception) {
-      // Fallback calculation if lunar converter fails
       val fallbackText = "${date.dayOfMonth % DataConstants.Numeric.LUNAR_DAY_MOD}"
       LunarDateInfo(fallbackText, config.dayCell.lunarDateLabelColor)
     }
   }
 
-  /**
-   * Cleanup method to release pooled resources
-   * Should be called when ViewHolder is no longer needed
-   */
   fun cleanup() {
     currentDrawable?.let { drawable ->
       ObjectPoolManager.gradientDrawablePool.release(drawable)

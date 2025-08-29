@@ -14,8 +14,7 @@ data class PickerConfig(
   val monthHeader: MonthHeaderConfig = MonthHeaderConfig(),
   val weekView: WeekViewConfig = WeekViewConfig(),
   val calendar: CalendarConfig = CalendarConfig(),
-  val yearRangeOffset: Int = 100,
-  val monthVisibleDebounceDelaySeconds: Double = 0.6
+  val yearRangeOffset: Int = 100
 ) : Serializable {
   companion object {
     val default = PickerConfig()
@@ -28,9 +27,17 @@ data class PickerConfig(
 data class ControllerConfig(
   var title: String = "Select Date",
   var cancelButtonTitle: String = "Cancel",
+  var submitText: String = "Confirm",
+  var fromText: String = "Ngày đi",
+  var toText: String = "Ngày về",
+  var notSelectedText: String = "Chưa chọn",
   var backgroundColor: Int = Color.WHITE,
   var titleColor: Int = Color.BLACK,
-  var cancelColor: Int = Color.BLUE
+  var cancelColor: Int = Color.BLUE,
+  var secondaryTextColor: Int = Color.BLACK,
+  var borderColor: Int = "#E5E7EB".toColorInt(),
+  var confirmGradientColors: IntArray = intArrayOf(Color.BLACK, Color.DKGRAY),
+  var selectedTextColor: Int = Color.WHITE
 ) : Serializable
 
 /**
@@ -41,8 +48,7 @@ data class DayCellConfig(
   var weekendLabelColor: Int = "#FF9500".toColorInt(), // Orange like iOS
   var lunarDateLabelColor: Int = "#8E8E93".toColorInt(), // iOS secondary label color
   var specialDateLabelColor: Int = "#FF9500".toColorInt(), // Orange for special dates (like first day of lunar month)
-  var priceLabelColor: Int = Color.BLACK,
-  var cheapestPriceLabelColor: Int = "#34C759".toColorInt(), // iOS green
+  
   var rangeBackgroundColor: Int = "#E5F3FF".toColorInt(), // Light blue for range
   var selectedBackgroundColor: Int = "#007AFF".toColorInt(), // iOS blue
   var selectedTextColor: Int = Color.WHITE

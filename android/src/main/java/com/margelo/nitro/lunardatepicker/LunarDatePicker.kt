@@ -39,11 +39,7 @@ class LunarDatePicker : HybridLunarDatePickerSpec() {
    */
   override fun configure(config: LDP_ConfigParams) {
     try {
-      // Validate configuration using cache service
-      val validationResult = configurationCacheService.validateConfiguration(config)
-      if (validationResult is ConfigurationCacheService.ValidationResult.Invalid) {
-        throw LunarDatePickerException.InvalidConfiguration(validationResult.error)
-      }
+      
 
       // Apply configuration to coordinator
       coordinator.configure(config)
@@ -79,17 +75,7 @@ class LunarDatePicker : HybridLunarDatePickerSpec() {
     }
   }
 
-  /**
-   * Updates prices for the currently displayed date picker
-   * @param params Price update parameters with mode and data
-   */
-  override fun updatePrices(params: LDP_PriceUpdateParams) {
-    try {
-      coordinator.updatePrices(params)
-    } catch (e: Exception) {
-      Log.e(TAG, "Failed to update prices: ${e.message}", e)
-    }
-  }
+  
 
   // MARK: - Private Methods
 
@@ -104,8 +90,7 @@ class LunarDatePicker : HybridLunarDatePickerSpec() {
       // Preload lunar date cache for faster calculations
       MemoryOptimizer.preloadLunarDateCache(dateConverter)
 
-      // Log configuration cache statistics
-      logConfigurationCacheStats()
+      
 
       Log.d(TAG, "Performance optimizations initialized")
     } catch (e: Exception) {
@@ -114,20 +99,7 @@ class LunarDatePicker : HybridLunarDatePickerSpec() {
     }
   }
 
-  /**
-   * Logs configuration cache statistics for performance monitoring
-   */
-  private fun logConfigurationCacheStats() {
-    try {
-      val stats = configurationCacheService.getCacheStats()
-      Log.i(TAG, "Configuration Cache Stats: $stats")
-
-      // Log comprehensive cache statistics
-      MemoryOptimizer.logAllCacheStats()
-    } catch (e: Exception) {
-      Log.w(TAG, "Failed to get configuration cache stats", e)
-    }
-  }
+  
 
   /**
    * Validates the presentation parameters
@@ -174,16 +146,5 @@ class LunarDatePicker : HybridLunarDatePickerSpec() {
     }
   }
 
-  /**
-   * Validates if a string is a valid hex color
-   * @param hex Hex color string to validate
-   * @param fieldName Name of the field for error messaging
-   * @throws LunarDatePickerException.InvalidConfiguration if not a valid hex color
-   */
-  private fun validateHexColor(hex: String, fieldName: String) {
-    val hexRegex = "^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{8})$".toRegex()
-    if (!hexRegex.matches(hex)) {
-      throw LunarDatePickerException.InvalidConfiguration("Invalid hex color for $fieldName: $hex")
-    }
-  }
+  
 }

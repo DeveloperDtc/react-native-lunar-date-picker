@@ -2,11 +2,19 @@ package com.margelo.nitro.lunardatepicker.ui.fragments
 
 import android.annotation.SuppressLint
 import android.app.Dialog
+import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
-import android.util.Log
+import android.view.Gravity
 import android.view.View
+import android.view.ViewGroup
+import android.widget.Button
 import android.widget.FrameLayout
+import android.widget.ImageView
 import android.widget.LinearLayout
+import android.widget.TextView
+import androidx.core.view.doOnLayout
+import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialog
@@ -17,8 +25,6 @@ import com.kizitonwose.calendar.view.CalendarView
 import com.kizitonwose.calendar.view.MarginValues
 import com.kizitonwose.calendar.view.MonthDayBinder
 import com.kizitonwose.calendar.view.MonthHeaderFooterBinder
-import com.margelo.nitro.lunardatepicker.LDP_PickerMode
-import com.margelo.nitro.lunardatepicker.LDP_PriceData
 import com.margelo.nitro.lunardatepicker.LDP_Range
 import com.margelo.nitro.lunardatepicker.R
 import com.margelo.nitro.lunardatepicker.constants.DataConstants
@@ -26,56 +32,48 @@ import com.margelo.nitro.lunardatepicker.constants.LayoutConstants
 import com.margelo.nitro.lunardatepicker.models.DateSelection
 import com.margelo.nitro.lunardatepicker.models.PickerConfig
 import com.margelo.nitro.lunardatepicker.models.SerializableRange
-import com.margelo.nitro.lunardatepicker.repositories.PriceRepository
 import com.margelo.nitro.lunardatepicker.ui.builders.UIBuilder
 import com.margelo.nitro.lunardatepicker.ui.viewholders.DayViewHolder
 import com.margelo.nitro.lunardatepicker.ui.viewholders.MonthViewHolder
 import com.margelo.nitro.lunardatepicker.utils.DateConverter
+import com.margelo.nitro.lunardatepicker.utils.DimensionUtils.dpToPx
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.ZoneId
 
-/**
- * Refactored BottomSheetDialogFragment for lunar date picker
- * Follows clean architecture principles with separation of concerns
- */
 class LunarDatePickerFragment : BottomSheetDialogFragment() {
 
     companion object {
         private const val TAG = DataConstants.LogTags.FRAGMENT
         private const val ARG_CONFIG = DataConstants.BundleKeys.ARG_CONFIG
-        private const val ARG_MODE = DataConstants.BundleKeys.ARG_MODE
         private const val ARG_MIN_DATE = DataConstants.BundleKeys.ARG_MIN_DATE
         private const val ARG_MAX_DATE = DataConstants.BundleKeys.ARG_MAX_DATE
         private const val ARG_INITIAL_VALUE = DataConstants.BundleKeys.ARG_INITIAL_VALUE
 
         fun newInstance(
             config: PickerConfig,
-            mode: LDP_PickerMode,
             minimumDate: LocalDate? = null,
             maximumDate: LocalDate? = null,
             initialValue: LDP_Range? = null,
-            onResult: (LDP_Range) -> Unit,
-            onMonthVisible: ((String) -> Unit)? = null,
-            onSelectFromDate: ((String, Array<String>) -> Unit)? = null
+            onResult: (LDP_Range) -> Unit
         ): LunarDatePickerFragment {
             val fragment = LunarDatePickerFragment()
-            fragment.setupCallbacks(onResult, onMonthVisible, onSelectFromDate)
-            fragment.arguments = createArguments(config, mode, minimumDate, maximumDate, initialValue)
+            fragment.setupCallbacks(onResult)
+            fragment.arguments = createArguments(config, minimumDate, maximumDate, initialValue)
             return fragment
         }
 
         private fun createArguments(
             config: PickerConfig,
-            mode: LDP_PickerMode,
             minimumDate: LocalDate?,
             maximumDate: LocalDate?,
             initialValue: LDP_Range?
         ): Bundle {
             return Bundle().apply {
                 putSerializable(ARG_CONFIG, config)
-                putSerializable(ARG_MODE, mode)
                 minimumDate?.let { putString(ARG_MIN_DATE, it.toString()) }
                 maximumDate?.let { putString(ARG_MAX_DATE, it.toString()) }
                 initialValue?.let { putSerializable(ARG_INITIAL_VALUE, SerializableRange.fromRange(it)) }
@@ -85,11 +83,10 @@ class LunarDatePickerFragment : BottomSheetDialogFragment() {
 
     // Dependencies
     private lateinit var config: PickerConfig
-    private lateinit var mode: LDP_PickerMode
     private lateinit var dateConverter: DateConverter
-    private lateinit var priceRepository: PriceRepository
     private lateinit var uiBuilder: UIBuilder
     private lateinit var calendarView: CalendarView
+    private lateinit var confirmButton: Button
 
     // State
     private var minimumDate: LocalDate? = null
@@ -100,18 +97,20 @@ class LunarDatePickerFragment : BottomSheetDialogFragment() {
 
     // Callbacks
     private var onResultCallback: ((LDP_Range) -> Unit)? = null
-    private var onMonthVisibleCallback: ((String) -> Unit)? = null
-    private var onSelectFromDateCallback: ((String, Array<String>) -> Unit)? = null
 
-    // Performance optimization
-    private var isScrolling = false
-    private val pendingPriceUpdates: MutableList<PendingPriceUpdate> = mutableListOf()
+    // UI Elements for Top Header
+    private lateinit var topHeaderContainer: LinearLayout
+    private lateinit var departTitleLabel: TextView
+    private lateinit var departDateLabel: TextView
+    private lateinit var returnTitleLabel: TextView
+    private lateinit var returnDateLabel: TextView
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         initializeFromArguments()
         initializeDependencies()
         setupInitialSelection()
+        prewarmLunarCache()
     }
 
     override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {
@@ -127,25 +126,9 @@ class LunarDatePickerFragment : BottomSheetDialogFragment() {
         cleanup()
     }
 
-    /**
-     * Updates prices for a specific month
-     */
-    fun updatePrices(month: String, prices: List<LDP_PriceData>) {
-        val update = PendingPriceUpdate.UpdatePricesPartial(month, prices)
-
-        if (isScrolling) {
-            handleScrollingPriceUpdate(update)
-        } else {
-            processPriceUpdate(update)
-        }
-    }
-
-    // Private Methods
-
     private fun initializeFromArguments() {
         arguments?.let { args ->
             config = args.getSerializable(ARG_CONFIG) as PickerConfig
-            mode = args.getSerializable(ARG_MODE) as LDP_PickerMode
             minimumDate = args.getString(ARG_MIN_DATE)?.let { LocalDate.parse(it) }
             maximumDate = args.getString(ARG_MAX_DATE)?.let { LocalDate.parse(it) }
             val serializableRange = args.getSerializable(ARG_INITIAL_VALUE) as? SerializableRange
@@ -155,18 +138,13 @@ class LunarDatePickerFragment : BottomSheetDialogFragment() {
 
     private fun initializeDependencies() {
         dateConverter = DateConverter()
-        priceRepository = PriceRepository()
         uiBuilder = UIBuilder(requireContext(), config)
     }
 
     private fun setupCallbacks(
-        onResult: (LDP_Range) -> Unit,
-        onMonthVisible: ((String) -> Unit)?,
-        onSelectFromDate: ((String, Array<String>) -> Unit)?
+        onResult: (LDP_Range) -> Unit
     ) {
         onResultCallback = onResult
-        onMonthVisibleCallback = onMonthVisible
-        onSelectFromDateCallback = onSelectFromDate
     }
 
     private fun createBottomSheetView(): View {
@@ -175,13 +153,203 @@ class LunarDatePickerFragment : BottomSheetDialogFragment() {
             setBackgroundColor(config.controller.backgroundColor)
         }
 
-        // Add UI components
-        rootView.addView(uiBuilder.createHandleView())
-        rootView.addView(uiBuilder.createTitleView())
+        rootView.addView(createTopHeader())
         rootView.addView(uiBuilder.createWeekView())
         rootView.addView(createCalendarContainer())
+        rootView.addView(createBottomBar())
 
         return rootView
+    }
+
+    @SuppressLint("DiscouragedApi")
+    private fun createTopHeader(): View {
+        val context = requireContext()
+        topHeaderContainer = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            )
+            setBackgroundResource(com.margelo.nitro.lunardatepicker.R.drawable.gradient_background) // Assuming you have a gradient_background drawable
+            setPadding(
+                LayoutConstants.Padding.TOP_HEADER_HORIZONTAL,
+                LayoutConstants.Padding.TOP_HEADER_VERTICAL,
+                LayoutConstants.Padding.TOP_HEADER_HORIZONTAL,
+                LayoutConstants.Padding.TOP_HEADER_VERTICAL
+            )
+        }
+
+        // Header bar with close icon and centered title
+        val headerBar = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            setBackgroundColor(config.controller.backgroundColor)
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            )
+            setPadding(
+                dpToPx(16),
+                dpToPx(15),
+                dpToPx(16),
+                dpToPx(15)
+            )
+            gravity = Gravity.CENTER_VERTICAL
+        }
+
+        val closeIcon = ImageView(context).apply {
+            val resId = resources.getIdentifier("location_cross", "mipmap", context.packageName)
+            setImageResource(resId)
+            setColorFilter(config.controller.cancelColor, android.graphics.PorterDuff.Mode.SRC_IN)
+            setOnClickListener { dismiss() }
+        }
+
+        val titleCenterLabel = TextView(context).apply {
+            text = config.controller.title
+            setTextColor(config.controller.titleColor)
+            textSize = LayoutConstants.TextSize.TITLE
+            typeface = Typeface.DEFAULT_BOLD
+            gravity = Gravity.CENTER
+            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+        }
+
+        // Right placeholder to keep title centered
+        val rightPlaceholder = ImageView(context).apply {
+            alpha = 0f
+            val res = android.R.drawable.ic_menu_close_clear_cancel
+            setImageResource(res)
+        }
+
+        headerBar.addView(closeIcon, LinearLayout.LayoutParams(dpToPx(20), dpToPx(20)))
+        headerBar.addView(titleCenterLabel)
+        headerBar.addView(rightPlaceholder, LinearLayout.LayoutParams(dpToPx(20), dpToPx(20)))
+
+        topHeaderContainer.addView(headerBar)
+
+        val titleContainer = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_HORIZONTAL
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            )
+        }
+
+        departTitleLabel = TextView(context).apply {
+            text = config.controller.fromText
+            setTextColor(android.graphics.Color.WHITE)
+            textSize = LayoutConstants.TextSize.TOP_HEADER_TITLE
+            gravity = Gravity.CENTER_HORIZONTAL
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            )
+        }
+
+        departDateLabel = TextView(context).apply {
+            text = config.controller.notSelectedText
+            setTextColor(config.controller.secondaryTextColor)
+            textSize = LayoutConstants.TextSize.TOP_HEADER_DATE
+            setTypeface(null, Typeface.BOLD)
+            gravity = Gravity.CENTER_HORIZONTAL
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = dpToPx(8) }
+        }
+
+        val divider = View(context).apply {
+            layoutParams = LinearLayout.LayoutParams(
+                LayoutConstants.Dimensions.TOP_HEADER_DIVIDER_WIDTH,
+                LayoutConstants.Dimensions.TOP_HEADER_DIVIDER_HEIGHT
+            ).apply { gravity = Gravity.CENTER_VERTICAL }
+            setBackgroundColor(config.controller.borderColor)
+        }
+
+        returnTitleLabel = TextView(context).apply {
+            text = config.controller.toText
+            setTextColor(android.graphics.Color.WHITE)
+            textSize = LayoutConstants.TextSize.TOP_HEADER_TITLE
+            gravity = Gravity.CENTER_HORIZONTAL
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            )
+        }
+
+        returnDateLabel = TextView(context).apply {
+            text = config.controller.notSelectedText
+            setTextColor(config.controller.secondaryTextColor)
+            textSize = LayoutConstants.TextSize.TOP_HEADER_DATE
+            setTypeface(null, Typeface.BOLD)
+            gravity = Gravity.CENTER_HORIZONTAL
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = dpToPx(8) }
+        }
+
+        val leftSection = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_HORIZONTAL
+            layoutParams = LinearLayout.LayoutParams(
+                0,
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                1f
+            )
+            setPadding(0, dpToPx(8), 0, dpToPx(8))
+            addView(departTitleLabel)
+            addView(departDateLabel)
+        }
+
+        val rightSection = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_HORIZONTAL
+            layoutParams = LinearLayout.LayoutParams(
+                0,
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                1f
+            )
+            setPadding(0, dpToPx(8), 0, dpToPx(8))
+            addView(returnTitleLabel)
+            addView(returnDateLabel)
+        }
+
+        titleContainer.addView(leftSection)
+        titleContainer.addView(divider)
+        titleContainer.addView(rightSection)
+
+        // Wrap titleContainer in a FrameLayout to overlay absolute-positioned icons
+        val overlayContainer = FrameLayout(context).apply {
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            )
+        }
+
+        overlayContainer.addView(titleContainer, FrameLayout.LayoutParams(
+            FrameLayout.LayoutParams.MATCH_PARENT,
+            FrameLayout.LayoutParams.WRAP_CONTENT
+        ))
+
+        // Left absolute icon (calendar_from)
+        val leftIcon = ImageView(context).apply {
+            val resId = resources.getIdentifier("calendar_from", "mipmap", context.packageName)
+            if (resId != 0) setImageResource(resId)
+            scaleType = ImageView.ScaleType.CENTER_CROP
+        }
+        overlayContainer.addView(leftIcon, FrameLayout.LayoutParams(dpToPx(40), dpToPx(40), Gravity.START or Gravity.TOP))
+
+        // Right absolute icon (calendar_to)
+        val rightIcon = ImageView(context).apply {
+            val resId = resources.getIdentifier("calendar_to", "mipmap", context.packageName)
+            if (resId != 0) setImageResource(resId)
+            scaleType = ImageView.ScaleType.CENTER_CROP
+        }
+        overlayContainer.addView(rightIcon, FrameLayout.LayoutParams(dpToPx(40), dpToPx(40), Gravity.END or Gravity.TOP))
+
+        topHeaderContainer.addView(overlayContainer)
+
+        return topHeaderContainer
     }
 
     private fun createCalendarContainer(): FrameLayout {
@@ -211,10 +379,69 @@ class LunarDatePickerFragment : BottomSheetDialogFragment() {
         return calendarContainer
     }
 
+    private fun createBottomBar(): View {
+        val context = requireContext()
+        val bottomBarLayout = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundColor(config.controller.backgroundColor)
+            gravity = Gravity.CENTER_HORIZONTAL
+            // No horizontal padding here so the top border can span edge-to-edge
+            setPadding(
+                0,
+                LayoutConstants.Padding.BOTTOM_BAR_VERTICAL,
+                0,
+                LayoutConstants.Padding.BOTTOM_BAR_VERTICAL
+            )
+        }
+
+        val topBorder = View(context).apply {
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LayoutConstants.Dimensions.BORDER_THICKNESS
+            )
+            setBackgroundColor(config.controller.borderColor)
+        }
+
+        confirmButton = Button(context).apply {
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LayoutConstants.Dimensions.BUTTON_HEIGHT
+            ).apply { topMargin = LayoutConstants.Dimensions.BUTTON_TOP_MARGIN }
+            text = config.controller.submitText
+            setTextColor(config.controller.selectedTextColor)
+            background = GradientDrawable().apply {
+                cornerRadius = LayoutConstants.Dimensions.BUTTON_CORNER_RADIUS.toFloat()
+                // Use gradient colors from config
+                colors = config.controller.confirmGradientColors
+                orientation = GradientDrawable.Orientation.LEFT_RIGHT
+            }
+            setOnClickListener { handleSubmit() }
+            isEnabled = false // Initially disabled
+        }
+
+        // Add border full-width
+        bottomBarLayout.addView(topBorder)
+
+        // Add content container with horizontal padding for the button
+        val contentContainer = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(
+                LayoutConstants.Padding.BOTTOM_BAR_HORIZONTAL,
+                0,
+                LayoutConstants.Padding.BOTTOM_BAR_HORIZONTAL,
+                0
+            )
+        }
+        contentContainer.addView(confirmButton)
+        bottomBarLayout.addView(contentContainer)
+
+        return bottomBarLayout
+    }
+
     private fun setupCalendarView() {
         setupCalendarBinders()
         setupCalendarRange()
-        setupCalendarListeners()
+        // No additional listeners required currently
     }
 
     private fun setupCalendarBinders() {
@@ -226,20 +453,14 @@ class LunarDatePickerFragment : BottomSheetDialogFragment() {
                     dateConverter = dateConverter,
                     timeZone = timeZone,
                     isDateEnabled = ::isDateEnabled,
-                    formatPrice = ::formatPrice,
                     onDateClick = ::handleDateSelection
-                ).apply {
-                    pricesByDate = priceRepository.getAllPrices()
-                    shouldShowPrices = priceRepository.shouldShowPrices()
-                }
+                )
             }
 
             override fun bind(container: DayViewHolder, data: CalendarDay) {
                 container.apply {
                     selectedFromDate = selection.startDate
                     selectedToDate = selection.endDate
-                    pricesByDate = priceRepository.getAllPrices()
-                    shouldShowPrices = priceRepository.shouldShowPrices()
                     bind(data)
                 }
             }
@@ -258,26 +479,11 @@ class LunarDatePickerFragment : BottomSheetDialogFragment() {
         val endMonth = maximumDate?.let { YearMonth.from(it) }
             ?: YearMonth.from(currentDate.plusYears(config.yearRangeOffset.toLong()))
 
-        // Use Monday as the first day of the week (instead of Sunday)
         calendarView.setup(startMonth, endMonth, DayOfWeek.MONDAY)
         calendarView.scrollToMonth(YearMonth.from(currentDate))
     }
 
-    private fun setupCalendarListeners() {
-        calendarView.addOnScrollListener(object : RecyclerView.OnScrollListener() {
-            override fun onScrollStateChanged(recyclerView: RecyclerView, newState: Int) {
-                super.onScrollStateChanged(recyclerView, newState)
-                isScrolling = newState == RecyclerView.SCROLL_STATE_DRAGGING ||
-                        newState == RecyclerView.SCROLL_STATE_SETTLING
-            }
-        })
-
-        calendarView.monthScrollListener = { calendarMonth ->
-            isScrolling = false
-            processPendingPriceUpdates()
-            notifyMonthVisible(calendarMonth)
-        }
-    }
+    // Removed unused scroll listeners
 
     private fun setupBottomSheetBehavior(bottomSheetDialog: BottomSheetDialog) {
         bottomSheetDialog.setOnShowListener { dialog ->
@@ -290,149 +496,67 @@ class LunarDatePickerFragment : BottomSheetDialogFragment() {
                 behavior.isDraggable = true
             }
             scrollToCurrentDateIfNeeded()
-        }
-    }
-
-    @SuppressLint("DefaultLocale")
-    private fun notifyMonthVisible(calendarMonth: CalendarMonth) {
-        onMonthVisibleCallback?.let { callback ->
-            val currentYearMonth = calendarMonth.yearMonth
-            val maxYearMonth = maximumDate?.let { YearMonth.from(it) }
-
-            for (i in 0 until DataConstants.Calendar.MONTHS_TO_PRELOAD) {
-                val targetYearMonth = currentYearMonth.plusMonths(i.toLong())
-                if (maxYearMonth != null && targetYearMonth.isAfter(maxYearMonth)) break
-
-                val monthKey = String.format(
-                    DataConstants.Format.MONTH_KEY,
-                    targetYearMonth.year,
-                    targetYearMonth.monthValue
-                )
-                callback.invoke(monthKey)
-            }
+            setConfirmButtonEnabled(selection.startDate != null && selection.endDate != null)
+            updateTopHeader()
         }
     }
 
     private fun handleDateSelection(date: LocalDate) {
-        when (mode) {
-            LDP_PickerMode.SINGLE -> handleSingleDateSelection(date)
-            LDP_PickerMode.RANGE -> handleRangeDateSelection(date)
-        }
-    }
-
-    private fun handleSingleDateSelection(date: LocalDate) {
-        selection = DateSelection(startDate = date, endDate = date)
-        calendarView.notifyCalendarChanged()
-
-        onResultCallback?.invoke(LDP_Range(from = dateConverter.stringFromDate(date), to = null))
-        dismiss()
-    }
-
-    private fun handleRangeDateSelection(date: LocalDate) {
-        val shouldComplete = processRangeSelection(date)
+        val shouldComplete = processRangeSelection(date, initialValue != null)
 
         if (shouldComplete) {
-            onResultCallback?.invoke(
-                LDP_Range(
-                    from = dateConverter.stringFromDate(selection.startDate!!),
-                    to = selection.endDate?.let { dateConverter.stringFromDate(it) }
-                )
-            )
-            dismiss()
+            setConfirmButtonEnabled(true)
         } else {
-            calendarView.notifyCalendarChanged()
+            setConfirmButtonEnabled(false)
         }
+        calendarView.notifyCalendarChanged()
+        updateTopHeader()
     }
 
-    private fun processRangeSelection(date: LocalDate): Boolean {
-        val currentFromDate = selection.startDate
+    private fun processRangeSelection(date: LocalDate, hasInitialValue: Boolean): Boolean {
         var shouldComplete = false
 
+        val currentFromDate = selection.startDate
+        val currentToDate = selection.endDate
+
         when {
-            selection.startDate == null -> {
+            currentFromDate == null -> {
+                // Case 1 (iOS): No current selection, start a new range
                 selection = DateSelection(startDate = date, endDate = null)
             }
-            selection.startDate!! > date -> {
+            currentToDate != null -> {
+                // Case 2 (iOS): Range is already complete, start a new selection
                 selection = DateSelection(startDate = date, endDate = null)
             }
-            selection.endDate == null -> {
-                val startDate = selection.startDate!!
+            else -> { // Case 3 (iOS): Only start date is selected, now selecting end date
+                val startDate = currentFromDate!!
                 if (date.isBefore(startDate)) {
+                    // If selected date is before start date, swap and complete the range
                     selection = DateSelection(startDate = date, endDate = startDate)
                 } else {
+                    // Otherwise, set as end date
                     selection = DateSelection(startDate = startDate, endDate = date)
                 }
                 shouldComplete = true
             }
-            else -> {
-                selection = DateSelection(startDate = date, endDate = null)
-            }
         }
 
-        // Notify from date selection if needed
-        if (!shouldComplete && (currentFromDate == null || selection.startDate != currentFromDate)) {
-            notifyFromDateSelection()
+        // Handle initial value case (iOS specific logic)
+        // This applies if the picker opened with a pre-selected range and user is making first tap
+        // After first tap, hasInitialValue is effectively false for subsequent taps
+        if (!shouldComplete && hasInitialValue && currentFromDate != null && currentToDate == null) {
+            if (date.isBefore(currentFromDate)) {
+                // If selected date is before initial fromDate, start new range from selectedDate
+                selection = DateSelection(startDate = date, endDate = null)
+                shouldComplete = false // Not complete yet
+            } else {
+                // If selected date is after initial fromDate, complete the range
+                selection = DateSelection(startDate = currentFromDate, endDate = date)
+                shouldComplete = true // Complete
+            }
         }
 
         return shouldComplete
-    }
-
-    private fun notifyFromDateSelection() {
-        onSelectFromDateCallback?.let { callback ->
-            val fromDateString = dateConverter.stringFromDate(selection.startDate!!)
-            val currentlyVisibleMonths = getCurrentlyVisibleMonths()
-            callback(fromDateString, currentlyVisibleMonths)
-        }
-    }
-
-    @SuppressLint("DefaultLocale")
-    private fun getCurrentlyVisibleMonths(): Array<String> {
-        val currentMonth = YearMonth.now()
-        val monthKey = String.format(
-            DataConstants.Format.MONTH_KEY,
-            currentMonth.year,
-            currentMonth.monthValue
-        )
-        return arrayOf(monthKey)
-    }
-
-    private fun handleScrollingPriceUpdate(update: PendingPriceUpdate) {
-        val existingIndex = pendingPriceUpdates.indexOfFirst {
-            it is PendingPriceUpdate.UpdatePricesPartial && it.month == (update as PendingPriceUpdate.UpdatePricesPartial).month
-        }
-
-        if (existingIndex != -1) {
-            pendingPriceUpdates[existingIndex] = update
-        } else {
-            pendingPriceUpdates.add(update)
-        }
-    }
-
-    private fun processPendingPriceUpdates() {
-        if (pendingPriceUpdates.isNotEmpty()) {
-            pendingPriceUpdates.forEach { processPriceUpdate(it) }
-            pendingPriceUpdates.clear()
-        }
-    }
-
-    private fun processPriceUpdate(update: PendingPriceUpdate) {
-        when (update) {
-            is PendingPriceUpdate.UpdatePricesPartial -> {
-                priceRepository.updatePricesForMonth(update.month, update.prices)
-
-                if (::calendarView.isInitialized) {
-                    try {
-                        val yearMonth = YearMonth.parse(update.month)
-                        calendarView.post {
-                            calendarView.notifyMonthChanged(yearMonth)
-                        }
-                    } catch (e: Exception) {
-                        Log.e(TAG, "Failed to parse month ${update.month}", e)
-                        calendarView.notifyCalendarChanged()
-                    }
-                }
-            }
-        }
     }
 
     private fun setupInitialSelection() {
@@ -449,6 +573,7 @@ class LunarDatePickerFragment : BottomSheetDialogFragment() {
                 }
             }
         }
+        // Defer UI updates until views are created (handled in onShow)
     }
 
     private fun scrollToCurrentDateIfNeeded() {
@@ -457,7 +582,7 @@ class LunarDatePickerFragment : BottomSheetDialogFragment() {
                 maximumDate?.let { max -> if (max.isBefore(current)) max else current } ?: current
             }
 
-        calendarView.post {
+        calendarView.doOnLayout {
             calendarView.scrollToMonth(YearMonth.from(targetDate))
         }
     }
@@ -469,33 +594,46 @@ class LunarDatePickerFragment : BottomSheetDialogFragment() {
         return true
     }
 
-
-
-    @SuppressLint("DefaultLocale")
-    private fun formatPrice(price: Double): String {
-        val millions = price / DataConstants.Numeric.MILLION_DIVIDER
-        if (millions >= 1) {
-            return String.format(DataConstants.Format.PRICE_MILLION, millions)
-        }
-
-        val thousands = price / DataConstants.Numeric.THOUSAND_DIVIDER
-        return String.format(DataConstants.Format.PRICE_THOUSAND, thousands)
-    }
-
     private fun cleanup() {
         onResultCallback = null
-        onMonthVisibleCallback = null
-        onSelectFromDateCallback = null
-        pendingPriceUpdates.clear()
-
-        priceRepository.clearPrices()
     }
 
-    /**
-     * Sealed class for pending price updates
-     */
-    sealed class PendingPriceUpdate {
-        data class UpdatePricesPartial(val month: String, val prices: List<LDP_PriceData>) :
-            PendingPriceUpdate()
+    private fun prewarmLunarCache() {
+        lifecycleScope.launch(Dispatchers.IO) {
+            val startDate = LocalDate.now()
+            val endDate = startDate.plusMonths(3)
+            dateConverter.preloadLunarDateCache(startDate, endDate, timeZone)
+        }
+    }
+
+    private fun handleSubmit() {
+        if (selection.startDate != null && selection.endDate != null) {
+            onResultCallback?.invoke(
+                LDP_Range(
+                    from = dateConverter.stringFromDate(selection.startDate!!),
+                    to = dateConverter.stringFromDate(selection.endDate!!)
+                )
+            )
+            dismiss()
+        }
+    }
+
+    private fun setConfirmButtonEnabled(enabled: Boolean) {
+        confirmButton.isEnabled = enabled
+        confirmButton.alpha = if (enabled) 1.0f else 0.5f // Visual feedback
+    }
+
+    private fun updateTopHeader() {
+        val fromDateString = selection.startDate?.let { formatHeaderDate(it) } ?: config.controller.notSelectedText
+        val toDateString = selection.endDate?.let { formatHeaderDate(it) } ?: config.controller.notSelectedText
+
+        departDateLabel.text = fromDateString
+        returnDateLabel.text = toDateString
+    }
+
+    private fun formatHeaderDate(date: LocalDate): String {
+        val locale = config.calendar.locale
+        val formatter = java.time.format.DateTimeFormatter.ofPattern("EEEE, dd MMMM yyyy", locale)
+        return date.format(formatter)
     }
 }
