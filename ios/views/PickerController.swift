@@ -66,13 +66,13 @@ final class PickerController<Value: PickerValue>: UIViewController {
     button.translatesAutoresizingMaskIntoConstraints = false
     var config = UIButton.Configuration.plain()
     var title = AttributedString(self.config.controller.submitText)
-    title.font = UIFont.systemFont(ofSize: 14, weight: .semibold)
+    title.font = UIFont.systemFont(ofSize: Constants.FontSize.confirmButtonTitle, weight: .semibold)
     title.foregroundColor = UIColor.white
     config.attributedTitle = title
     config.contentInsets = NSDirectionalEdgeInsets(
-      top: 13,
+      top: Constants.Layout.confirmButtonVerticalPadding,
       leading: 0,
-      bottom: 13,
+      bottom: Constants.Layout.confirmButtonVerticalPadding,
       trailing: 0
     )
     config.baseForegroundColor = .white
@@ -138,7 +138,7 @@ final class PickerController<Value: PickerValue>: UIViewController {
     let label = UILabel()
     label.translatesAutoresizingMaskIntoConstraints = false
     label.text = self.config.controller.fromText
-    label.font = UIFont.systemFont(ofSize: 11, weight: .regular)
+    label.font = UIFont.systemFont(ofSize: Constants.FontSize.headerLabelSmall, weight: .regular)
     label.textColor = UIColor.white
     return label
   }()
@@ -147,7 +147,7 @@ final class PickerController<Value: PickerValue>: UIViewController {
     let label = UILabel()
     label.translatesAutoresizingMaskIntoConstraints = false
     label.text = self.config.controller.notSelectedText
-    label.font = UIFont.systemFont(ofSize: 12, weight: .semibold)
+    label.font = UIFont.systemFont(ofSize: Constants.FontSize.headerLabelMedium, weight: .semibold)
     label.textColor = self.config.controller.secondaryTextColor.toUIColor()
     return label
   }()
@@ -156,7 +156,7 @@ final class PickerController<Value: PickerValue>: UIViewController {
     let label = UILabel()
     label.translatesAutoresizingMaskIntoConstraints = false
     label.text = self.config.controller.toText
-    label.font = UIFont.systemFont(ofSize: 11, weight: .regular)
+    label.font = UIFont.systemFont(ofSize: Constants.FontSize.headerLabelSmall, weight: .regular)
     label.textColor = UIColor.white
     return label
   }()
@@ -165,7 +165,7 @@ final class PickerController<Value: PickerValue>: UIViewController {
     let label = UILabel()
     label.translatesAutoresizingMaskIntoConstraints = false
     label.text = self.config.controller.notSelectedText
-    label.font = UIFont.systemFont(ofSize: 12, weight: .semibold)
+    label.font = UIFont.systemFont(ofSize: Constants.FontSize.headerLabelMedium, weight: .semibold)
     label.textColor = self.config.controller.secondaryTextColor.toUIColor()
     return label
   }()
@@ -546,7 +546,7 @@ final class PickerController<Value: PickerValue>: UIViewController {
     NSLayoutConstraint.activate([
       self.departTitleLabel.topAnchor.constraint(
         equalTo: self.topHeaderContainer.topAnchor,
-        constant: 8
+        constant: Constants.Layout.topHeaderVerticalPadding
       ),
       self.departTitleLabel.centerXAnchor.constraint(
         equalTo: leftGuide.centerXAnchor
@@ -554,14 +554,14 @@ final class PickerController<Value: PickerValue>: UIViewController {
 
       self.departDateLabel.topAnchor.constraint(
         equalTo: self.departTitleLabel.bottomAnchor,
-        constant: 8
+        constant: Constants.Layout.topHeaderVerticalPadding
       ),
       self.departDateLabel.centerXAnchor.constraint(
         equalTo: leftGuide.centerXAnchor
       ),
       self.departDateLabel.bottomAnchor.constraint(
         equalTo: self.topHeaderContainer.bottomAnchor,
-        constant: -8
+        constant: -Constants.Layout.topHeaderVerticalPadding
       ),
 
       self.topHeaderDivider.centerXAnchor.constraint(
@@ -569,17 +569,17 @@ final class PickerController<Value: PickerValue>: UIViewController {
       ),
       self.topHeaderDivider.topAnchor.constraint(
         equalTo: self.topHeaderContainer.topAnchor,
-        constant: 8
+        constant: Constants.Layout.topHeaderVerticalPadding
       ),
       self.topHeaderDivider.bottomAnchor.constraint(
         equalTo: self.topHeaderContainer.bottomAnchor,
-        constant: -8
+        constant: -Constants.Layout.topHeaderVerticalPadding
       ),
-      self.topHeaderDivider.widthAnchor.constraint(equalToConstant: 1),
+      self.topHeaderDivider.widthAnchor.constraint(equalToConstant: Constants.Layout.topHeaderDividerThickness),
 
       self.returnTitleLabel.topAnchor.constraint(
         equalTo: self.topHeaderContainer.topAnchor,
-        constant: 8
+        constant: Constants.Layout.topHeaderVerticalPadding
       ),
       self.returnTitleLabel.centerXAnchor.constraint(
         equalTo: rightGuide.centerXAnchor
@@ -587,14 +587,14 @@ final class PickerController<Value: PickerValue>: UIViewController {
 
       self.returnDateLabel.topAnchor.constraint(
         equalTo: self.returnTitleLabel.bottomAnchor,
-        constant: 8
+        constant: Constants.Layout.topHeaderVerticalPadding
       ),
       self.returnDateLabel.centerXAnchor.constraint(
         equalTo: rightGuide.centerXAnchor
       ),
       self.returnDateLabel.bottomAnchor.constraint(
         equalTo: self.topHeaderContainer.bottomAnchor,
-        constant: -8
+        constant: -Constants.Layout.topHeaderVerticalPadding
       ),
     ])
 
@@ -677,19 +677,19 @@ final class PickerController<Value: PickerValue>: UIViewController {
     NSLayoutConstraint.activate([
       self.confirmButton.leftAnchor.constraint(
         equalTo: self.bottomContainer.leftAnchor,
-        constant: 12
+        constant: Constants.Layout.confirmButtonHorizontalMargin
       ),
       self.confirmButton.rightAnchor.constraint(
         equalTo: self.bottomContainer.rightAnchor,
-        constant: -12
+        constant: -Constants.Layout.confirmButtonHorizontalMargin
       ),
       self.confirmButton.topAnchor.constraint(
         equalTo: self.bottomContainer.topAnchor,
-        constant: 12
+        constant: Constants.Layout.confirmButtonTopMargin
       ),
       self.confirmButton.bottomAnchor.constraint(
         equalTo: self.bottomContainer.bottomAnchor,
-        constant: -4
+        constant: -Constants.Layout.confirmButtonBottomMargin
       ),
     ])
 

@@ -1,6 +1,7 @@
 package com.margelo.nitro.lunardatepicker.constants
 
 import com.margelo.nitro.lunardatepicker.utils.DimensionUtils.dpToPx
+import com.margelo.nitro.lunardatepicker.utils.ScaleUtils
 
 /**
  * UI-related constants
@@ -9,11 +10,11 @@ object UIConstants {
     
     // Handle
     object Handle {
-        val WIDTH = dpToPx(120)
-        val HEIGHT = dpToPx(4)
+        val WIDTH = dpToPx(ScaleUtils.scaleDp(120))
+        val HEIGHT = dpToPx(ScaleUtils.scaleDp(4))
         const val COLOR = 0xFFCCCCCC
-        const val CONTAINER_TOP_PADDING = 12
-        const val CONTAINER_BOTTOM_PADDING = 8
+        val CONTAINER_TOP_PADDING = ScaleUtils.scaleDp(12)
+        val CONTAINER_BOTTOM_PADDING = ScaleUtils.scaleDp(8)
     }
     
     // Corner radius
@@ -23,7 +24,7 @@ object UIConstants {
     
     // Day cell
     object DayCell {
-        val SELECTED_CIRCLE_SIZE = dpToPx(42)
+        val SELECTED_CIRCLE_SIZE = dpToPx(ScaleUtils.scaleDp(42))
     }
     
     // Colors

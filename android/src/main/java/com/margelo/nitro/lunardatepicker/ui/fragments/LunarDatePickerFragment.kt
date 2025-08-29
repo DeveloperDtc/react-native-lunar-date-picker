@@ -37,6 +37,7 @@ import com.margelo.nitro.lunardatepicker.ui.viewholders.DayViewHolder
 import com.margelo.nitro.lunardatepicker.ui.viewholders.MonthViewHolder
 import com.margelo.nitro.lunardatepicker.utils.DateConverter
 import com.margelo.nitro.lunardatepicker.utils.DimensionUtils.dpToPx
+import com.margelo.nitro.lunardatepicker.utils.ScaleUtils
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import java.time.DayOfWeek
@@ -188,10 +189,10 @@ class LunarDatePickerFragment : BottomSheetDialogFragment() {
                 ViewGroup.LayoutParams.WRAP_CONTENT
             )
             setPadding(
-                dpToPx(16),
-                dpToPx(15),
-                dpToPx(16),
-                dpToPx(15)
+                dpToPx(ScaleUtils.scaleDp(16)),
+                dpToPx(ScaleUtils.scaleDp(15)),
+                dpToPx(ScaleUtils.scaleDp(16)),
+                dpToPx(ScaleUtils.scaleDp(15))
             )
             gravity = Gravity.CENTER_VERTICAL
         }
@@ -219,9 +220,9 @@ class LunarDatePickerFragment : BottomSheetDialogFragment() {
             setImageResource(res)
         }
 
-        headerBar.addView(closeIcon, LinearLayout.LayoutParams(dpToPx(20), dpToPx(20)))
+        headerBar.addView(closeIcon, LinearLayout.LayoutParams(dpToPx(ScaleUtils.scaleDp(20)), dpToPx(ScaleUtils.scaleDp(20))))
         headerBar.addView(titleCenterLabel)
-        headerBar.addView(rightPlaceholder, LinearLayout.LayoutParams(dpToPx(20), dpToPx(20)))
+        headerBar.addView(rightPlaceholder, LinearLayout.LayoutParams(dpToPx(ScaleUtils.scaleDp(20)), dpToPx(ScaleUtils.scaleDp(20))))
 
         topHeaderContainer.addView(headerBar)
 
@@ -337,7 +338,7 @@ class LunarDatePickerFragment : BottomSheetDialogFragment() {
             if (resId != 0) setImageResource(resId)
             scaleType = ImageView.ScaleType.CENTER_CROP
         }
-        overlayContainer.addView(leftIcon, FrameLayout.LayoutParams(dpToPx(40), dpToPx(40), Gravity.START or Gravity.TOP))
+        overlayContainer.addView(leftIcon, FrameLayout.LayoutParams(dpToPx(ScaleUtils.scaleDp(40)), dpToPx(ScaleUtils.scaleDp(40)), Gravity.START or Gravity.TOP))
 
         // Right absolute icon (calendar_to)
         val rightIcon = ImageView(context).apply {
@@ -345,7 +346,7 @@ class LunarDatePickerFragment : BottomSheetDialogFragment() {
             if (resId != 0) setImageResource(resId)
             scaleType = ImageView.ScaleType.CENTER_CROP
         }
-        overlayContainer.addView(rightIcon, FrameLayout.LayoutParams(dpToPx(40), dpToPx(40), Gravity.END or Gravity.TOP))
+        overlayContainer.addView(rightIcon, FrameLayout.LayoutParams(dpToPx(ScaleUtils.scaleDp(40)), dpToPx(ScaleUtils.scaleDp(40)), Gravity.END or Gravity.TOP))
 
         topHeaderContainer.addView(overlayContainer)
 
