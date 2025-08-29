@@ -203,6 +203,44 @@ yarn prepare
 - Check that native code is properly generated
 - Test installation in a fresh React Native project
 
+### Publishing LBA (dist-tag `lba`)
+
+Use this flow to release a Lotus Booking App-specific prerelease without affecting `latest` (stable):
+
+```bash
+# 1) Ensure clean git or commit changes
+git add -A && git commit -m "chore: prepare release 0.1.15-lba"
+
+# 2) Set version to LBA
+npm version 0.1.15-lba
+# (If you do not want auto git tag/commit: npm version 0.1.15-lba --no-git-tag-version)
+
+# 3) Build
+yarn nitrogen
+yarn prepare
+
+# 4) Publish under 'lba' dist-tag
+npm publish --tag lba --access public
+
+# 5) Push commit and tag (if created)
+git push && git push --tags
+```
+
+Install:
+```bash
+yarn add @datacomvn/lunar-date-picker@lba
+# or
+yarn add @datacomvn/lunar-date-picker@0.1.15-lba
+```
+
+Notes:
+- `yarn add @datacomvn/lunar-date-picker` always resolves to `latest` (stable).
+- You can manage tags if needed:
+```bash
+npm dist-tag add @datacomvn/lunar-date-picker@0.1.15-lba lba
+npm dist-tag ls @datacomvn/lunar-date-picker
+```
+
 ### Publishing Beta/Alpha Versions
 
 For testing before official release:
@@ -214,6 +252,32 @@ npm publish --access public --tag beta
 
 # Install beta version
 npm install @datacomvn/lunar-date-picker@beta
+```
+
+### Working with npm dist-tags (general)
+
+Dist-tags cho phép duy trì nhiều kênh cài đặt (ví dụ: `latest`, `beta`, `next`, `lba`).
+
+```bash
+# Publish một version với tag tuỳ chỉnh (không ảnh hưởng 'latest')
+npm publish --tag <tag-name> --access public
+
+# Gắn một tag vào version đã publish
+npm dist-tag add @datacomvn/lunar-date-picker@<version> <tag-name>
+
+# Liệt kê các tag hiện tại
+npm dist-tag ls @datacomvn/lunar-date-picker
+
+# Gỡ một tag (không xoá version)
+npm dist-tag rm @datacomvn/lunar-date-picker <tag-name>
+
+# Promote: đặt một version làm 'latest'
+npm dist-tag add @datacomvn/lunar-date-picker@<version> latest
+
+# Cách cài đặt từ client
+yarn add @datacomvn/lunar-date-picker@<tag-name>
+# hoặc pin cụ thể một version
+yarn add @datacomvn/lunar-date-picker@<version>
 ```
 
 ## 📝 Release Notes Template

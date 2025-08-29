@@ -163,3 +163,8 @@ When adding new features:
 4. Document public APIs with DocC comments
 5. Handle errors appropriately
 6. Ensure thread safety for UI operations 
+
+## Install Channels
+
+- **Stable (latest):** `yarn add @datacomvn/lunar-date-picker`
+- **LBA prerelease:** `yarn add @datacomvn/lunar-date-picker@lba`

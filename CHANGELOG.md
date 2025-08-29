@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.15-lba] - 2025-08-29
+
+### Added
+- LBA prerelease channel for Lotus Booking App.
+- Matches stable 0.1.15 codebase; channel-specific delivery via `lba` dist-tag.
+
+### Installation
+- `yarn add @datacomvn/lunar-date-picker@lba`
+- or `yarn add @datacomvn/lunar-date-picker@0.1.15-lba`
+
 ### Added
 - 🚀 **Android Performance Optimization**: Integrated high-performance [kizitonwose Calendar library](https://github.com/kizitonwose/Calendar)
   - 60% faster scrolling performance

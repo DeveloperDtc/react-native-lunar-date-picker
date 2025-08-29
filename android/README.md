@@ -132,3 +132,8 @@ The current implementation includes a placeholder for lunar date conversion. To 
 - Animation improvements
 - Performance optimizations for large date ranges
 - Accessibility improvements 
+
+## Install Channels
+
+- **Stable (latest):** `yarn add @datacomvn/lunar-date-picker`
+- **LBA prerelease:** `yarn add @datacomvn/lunar-date-picker@lba`
