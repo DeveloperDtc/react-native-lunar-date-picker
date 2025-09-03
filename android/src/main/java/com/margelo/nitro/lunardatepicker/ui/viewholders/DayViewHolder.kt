@@ -162,8 +162,15 @@ class DayViewHolder(
   }
 
   private fun bindMonthDate(data: CalendarDay) {
+    // Check if it's weekend (Saturday = 6, Sunday = 7)
+    val isWeekend = data.date.dayOfWeek.value >= 6
+    
     dayText.apply {
-      setTextColor(config.dayCell.dateLabelColor)
+      // Set color based on whether it's weekend or not
+      setTextColor(
+        if (isWeekend) config.dayCell.weekendLabelColor 
+        else config.dayCell.dateLabelColor
+      )
       typeface = Typeface.DEFAULT
       text = data.date.dayOfMonth.toString()
       alpha = UIConstants.Alpha.FULLY_VISIBLE

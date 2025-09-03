@@ -35,6 +35,7 @@ export default function App() {
       toText: 'Ngày về',
       submitText: 'Xác nhận',
       notSelectedText: 'Chưa chọn',
+      showHeader: false,
       minimumDate: formatDate(today),
       maximumDate: formatDate(nextYear),
       initialValue,

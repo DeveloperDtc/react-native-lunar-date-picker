@@ -26,11 +26,11 @@ data class PickerConfig(
  */
 data class ControllerConfig(
   var title: String = "Select Date",
-  var cancelButtonTitle: String = "Cancel",
   var submitText: String = "Confirm",
-  var fromText: String = "Ngày đi",
-  var toText: String = "Ngày về",
-  var notSelectedText: String = "Chưa chọn",
+  var fromText: String? = "Ngày đi",
+  var toText: String? = "Ngày về",
+  var notSelectedText: String? = "Chưa chọn",
+  var showHeader: Boolean = true,
   var backgroundColor: Int = Color.WHITE,
   var titleColor: Int = Color.BLACK,
   var cancelColor: Int = Color.BLUE,

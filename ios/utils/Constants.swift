@@ -18,6 +18,7 @@ enum Constants {
     static let defaultPickerSize = CGSize(width: 445, height: 550)
     static let minimumLineSpacing: CGFloat = Scale.value(8)
     static let minimumInteritemSpacing: CGFloat = 0
+    static let closeIconSize: CGFloat = Scale.value(20)
   }
 
   // MARK: - Font Sizes

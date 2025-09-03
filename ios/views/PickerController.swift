@@ -23,8 +23,8 @@ final class PickerController<Value: PickerValue>: UIViewController {
     button.setImage(image, for: .normal)
     button.tintColor = self.config.controller.cancelColor.toUIColor()
     NSLayoutConstraint.activate([
-      button.widthAnchor.constraint(equalToConstant: 20),
-      button.heightAnchor.constraint(equalToConstant: 20),
+      button.widthAnchor.constraint(equalToConstant: Constants.UI.closeIconSize),
+      button.heightAnchor.constraint(equalToConstant: Constants.UI.closeIconSize),
     ])
     button.addTarget(self, action: #selector(self.cancel), for: .touchUpInside)
     let barButtonItem = UIBarButtonItem(customView: button)
@@ -137,7 +137,7 @@ final class PickerController<Value: PickerValue>: UIViewController {
   private lazy var departTitleLabel: UILabel = {
     let label = UILabel()
     label.translatesAutoresizingMaskIntoConstraints = false
-    label.text = self.config.controller.fromText
+    label.text = self.config.controller.fromText ?? "Ngày đi"
     label.font = UIFont.systemFont(ofSize: Constants.FontSize.headerLabelSmall, weight: .regular)
     label.textColor = UIColor.white
     return label
@@ -146,7 +146,7 @@ final class PickerController<Value: PickerValue>: UIViewController {
   private lazy var departDateLabel: UILabel = {
     let label = UILabel()
     label.translatesAutoresizingMaskIntoConstraints = false
-    label.text = self.config.controller.notSelectedText
+    label.text = self.config.controller.notSelectedText ?? "Chưa chọn"
     label.font = UIFont.systemFont(ofSize: Constants.FontSize.headerLabelMedium, weight: .semibold)
     label.textColor = self.config.controller.secondaryTextColor.toUIColor()
     return label
@@ -155,7 +155,7 @@ final class PickerController<Value: PickerValue>: UIViewController {
   private lazy var returnTitleLabel: UILabel = {
     let label = UILabel()
     label.translatesAutoresizingMaskIntoConstraints = false
-    label.text = self.config.controller.toText
+    label.text = self.config.controller.toText ?? "Ngày về"
     label.font = UIFont.systemFont(ofSize: Constants.FontSize.headerLabelSmall, weight: .regular)
     label.textColor = UIColor.white
     return label
@@ -164,7 +164,7 @@ final class PickerController<Value: PickerValue>: UIViewController {
   private lazy var returnDateLabel: UILabel = {
     let label = UILabel()
     label.translatesAutoresizingMaskIntoConstraints = false
-    label.text = self.config.controller.notSelectedText
+    label.text = self.config.controller.notSelectedText ?? "Chưa chọn"
     label.font = UIFont.systemFont(ofSize: Constants.FontSize.headerLabelMedium, weight: .semibold)
     label.textColor = self.config.controller.secondaryTextColor.toUIColor()
     return label
@@ -468,21 +468,24 @@ final class PickerController<Value: PickerValue>: UIViewController {
       withReuseIdentifier: self.monthHeaderReuseIdentifier
     )
 
-    self.view.addSubview(self.topHeaderContainer)
-    self.topHeaderContainer.layer.insertSublayer(
-      self.topHeaderGradientLayer,
-      at: 0
-    )
-    self.topHeaderGradientLayer.colors = self.config.controller
-      .confirmGradientColors?.map { $0.toUIColor().cgColor }
+    // Only add top header if showHeader is true
+    if self.config.controller.showHeader {
+      self.view.addSubview(self.topHeaderContainer)
+      self.topHeaderContainer.layer.insertSublayer(
+        self.topHeaderGradientLayer,
+        at: 0
+      )
+      self.topHeaderGradientLayer.colors = self.config.controller
+        .confirmGradientColors?.map { $0.toUIColor().cgColor }
 
-    self.topHeaderContainer.addSubview(self.departTitleLabel)
-    self.topHeaderContainer.addSubview(self.departDateLabel)
-    self.topHeaderContainer.addSubview(self.topHeaderDivider)
-    self.topHeaderContainer.addSubview(self.returnTitleLabel)
-    self.topHeaderContainer.addSubview(self.returnDateLabel)
-    self.topHeaderContainer.addSubview(self.leftDecorImageView)
-    self.topHeaderContainer.addSubview(self.rightDecorImageView)
+      self.topHeaderContainer.addSubview(self.departTitleLabel)
+      self.topHeaderContainer.addSubview(self.departDateLabel)
+      self.topHeaderContainer.addSubview(self.topHeaderDivider)
+      self.topHeaderContainer.addSubview(self.returnTitleLabel)
+      self.topHeaderContainer.addSubview(self.returnDateLabel)
+      self.topHeaderContainer.addSubview(self.leftDecorImageView)
+      self.topHeaderContainer.addSubview(self.rightDecorImageView)
+    }
 
     self.view.addSubview(self.weekView)
     self.view.addSubview(self.calendarView)
@@ -497,145 +500,165 @@ final class PickerController<Value: PickerValue>: UIViewController {
   }
 
   private func configureConstraints() {
-    NSLayoutConstraint.activate([
-      self.topHeaderContainer.topAnchor.constraint(
-        equalTo: self.view.safeAreaLayoutGuide.topAnchor
-      ),
-      self.topHeaderContainer.leftAnchor.constraint(
-        equalTo: self.view.leftAnchor
-      ),
-      self.topHeaderContainer.rightAnchor.constraint(
-        equalTo: self.view.rightAnchor
-      ),
-    ])
+    // Only set up top header constraints if showHeader is true
+    if self.config.controller.showHeader {
+      NSLayoutConstraint.activate([
+        self.topHeaderContainer.topAnchor.constraint(
+          equalTo: self.view.safeAreaLayoutGuide.topAnchor
+        ),
+        self.topHeaderContainer.leftAnchor.constraint(
+          equalTo: self.view.leftAnchor
+        ),
+        self.topHeaderContainer.rightAnchor.constraint(
+          equalTo: self.view.rightAnchor
+        ),
+      ])
 
-    // Layout internal labels in header (centered per half)
-    let leftGuide = UILayoutGuide()
-    let rightGuide = UILayoutGuide()
-    self.topHeaderContainer.addLayoutGuide(leftGuide)
-    self.topHeaderContainer.addLayoutGuide(rightGuide)
+      // Layout internal labels in header (centered per half)
+      let leftGuide = UILayoutGuide()
+      let rightGuide = UILayoutGuide()
+      self.topHeaderContainer.addLayoutGuide(leftGuide)
+      self.topHeaderContainer.addLayoutGuide(rightGuide)
 
-    NSLayoutConstraint.activate([
-      leftGuide.leadingAnchor.constraint(
-        equalTo: self.topHeaderContainer.leadingAnchor
-      ),
-      leftGuide.trailingAnchor.constraint(
-        equalTo: self.topHeaderDivider.leadingAnchor
-      ),
-      leftGuide.topAnchor.constraint(
-        equalTo: self.topHeaderContainer.topAnchor
-      ),
-      leftGuide.bottomAnchor.constraint(
-        equalTo: self.topHeaderContainer.bottomAnchor
-      ),
+      NSLayoutConstraint.activate([
+        leftGuide.leadingAnchor.constraint(
+          equalTo: self.topHeaderContainer.leadingAnchor
+        ),
+        leftGuide.trailingAnchor.constraint(
+          equalTo: self.topHeaderDivider.leadingAnchor
+        ),
+        leftGuide.topAnchor.constraint(
+          equalTo: self.topHeaderContainer.topAnchor
+        ),
+        leftGuide.bottomAnchor.constraint(
+          equalTo: self.topHeaderContainer.bottomAnchor
+        ),
 
-      rightGuide.leadingAnchor.constraint(
-        equalTo: self.topHeaderDivider.trailingAnchor
-      ),
-      rightGuide.trailingAnchor.constraint(
-        equalTo: self.topHeaderContainer.trailingAnchor
-      ),
-      rightGuide.topAnchor.constraint(
-        equalTo: self.topHeaderContainer.topAnchor
-      ),
-      rightGuide.bottomAnchor.constraint(
-        equalTo: self.topHeaderContainer.bottomAnchor
-      ),
-    ])
+        rightGuide.leadingAnchor.constraint(
+          equalTo: self.topHeaderDivider.trailingAnchor
+        ),
+        rightGuide.trailingAnchor.constraint(
+          equalTo: self.topHeaderContainer.trailingAnchor
+        ),
+        rightGuide.topAnchor.constraint(
+          equalTo: self.topHeaderContainer.topAnchor
+        ),
+        rightGuide.bottomAnchor.constraint(
+          equalTo: self.topHeaderContainer.bottomAnchor
+        ),
+      ])
 
-    NSLayoutConstraint.activate([
-      self.departTitleLabel.topAnchor.constraint(
-        equalTo: self.topHeaderContainer.topAnchor,
-        constant: Constants.Layout.topHeaderVerticalPadding
-      ),
-      self.departTitleLabel.centerXAnchor.constraint(
-        equalTo: leftGuide.centerXAnchor
-      ),
+      NSLayoutConstraint.activate([
+        self.departTitleLabel.topAnchor.constraint(
+          equalTo: self.topHeaderContainer.topAnchor,
+          constant: Constants.Layout.topHeaderVerticalPadding
+        ),
+        self.departTitleLabel.centerXAnchor.constraint(
+          equalTo: leftGuide.centerXAnchor
+        ),
 
-      self.departDateLabel.topAnchor.constraint(
-        equalTo: self.departTitleLabel.bottomAnchor,
-        constant: Constants.Layout.topHeaderVerticalPadding
-      ),
-      self.departDateLabel.centerXAnchor.constraint(
-        equalTo: leftGuide.centerXAnchor
-      ),
-      self.departDateLabel.bottomAnchor.constraint(
-        equalTo: self.topHeaderContainer.bottomAnchor,
-        constant: -Constants.Layout.topHeaderVerticalPadding
-      ),
+        self.departDateLabel.topAnchor.constraint(
+          equalTo: self.departTitleLabel.bottomAnchor,
+          constant: Constants.Layout.topHeaderVerticalPadding
+        ),
+        self.departDateLabel.centerXAnchor.constraint(
+          equalTo: leftGuide.centerXAnchor
+        ),
+        self.departDateLabel.bottomAnchor.constraint(
+          equalTo: self.topHeaderContainer.bottomAnchor,
+          constant: -Constants.Layout.topHeaderVerticalPadding
+        ),
 
-      self.topHeaderDivider.centerXAnchor.constraint(
-        equalTo: self.topHeaderContainer.centerXAnchor
-      ),
-      self.topHeaderDivider.topAnchor.constraint(
-        equalTo: self.topHeaderContainer.topAnchor,
-        constant: Constants.Layout.topHeaderVerticalPadding
-      ),
-      self.topHeaderDivider.bottomAnchor.constraint(
-        equalTo: self.topHeaderContainer.bottomAnchor,
-        constant: -Constants.Layout.topHeaderVerticalPadding
-      ),
-      self.topHeaderDivider.widthAnchor.constraint(equalToConstant: Constants.Layout.topHeaderDividerThickness),
+        self.topHeaderDivider.centerXAnchor.constraint(
+          equalTo: self.topHeaderContainer.centerXAnchor
+        ),
+        self.topHeaderDivider.topAnchor.constraint(
+          equalTo: self.topHeaderContainer.topAnchor,
+          constant: Constants.Layout.topHeaderVerticalPadding
+        ),
+        self.topHeaderDivider.bottomAnchor.constraint(
+          equalTo: self.topHeaderContainer.bottomAnchor,
+          constant: -Constants.Layout.topHeaderVerticalPadding
+        ),
+        self.topHeaderDivider.widthAnchor.constraint(equalToConstant: Constants.Layout.topHeaderDividerThickness),
 
-      self.returnTitleLabel.topAnchor.constraint(
-        equalTo: self.topHeaderContainer.topAnchor,
-        constant: Constants.Layout.topHeaderVerticalPadding
-      ),
-      self.returnTitleLabel.centerXAnchor.constraint(
-        equalTo: rightGuide.centerXAnchor
-      ),
+        self.returnTitleLabel.topAnchor.constraint(
+          equalTo: self.topHeaderContainer.topAnchor,
+          constant: Constants.Layout.topHeaderVerticalPadding
+        ),
+        self.returnTitleLabel.centerXAnchor.constraint(
+          equalTo: rightGuide.centerXAnchor
+        ),
 
-      self.returnDateLabel.topAnchor.constraint(
-        equalTo: self.returnTitleLabel.bottomAnchor,
-        constant: Constants.Layout.topHeaderVerticalPadding
-      ),
-      self.returnDateLabel.centerXAnchor.constraint(
-        equalTo: rightGuide.centerXAnchor
-      ),
-      self.returnDateLabel.bottomAnchor.constraint(
-        equalTo: self.topHeaderContainer.bottomAnchor,
-        constant: -Constants.Layout.topHeaderVerticalPadding
-      ),
-    ])
+        self.returnDateLabel.topAnchor.constraint(
+          equalTo: self.returnTitleLabel.bottomAnchor,
+          constant: Constants.Layout.topHeaderVerticalPadding
+        ),
+        self.returnDateLabel.centerXAnchor.constraint(
+          equalTo: rightGuide.centerXAnchor
+        ),
+        self.returnDateLabel.bottomAnchor.constraint(
+          equalTo: self.topHeaderContainer.bottomAnchor,
+          constant: -Constants.Layout.topHeaderVerticalPadding
+        ),
+      ])
 
-    NSLayoutConstraint.activate([
-      self.weekView.topAnchor.constraint(
-        equalTo: self.topHeaderContainer.bottomAnchor
-      ),
-      self.weekView.leftAnchor.constraint(
-        equalTo: self.view.leftAnchor,
-        constant: Constants.Layout.weekViewSidePadding
-      ),
-      self.weekView.rightAnchor.constraint(
-        equalTo: self.view.rightAnchor,
-        constant: -Constants.Layout.weekViewSidePadding
-      ),
-    ])
+      // Decorative images constraints (absolute positions)
+      NSLayoutConstraint.activate([
+        self.leftDecorImageView.leftAnchor.constraint(
+          equalTo: self.topHeaderContainer.leftAnchor,
+          constant: 0
+        ),
+        self.leftDecorImageView.topAnchor.constraint(
+          equalTo: self.topHeaderContainer.topAnchor,
+          constant: 0
+        ),
+        self.leftDecorImageView.widthAnchor.constraint(equalToConstant: 40),
+        self.leftDecorImageView.heightAnchor.constraint(equalToConstant: 40),
 
-    // Decorative images constraints (absolute positions)
-    NSLayoutConstraint.activate([
-      self.leftDecorImageView.leftAnchor.constraint(
-        equalTo: self.topHeaderContainer.leftAnchor,
-        constant: 0
-      ),
-      self.leftDecorImageView.topAnchor.constraint(
-        equalTo: self.topHeaderContainer.topAnchor,
-        constant: 0
-      ),
-      self.leftDecorImageView.widthAnchor.constraint(equalToConstant: 40),
-      self.leftDecorImageView.heightAnchor.constraint(equalToConstant: 40),
+        self.rightDecorImageView.rightAnchor.constraint(
+          equalTo: self.topHeaderContainer.rightAnchor,
+          constant: 0
+        ),
+        self.rightDecorImageView.topAnchor.constraint(
+          equalTo: self.topHeaderContainer.topAnchor,
+          constant: 0
+        ),
+        self.rightDecorImageView.widthAnchor.constraint(equalToConstant: 40),
+        self.rightDecorImageView.heightAnchor.constraint(equalToConstant: 40),
+      ])
+    }
 
-      self.rightDecorImageView.rightAnchor.constraint(
-        equalTo: self.topHeaderContainer.rightAnchor,
-        constant: 0
-      ),
-      self.rightDecorImageView.topAnchor.constraint(
-        equalTo: self.topHeaderContainer.topAnchor,
-        constant: 0
-      ),
-      self.rightDecorImageView.widthAnchor.constraint(equalToConstant: 40),
-      self.rightDecorImageView.heightAnchor.constraint(equalToConstant: 40),
-    ])
+    // Set up week view constraints based on whether top header is shown
+    if self.config.controller.showHeader {
+      NSLayoutConstraint.activate([
+        self.weekView.topAnchor.constraint(
+          equalTo: self.topHeaderContainer.bottomAnchor
+        ),
+        self.weekView.leftAnchor.constraint(
+          equalTo: self.view.leftAnchor,
+          constant: Constants.Layout.weekViewSidePadding
+        ),
+        self.weekView.rightAnchor.constraint(
+          equalTo: self.view.rightAnchor,
+          constant: -Constants.Layout.weekViewSidePadding
+        ),
+      ])
+    } else {
+      NSLayoutConstraint.activate([
+        self.weekView.topAnchor.constraint(
+          equalTo: self.view.safeAreaLayoutGuide.topAnchor
+        ),
+        self.weekView.leftAnchor.constraint(
+          equalTo: self.view.leftAnchor,
+          constant: Constants.Layout.weekViewSidePadding
+        ),
+        self.weekView.rightAnchor.constraint(
+          equalTo: self.view.rightAnchor,
+          constant: -Constants.Layout.weekViewSidePadding
+        ),
+      ])
+    }
 
     NSLayoutConstraint.activate([
       self.calendarView.topAnchor.constraint(
@@ -924,11 +947,16 @@ final class PickerController<Value: PickerValue>: UIViewController {
   }
 
   private func updateTopHeader(with range: PickerRange?) {
+    // Only update header if showHeader is true
+    guard self.config.controller.showHeader else { return }
+    
     let tz = self.config.calendar.timeZone
     let formatter = DateFormatter()
     formatter.locale = self.config.calendar.locale
     formatter.timeZone = tz
     formatter.dateFormat = "EEEE, dd MMMM yyyy"
+
+    let defaultNotSelectedText = self.config.controller.notSelectedText ?? "Chưa chọn"
 
     if let range = range {
       // From: show if available
@@ -937,11 +965,11 @@ final class PickerController<Value: PickerValue>: UIViewController {
       if let toDate = range.toDate {
         self.returnDateLabel.text = formatter.string(from: toDate)
       } else {
-        self.returnDateLabel.text = self.config.controller.notSelectedText
+        self.returnDateLabel.text = defaultNotSelectedText
       }
     } else {
-      self.departDateLabel.text = self.config.controller.notSelectedText
-      self.returnDateLabel.text = self.config.controller.notSelectedText
+      self.departDateLabel.text = defaultNotSelectedText
+      self.returnDateLabel.text = defaultNotSelectedText
     }
   }
 
@@ -952,9 +980,12 @@ final class PickerController<Value: PickerValue>: UIViewController {
       self.confirmButton.layer.cornerRadius
     self.confirmGradientLayer.masksToBounds = true
 
-    self.topHeaderGradientLayer.frame = self.topHeaderContainer.bounds
-    self.topHeaderContainer.setNeedsLayout()
-    self.topHeaderContainer.layoutIfNeeded()
+    // Only update top header layout if showHeader is true
+    if self.config.controller.showHeader {
+      self.topHeaderGradientLayer.frame = self.topHeaderContainer.bounds
+      self.topHeaderContainer.setNeedsLayout()
+      self.topHeaderContainer.layoutIfNeeded()
+    }
   }
 
   // MARK: - Cache Prewarm
@@ -1011,10 +1042,11 @@ extension PickerConfig {
     public var backgroundColor = ColorWrapper.customWhite
     public var confirmGradientColors: [ColorWrapper]? = nil
     public var secondaryTextColor: ColorWrapper = ColorWrapper.customBlack
-    public var fromText: String = "Ngày đi"
-    public var toText: String = "Ngày về"
+    public var fromText: String? = "Ngày đi"
+    public var toText: String? = "Ngày về"
     public var submitText: String = "Xác nhận"
-    public var notSelectedText: String = "Chưa chọn"
+    public var notSelectedText: String? = "Chưa chọn"
+    public var showHeader: Bool = true
     public var borderColor: ColorWrapper = ColorWrapper.systemBlue
   }
 }

@@ -100,11 +100,11 @@ class LunarDatePickerFragment : BottomSheetDialogFragment() {
     private var onResultCallback: ((LDP_Range) -> Unit)? = null
 
     // UI Elements for Top Header
-    private lateinit var topHeaderContainer: LinearLayout
-    private lateinit var departTitleLabel: TextView
-    private lateinit var departDateLabel: TextView
-    private lateinit var returnTitleLabel: TextView
-    private lateinit var returnDateLabel: TextView
+    private var topHeaderContainer: LinearLayout? = null
+    private var departTitleLabel: TextView? = null
+    private var departDateLabel: TextView? = null
+    private var returnTitleLabel: TextView? = null
+    private var returnDateLabel: TextView? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -154,7 +154,14 @@ class LunarDatePickerFragment : BottomSheetDialogFragment() {
             setBackgroundColor(config.controller.backgroundColor)
         }
 
-        rootView.addView(createTopHeader())
+        // Always add header bar (contains title and close button)
+        rootView.addView(createHeaderBar())
+        
+        // Only add gradient background and date selection labels if showHeader is true
+        if (config.controller.showHeader) {
+            rootView.addView(createDateSelectionHeader())
+        }
+        
         rootView.addView(uiBuilder.createWeekView())
         rootView.addView(createCalendarContainer())
         rootView.addView(createBottomBar())
@@ -163,7 +170,7 @@ class LunarDatePickerFragment : BottomSheetDialogFragment() {
     }
 
     @SuppressLint("DiscouragedApi")
-    private fun createTopHeader(): View {
+    private fun createDateSelectionHeader(): View {
         val context = requireContext()
         topHeaderContainer = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
@@ -180,7 +187,147 @@ class LunarDatePickerFragment : BottomSheetDialogFragment() {
             )
         }
 
-        // Header bar with close icon and centered title
+        // Note: createHeaderBar() is now called separately in createBottomSheetView()
+
+        // This method is only called when showHeader is true, so no need to check again
+        val titleContainer = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_HORIZONTAL
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            )
+        }
+
+        departTitleLabel = TextView(context).apply {
+            text = config.controller.fromText ?: "Ngày đi"
+            setTextColor(android.graphics.Color.WHITE)
+            textSize = LayoutConstants.TextSize.TOP_HEADER_TITLE
+            gravity = Gravity.CENTER_HORIZONTAL
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            )
+        }
+
+        departDateLabel = TextView(context).apply {
+            text = config.controller.notSelectedText ?: "Chưa chọn"
+            setTextColor(config.controller.secondaryTextColor)
+            textSize = LayoutConstants.TextSize.TOP_HEADER_DATE
+            setTypeface(null, Typeface.BOLD)
+            gravity = Gravity.CENTER_HORIZONTAL
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = dpToPx(8) }
+        }
+
+        val divider = View(context).apply {
+            layoutParams = LinearLayout.LayoutParams(
+                LayoutConstants.Dimensions.TOP_HEADER_DIVIDER_WIDTH,
+                LayoutConstants.Dimensions.TOP_HEADER_DIVIDER_HEIGHT
+            ).apply { gravity = Gravity.CENTER_VERTICAL }
+            setBackgroundColor(config.controller.borderColor)
+        }
+
+        returnTitleLabel = TextView(context).apply {
+            text = config.controller.toText ?: "Ngày về"
+            setTextColor(android.graphics.Color.WHITE)
+            textSize = LayoutConstants.TextSize.TOP_HEADER_TITLE
+            gravity = Gravity.CENTER_HORIZONTAL
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            )
+        }
+
+        returnDateLabel = TextView(context).apply {
+            text = config.controller.notSelectedText ?: "Chưa chọn"
+            setTextColor(config.controller.secondaryTextColor)
+            textSize = LayoutConstants.TextSize.TOP_HEADER_DATE
+            setTypeface(null, Typeface.BOLD)
+            gravity = Gravity.CENTER_HORIZONTAL
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = dpToPx(8) }
+        }
+
+        val leftSection = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_HORIZONTAL
+            layoutParams = LinearLayout.LayoutParams(
+                0,
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                1f
+            )
+            setPadding(0, dpToPx(8), 0, dpToPx(8))
+        }
+
+        val rightSection = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_HORIZONTAL
+            layoutParams = LinearLayout.LayoutParams(
+                0,
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                1f
+            )
+            setPadding(0, dpToPx(8), 0, dpToPx(8))
+        }
+
+        leftSection.addView(departTitleLabel)
+        leftSection.addView(departDateLabel)
+
+        rightSection.addView(returnTitleLabel)
+        rightSection.addView(returnDateLabel)
+
+        titleContainer.addView(leftSection)
+        titleContainer.addView(divider)
+        titleContainer.addView(rightSection)
+
+        // Wrap titleContainer in a FrameLayout to overlay absolute-positioned icons
+        val overlayContainer = FrameLayout(context).apply {
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            )
+        }
+
+            overlayContainer.addView(titleContainer, FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.WRAP_CONTENT
+            ))
+
+            // Left absolute icon (calendar_from)
+            val leftIcon = ImageView(context).apply {
+                val resId = resources.getIdentifier("calendar_from", "mipmap", context.packageName)
+                if (resId != 0) setImageResource(resId)
+                scaleType = ImageView.ScaleType.CENTER_CROP
+            }
+            overlayContainer.addView(leftIcon, FrameLayout.LayoutParams(dpToPx(ScaleUtils.scaleDp(40)), dpToPx(ScaleUtils.scaleDp(40)), Gravity.START or Gravity.TOP))
+
+            // Right absolute icon (calendar_to)
+        val rightIcon = ImageView(context).apply {
+            val resId = resources.getIdentifier("calendar_to", "mipmap", context.packageName)
+            if (resId != 0) setImageResource(resId)
+            scaleType = ImageView.ScaleType.CENTER_CROP
+        }
+        overlayContainer.addView(rightIcon, FrameLayout.LayoutParams(dpToPx(ScaleUtils.scaleDp(40)), dpToPx(ScaleUtils.scaleDp(40)), Gravity.END or Gravity.TOP))
+
+        topHeaderContainer!!.addView(overlayContainer)
+
+        return topHeaderContainer!!
+    }
+
+
+
+    /**
+     * Creates the header bar with close icon and centered title
+     * This is always needed regardless of showHeader value
+     */
+    private fun createHeaderBar(): View {
+        val context = requireContext()
+        
         val headerBar = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
             setBackgroundColor(config.controller.backgroundColor)
@@ -220,137 +367,17 @@ class LunarDatePickerFragment : BottomSheetDialogFragment() {
             setImageResource(res)
         }
 
-        headerBar.addView(closeIcon, LinearLayout.LayoutParams(dpToPx(ScaleUtils.scaleDp(20)), dpToPx(ScaleUtils.scaleDp(20))))
+        headerBar.addView(closeIcon, LinearLayout.LayoutParams(
+            LayoutConstants.Dimensions.CLOSE_ICON_SIZE, 
+            LayoutConstants.Dimensions.CLOSE_ICON_SIZE
+        ))
         headerBar.addView(titleCenterLabel)
-        headerBar.addView(rightPlaceholder, LinearLayout.LayoutParams(dpToPx(ScaleUtils.scaleDp(20)), dpToPx(ScaleUtils.scaleDp(20))))
-
-        topHeaderContainer.addView(headerBar)
-
-        val titleContainer = LinearLayout(context).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_HORIZONTAL
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT
-            )
-        }
-
-        departTitleLabel = TextView(context).apply {
-            text = config.controller.fromText
-            setTextColor(android.graphics.Color.WHITE)
-            textSize = LayoutConstants.TextSize.TOP_HEADER_TITLE
-            gravity = Gravity.CENTER_HORIZONTAL
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT
-            )
-        }
-
-        departDateLabel = TextView(context).apply {
-            text = config.controller.notSelectedText
-            setTextColor(config.controller.secondaryTextColor)
-            textSize = LayoutConstants.TextSize.TOP_HEADER_DATE
-            setTypeface(null, Typeface.BOLD)
-            gravity = Gravity.CENTER_HORIZONTAL
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT
-            ).apply { topMargin = dpToPx(8) }
-        }
-
-        val divider = View(context).apply {
-            layoutParams = LinearLayout.LayoutParams(
-                LayoutConstants.Dimensions.TOP_HEADER_DIVIDER_WIDTH,
-                LayoutConstants.Dimensions.TOP_HEADER_DIVIDER_HEIGHT
-            ).apply { gravity = Gravity.CENTER_VERTICAL }
-            setBackgroundColor(config.controller.borderColor)
-        }
-
-        returnTitleLabel = TextView(context).apply {
-            text = config.controller.toText
-            setTextColor(android.graphics.Color.WHITE)
-            textSize = LayoutConstants.TextSize.TOP_HEADER_TITLE
-            gravity = Gravity.CENTER_HORIZONTAL
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT
-            )
-        }
-
-        returnDateLabel = TextView(context).apply {
-            text = config.controller.notSelectedText
-            setTextColor(config.controller.secondaryTextColor)
-            textSize = LayoutConstants.TextSize.TOP_HEADER_DATE
-            setTypeface(null, Typeface.BOLD)
-            gravity = Gravity.CENTER_HORIZONTAL
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT
-            ).apply { topMargin = dpToPx(8) }
-        }
-
-        val leftSection = LinearLayout(context).apply {
-            orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER_HORIZONTAL
-            layoutParams = LinearLayout.LayoutParams(
-                0,
-                ViewGroup.LayoutParams.WRAP_CONTENT,
-                1f
-            )
-            setPadding(0, dpToPx(8), 0, dpToPx(8))
-            addView(departTitleLabel)
-            addView(departDateLabel)
-        }
-
-        val rightSection = LinearLayout(context).apply {
-            orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER_HORIZONTAL
-            layoutParams = LinearLayout.LayoutParams(
-                0,
-                ViewGroup.LayoutParams.WRAP_CONTENT,
-                1f
-            )
-            setPadding(0, dpToPx(8), 0, dpToPx(8))
-            addView(returnTitleLabel)
-            addView(returnDateLabel)
-        }
-
-        titleContainer.addView(leftSection)
-        titleContainer.addView(divider)
-        titleContainer.addView(rightSection)
-
-        // Wrap titleContainer in a FrameLayout to overlay absolute-positioned icons
-        val overlayContainer = FrameLayout(context).apply {
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT
-            )
-        }
-
-        overlayContainer.addView(titleContainer, FrameLayout.LayoutParams(
-            FrameLayout.LayoutParams.MATCH_PARENT,
-            FrameLayout.LayoutParams.WRAP_CONTENT
+        headerBar.addView(rightPlaceholder, LinearLayout.LayoutParams(
+            LayoutConstants.Dimensions.CLOSE_ICON_SIZE, 
+            LayoutConstants.Dimensions.CLOSE_ICON_SIZE
         ))
 
-        // Left absolute icon (calendar_from)
-        val leftIcon = ImageView(context).apply {
-            val resId = resources.getIdentifier("calendar_from", "mipmap", context.packageName)
-            if (resId != 0) setImageResource(resId)
-            scaleType = ImageView.ScaleType.CENTER_CROP
-        }
-        overlayContainer.addView(leftIcon, FrameLayout.LayoutParams(dpToPx(ScaleUtils.scaleDp(40)), dpToPx(ScaleUtils.scaleDp(40)), Gravity.START or Gravity.TOP))
-
-        // Right absolute icon (calendar_to)
-        val rightIcon = ImageView(context).apply {
-            val resId = resources.getIdentifier("calendar_to", "mipmap", context.packageName)
-            if (resId != 0) setImageResource(resId)
-            scaleType = ImageView.ScaleType.CENTER_CROP
-        }
-        overlayContainer.addView(rightIcon, FrameLayout.LayoutParams(dpToPx(ScaleUtils.scaleDp(40)), dpToPx(ScaleUtils.scaleDp(40)), Gravity.END or Gravity.TOP))
-
-        topHeaderContainer.addView(overlayContainer)
-
-        return topHeaderContainer
+        return headerBar
     }
 
     private fun createCalendarContainer(): FrameLayout {
@@ -625,11 +652,14 @@ class LunarDatePickerFragment : BottomSheetDialogFragment() {
     }
 
     private fun updateTopHeader() {
-        val fromDateString = selection.startDate?.let { formatHeaderDate(it) } ?: config.controller.notSelectedText
-        val toDateString = selection.endDate?.let { formatHeaderDate(it) } ?: config.controller.notSelectedText
+        // Only update header labels if showHeader is true and labels exist
+        if (config.controller.showHeader) {
+            val fromDateString = selection.startDate?.let { formatHeaderDate(it) } ?: (config.controller.notSelectedText ?: "Chưa chọn")
+            val toDateString = selection.endDate?.let { formatHeaderDate(it) } ?: (config.controller.notSelectedText ?: "Chưa chọn")
 
-        departDateLabel.text = fromDateString
-        returnDateLabel.text = toDateString
+            departDateLabel?.text = fromDateString
+            returnDateLabel?.text = toDateString
+        }
     }
 
     private fun formatHeaderDate(date: LocalDate): String {

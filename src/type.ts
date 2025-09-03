@@ -7,10 +7,14 @@ export type LDP_PresentParams = {
   theme: string;
   language: string;
   title: string;
-  fromText: string;
-  toText: string;
   submitText: string;
-  notSelectedText: string;
+  fromText?: string;
+  toText?: string;
+  notSelectedText?: string;
+  /**
+   * @default true
+   */
+  showHeader?: boolean;
   onDone: (result: LDP_Range) => void;
   minimumDate?: string; // YYYY-MM-DD
   maximumDate?: string; // YYYY-MM-DD

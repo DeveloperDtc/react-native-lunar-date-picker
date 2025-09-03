@@ -23,6 +23,7 @@ final class ConfigurationBuilder: ConfigurationProviding {
     pickerConfig.controller.toText = params.toText
     pickerConfig.controller.submitText = params.submitText
     pickerConfig.controller.notSelectedText = params.notSelectedText
+    pickerConfig.controller.showHeader = params.showHeader ?? true
 
     // Apply theme if available
     if let globalConfig = globalConfig,

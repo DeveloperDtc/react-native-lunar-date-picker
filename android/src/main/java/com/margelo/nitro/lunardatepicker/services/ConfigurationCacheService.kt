@@ -50,7 +50,8 @@ class ConfigurationCacheService {
         fromText = params.fromText,
         toText = params.toText,
         submitText = params.submitText,
-        notSelectedText = params.notSelectedText
+        notSelectedText = params.notSelectedText,
+        showHeader = params.showHeader ?: true
       )
     )
 

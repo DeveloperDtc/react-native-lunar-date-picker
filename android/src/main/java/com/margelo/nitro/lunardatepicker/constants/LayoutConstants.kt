@@ -54,5 +54,6 @@ object LayoutConstants {
         val BUTTON_HEIGHT = dpToPx(ScaleUtils.scaleDp(48))
         val BUTTON_TOP_MARGIN = dpToPx(ScaleUtils.scaleDp(12))
         val BUTTON_CORNER_RADIUS = dpToPx(ScaleUtils.scaleDp(12))
+        val CLOSE_ICON_SIZE = dpToPx(ScaleUtils.scaleDp(20))
     }
 }
