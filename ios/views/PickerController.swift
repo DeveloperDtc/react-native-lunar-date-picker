@@ -763,7 +763,8 @@ final class PickerController<Value: PickerValue>: UIViewController {
       if self.config.controller.isSingleMode {
         setConfirmButtonEnabled(rangeValue.fromDate != nil)
       } else {
-        setConfirmButtonEnabled(true)
+        // Range mode: only enable when toDate exists
+        setConfirmButtonEnabled(rangeValue.toDate != nil)
       }
       updateTopHeader(with: rangeValue)
     } else {

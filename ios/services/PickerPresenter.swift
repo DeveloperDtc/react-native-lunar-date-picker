@@ -93,8 +93,8 @@ final class PickerPresenter {
       // Full range with both from and to
       controller.initialValue = PickerRange(from: fromDate, to: toDate)
     } else {
-      // Only from date provided, create a single-day range
-      controller.initialValue = PickerRange(from: fromDate, to: fromDate)
+      // Only from date provided, keep range incomplete (to = nil)
+      controller.initialValue = PickerRange(from: fromDate, to: nil)
     }
   }
  
