@@ -31,6 +31,7 @@ data class ControllerConfig(
   var toText: String? = "Ngày về",
   var notSelectedText: String? = "Chưa chọn",
   var showHeader: Boolean = true,
+  var isSingleMode: Boolean = false,
   var backgroundColor: Int = Color.WHITE,
   var titleColor: Int = Color.BLACK,
   var cancelColor: Int = Color.BLUE,

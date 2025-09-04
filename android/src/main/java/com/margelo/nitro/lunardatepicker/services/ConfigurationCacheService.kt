@@ -1,10 +1,10 @@
 package com.margelo.nitro.lunardatepicker.services
 
-import android.util.Log
 import android.util.LruCache
 import com.margelo.nitro.lunardatepicker.LDP_ConfigParams
 import com.margelo.nitro.lunardatepicker.LDP_CustomLanguage
 import com.margelo.nitro.lunardatepicker.LDP_CustomStyle
+import com.margelo.nitro.lunardatepicker.LDP_Mode
 import com.margelo.nitro.lunardatepicker.LDP_PresentParams
 import com.margelo.nitro.lunardatepicker.models.PickerConfig
 import java.security.MessageDigest
@@ -51,7 +51,8 @@ class ConfigurationCacheService {
         toText = params.toText,
         submitText = params.submitText,
         notSelectedText = params.notSelectedText,
-        showHeader = params.showHeader ?: true
+        showHeader = params.showHeader ?: true,
+        isSingleMode = params.mode == LDP_Mode.SINGLE
       )
     )
 
@@ -169,6 +170,7 @@ class ConfigurationCacheService {
     keyBuilder.append(params.theme).append("|")
     keyBuilder.append(params.language).append("|")
     keyBuilder.append(params.title).append("|")
+    keyBuilder.append(params.mode.name).append("|")
     globalConfig?.let {
       keyBuilder.append(it.timeZoneOffset).append("|")
       keyBuilder.append(it.yearRangeOffset).append("|")

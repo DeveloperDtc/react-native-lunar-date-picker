@@ -278,12 +278,21 @@ class LunarDatePickerFragment : BottomSheetDialogFragment() {
         leftSection.addView(departTitleLabel)
         leftSection.addView(departDateLabel)
 
-        rightSection.addView(returnTitleLabel)
-        rightSection.addView(returnDateLabel)
+        if (!config.controller.isSingleMode) {
+            rightSection.addView(returnTitleLabel)
+            rightSection.addView(returnDateLabel)
+        }
 
         titleContainer.addView(leftSection)
-        titleContainer.addView(divider)
-        titleContainer.addView(rightSection)
+        if (!config.controller.isSingleMode) {
+            titleContainer.addView(divider)
+            titleContainer.addView(rightSection)
+        }
+        
+        // If single mode, ensure divider visibility is gone
+        if (config.controller.isSingleMode) {
+            divider.visibility = View.GONE
+        }
 
         // Wrap titleContainer in a FrameLayout to overlay absolute-positioned icons
         val overlayContainer = FrameLayout(context).apply {
@@ -312,7 +321,9 @@ class LunarDatePickerFragment : BottomSheetDialogFragment() {
             if (resId != 0) setImageResource(resId)
             scaleType = ImageView.ScaleType.CENTER_CROP
         }
-        overlayContainer.addView(rightIcon, FrameLayout.LayoutParams(dpToPx(ScaleUtils.scaleDp(40)), dpToPx(ScaleUtils.scaleDp(40)), Gravity.END or Gravity.TOP))
+        if (!config.controller.isSingleMode) {
+            overlayContainer.addView(rightIcon, FrameLayout.LayoutParams(dpToPx(ScaleUtils.scaleDp(40)), dpToPx(ScaleUtils.scaleDp(40)), Gravity.END or Gravity.TOP))
+        }
 
         topHeaderContainer!!.addView(overlayContainer)
 
@@ -524,12 +535,23 @@ class LunarDatePickerFragment : BottomSheetDialogFragment() {
                 behavior.isDraggable = true
             }
             scrollToCurrentDateIfNeeded()
-            setConfirmButtonEnabled(selection.startDate != null && selection.endDate != null)
+            setConfirmButtonEnabled(
+                if (config.controller.isSingleMode) selection.startDate != null else (selection.startDate != null && selection.endDate != null)
+            )
             updateTopHeader()
         }
     }
 
     private fun handleDateSelection(date: LocalDate) {
+        if (config.controller.isSingleMode) {
+            // Single mode: always set startDate to tapped date, endDate = null
+            selection = DateSelection(startDate = date, endDate = null)
+            setConfirmButtonEnabled(true)
+            calendarView.notifyCalendarChanged()
+            updateTopHeader()
+            return
+        }
+
         val shouldComplete = processRangeSelection(date, initialValue != null)
 
         if (shouldComplete) {
@@ -635,14 +657,26 @@ class LunarDatePickerFragment : BottomSheetDialogFragment() {
     }
 
     private fun handleSubmit() {
-        if (selection.startDate != null && selection.endDate != null) {
-            onResultCallback?.invoke(
-                LDP_Range(
-                    from = dateConverter.stringFromDate(selection.startDate!!),
-                    to = dateConverter.stringFromDate(selection.endDate!!)
+        if (config.controller.isSingleMode) {
+            selection.startDate?.let { from ->
+                onResultCallback?.invoke(
+                    LDP_Range(
+                        from = dateConverter.stringFromDate(from),
+                        to = null
+                    )
                 )
-            )
-            dismiss()
+                dismiss()
+            }
+        } else {
+            if (selection.startDate != null && selection.endDate != null) {
+                onResultCallback?.invoke(
+                    LDP_Range(
+                        from = dateConverter.stringFromDate(selection.startDate!!),
+                        to = dateConverter.stringFromDate(selection.endDate!!)
+                    )
+                )
+                dismiss()
+            }
         }
     }
 
@@ -655,10 +689,11 @@ class LunarDatePickerFragment : BottomSheetDialogFragment() {
         // Only update header labels if showHeader is true and labels exist
         if (config.controller.showHeader) {
             val fromDateString = selection.startDate?.let { formatHeaderDate(it) } ?: (config.controller.notSelectedText ?: "Chưa chọn")
-            val toDateString = selection.endDate?.let { formatHeaderDate(it) } ?: (config.controller.notSelectedText ?: "Chưa chọn")
-
             departDateLabel?.text = fromDateString
-            returnDateLabel?.text = toDateString
+            if (!config.controller.isSingleMode) {
+                val toDateString = selection.endDate?.let { formatHeaderDate(it) } ?: (config.controller.notSelectedText ?: "Chưa chọn")
+                returnDateLabel?.text = toDateString
+            }
         }
     }
 

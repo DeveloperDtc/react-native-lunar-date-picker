@@ -37,7 +37,8 @@ class ConfigurationBuilder {
         toText = params.toText,
         submitText = params.submitText,
         notSelectedText = params.notSelectedText,
-        showHeader = params.showHeader ?: true
+        showHeader = params.showHeader ?: true,
+        isSingleMode = params.mode == LDP_Mode.SINGLE
       )
     )
 
