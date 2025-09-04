@@ -84,8 +84,12 @@ final class PickerPresenter {
 
     guard let fromDate = dateConverter.dateFromString(initialValue.from, timeZone: timeZone) else { return }
 
-    if let toDateString = initialValue.to,
-       let toDate = dateConverter.dateFromString(toDateString, timeZone: timeZone) {
+    let isSingle = (params.mode == LDP_Mode.single)
+    if isSingle {
+      // Single mode: set only from, leave to nil
+      controller.initialValue = PickerRange(from: fromDate, to: nil)
+    } else if let toDateString = initialValue.to,
+              let toDate = dateConverter.dateFromString(toDateString, timeZone: timeZone) {
       // Full range with both from and to
       controller.initialValue = PickerRange(from: fromDate, to: toDate)
     } else {

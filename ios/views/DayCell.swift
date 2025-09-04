@@ -47,6 +47,7 @@ final class DayCell: JTACDayCell {
     view.isHidden = true
     view.translatesAutoresizingMaskIntoConstraints = false
     view.layer.masksToBounds = true
+    view.layer.cornerCurve = .continuous
     return view
   }()
 
@@ -200,26 +201,27 @@ final class DayCell: JTACDayCell {
   }
 
   private func updateSelectionBackgroundCornerRadius() {
-    // Use actual frame if available, otherwise estimate based on constraints
-    let frame = selectionBackgroundView.frame
-    let radius: CGFloat
-    
-    if frame.width > 0 && frame.height > 0 {
-      // Use actual frame
-      radius = max(frame.width, frame.height) / 2
+    // Ensure layout is up to date before computing corner radius
+    contentView.layoutIfNeeded()
+    dateContainerView.layoutIfNeeded()
+    selectionBackgroundView.layoutIfNeeded()
+
+    let width = selectionBackgroundView.bounds.width
+    let height = selectionBackgroundView.bounds.height
+
+    if width > 0 && height > 0 {
+      selectionBackgroundView.layer.cornerRadius = min(width, height) / 2
     } else {
-      // Estimate radius based on dateContainerView or fallback to a reasonable default
-      let containerFrame = dateContainerView.frame
-      if containerFrame.height > 0 {
-        // Based on constraint: heightAnchor = dateContainerView.heightAnchor + 8
-        radius = (containerFrame.height + 8) / 2
-      } else {
-        // Fallback radius for different cell sizes
-        radius = 20 // Reasonable default for circular selection
+      // Defer to next runloop when bounds are set
+      DispatchQueue.main.async { [weak self] in
+        guard let self = self else { return }
+        let w = self.selectionBackgroundView.bounds.width
+        let h = self.selectionBackgroundView.bounds.height
+        if w > 0 && h > 0 {
+          self.selectionBackgroundView.layer.cornerRadius = min(w, h) / 2
+        }
       }
     }
-    
-    selectionBackgroundView.layer.cornerRadius = radius
   }
 
   private func resetCell() {

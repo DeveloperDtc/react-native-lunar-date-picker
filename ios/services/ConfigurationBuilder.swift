@@ -24,6 +24,7 @@ final class ConfigurationBuilder: ConfigurationProviding {
     pickerConfig.controller.submitText = params.submitText
     pickerConfig.controller.notSelectedText = params.notSelectedText
     pickerConfig.controller.showHeader = params.showHeader ?? true
+    pickerConfig.controller.isSingleMode = (params.mode == LDP_Mode.single)
 
     // Apply theme if available
     if let globalConfig = globalConfig,

@@ -35,11 +35,13 @@ export default function App() {
       toText: 'Ngày về',
       submitText: 'Xác nhận',
       notSelectedText: 'Chưa chọn',
-      showHeader: false,
+      showHeader: true,
+      mode: 'range',
       minimumDate: formatDate(today),
       maximumDate: formatDate(nextYear),
       initialValue,
       onDone: (result) => {
+        console.log('🚀 ~ App ~ result:', result);
         setRange({
           from: new Date(result.from),
           to: result.to ? new Date(result.to) : undefined,
@@ -51,7 +53,7 @@ export default function App() {
   const formatDateRange = useCallback(() => {
     if (!range) return 'Chọn ngày đi';
     const fromDate = range.from.toLocaleDateString();
-    const toDate = range.to?.toLocaleDateString() || fromDate;
+    const toDate = range.to?.toLocaleDateString();
     return `📅 Range: ${fromDate} => ${toDate}`;
   }, [range]);
 

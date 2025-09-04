@@ -3,6 +3,8 @@ export interface LDP_Range {
   to?: string; // YYYY-MM-DD
 }
 
+export type LDP_Mode = 'single' | 'range';
+
 export type LDP_PresentParams = {
   theme: string;
   language: string;
@@ -11,6 +13,7 @@ export type LDP_PresentParams = {
   fromText?: string;
   toText?: string;
   notSelectedText?: string;
+  mode: LDP_Mode;
   /**
    * @default true
    */

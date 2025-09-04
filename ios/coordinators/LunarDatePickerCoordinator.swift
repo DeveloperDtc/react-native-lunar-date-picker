@@ -103,11 +103,21 @@ final class LunarDatePickerCoordinator {
         TimeZone(secondsFromGMT: Int(config.timeZoneOffset * 3600))
       }
 
-      let result = self.dateConverter.rangeFromDates(
-        from: selected.fromDate,
-        to: selected.toDate ?? selected.fromDate,
-        timeZone: timeZone
-      )
+      let isSingle = rangeController.config.controller.isSingleMode
+      let result: LDP_Range
+      if isSingle {
+        // Single mode: to should be empty in callback
+        result = LDP_Range(
+          from: self.dateConverter.stringFromDate(selected.fromDate, timeZone: timeZone),
+          to: nil
+        )
+      } else {
+        result = self.dateConverter.rangeFromDates(
+          from: selected.fromDate,
+          to: selected.toDate ?? selected.fromDate,
+          timeZone: timeZone
+        )
+      }
       
       // Call completion BEFORE clearing callbacks
       params.onDone(result)
