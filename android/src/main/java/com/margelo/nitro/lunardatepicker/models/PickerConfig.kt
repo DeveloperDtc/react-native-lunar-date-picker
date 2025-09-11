@@ -38,7 +38,8 @@ data class ControllerConfig(
   var secondaryTextColor: Int = Color.BLACK,
   var borderColor: Int = "#E5E7EB".toColorInt(),
   var confirmGradientColors: IntArray = intArrayOf(Color.BLACK, Color.DKGRAY),
-  var selectedTextColor: Int = Color.WHITE
+  var selectedTextColor: Int = Color.WHITE,
+  var showSubmitButton: Boolean = true
 ) : Serializable
 
 /**

@@ -215,6 +215,9 @@ final class PickerController<Value: PickerValue>: UIViewController {
   /// Date formatter for day labels
   private var dayFormatter = DateFormatter()
 
+  /// Auto submit flag (derived from config)
+  private var isAutoSubmit: Bool { return !self.config.controller.showSubmitButton }
+
   /// Date formatter for month keys (reusable)
   internal lazy var monthKeyFormatter: DateFormatter = {
     let formatter = DateFormatter()
@@ -304,6 +307,14 @@ final class PickerController<Value: PickerValue>: UIViewController {
   ) {
     let navVc = UINavigationController(rootViewController: self)
     navVc.modalPresentationStyle = .formSheet
+    if !self.config.controller.showSubmitButton {
+      let appearance = UINavigationBarAppearance()
+      appearance.configureWithTransparentBackground()
+      appearance.backgroundColor = .clear
+      appearance.shadowColor = .clear
+      navVc.navigationBar.standardAppearance = appearance
+      navVc.navigationBar.scrollEdgeAppearance = appearance
+    }
     if viewController.preferredContentSize != .zero {
       navVc.preferredContentSize = viewController.preferredContentSize
     } else {
@@ -455,6 +466,8 @@ final class PickerController<Value: PickerValue>: UIViewController {
     self.navigationItem.largeTitleDisplayMode = .never
     self.navigationItem.titleView = self.titleUI
     self.navigationItem.leftBarButtonItem = self.cancelBarButtonItem
+
+    // Keep default navigation bar and title; no special handling needed when hiding submit button
   }
 
   private func configureSubviews() {
@@ -491,14 +504,15 @@ final class PickerController<Value: PickerValue>: UIViewController {
 
     self.view.addSubview(self.weekView)
     self.view.addSubview(self.calendarView)
-    self.view.addSubview(self.bottomContainer)
-    self.bottomContainer.addSubview(self.bottomTopBorder)
-    self.bottomContainer.addSubview(self.confirmButton)
-    self.confirmButton.layer.insertSublayer(self.confirmGradientLayer, at: 0)
-
-    // Apply gradient colors from config (always provided)
-    self.confirmGradientLayer.colors = self.config.controller
-      .confirmGradientColors?.map { $0.toUIColor().cgColor }
+    if self.config.controller.showSubmitButton {
+      self.view.addSubview(self.bottomContainer)
+      self.bottomContainer.addSubview(self.bottomTopBorder)
+      self.bottomContainer.addSubview(self.confirmButton)
+      self.confirmButton.layer.insertSublayer(self.confirmGradientLayer, at: 0)
+      // Apply gradient colors from config (when button is visible)
+      self.confirmGradientLayer.colors = self.config.controller
+        .confirmGradientColors?.map { $0.toUIColor().cgColor }
+    }
   }
 
   private func configureConstraints() {
@@ -700,58 +714,67 @@ final class PickerController<Value: PickerValue>: UIViewController {
       ),
     ])
 
-    NSLayoutConstraint.activate([
-      self.bottomContainer.leftAnchor.constraint(equalTo: self.view.leftAnchor),
-      self.bottomContainer.rightAnchor.constraint(
-        equalTo: self.view.rightAnchor
-      ),
-      self.bottomContainer.bottomAnchor.constraint(
-        equalTo: self.view.safeAreaLayoutGuide.bottomAnchor
-      ),
-    ])
+    if self.config.controller.showSubmitButton {
+      NSLayoutConstraint.activate([
+        self.bottomContainer.leftAnchor.constraint(equalTo: self.view.leftAnchor),
+        self.bottomContainer.rightAnchor.constraint(
+          equalTo: self.view.rightAnchor
+        ),
+        self.bottomContainer.bottomAnchor.constraint(
+          equalTo: self.view.safeAreaLayoutGuide.bottomAnchor
+        ),
+      ])
 
-    NSLayoutConstraint.activate([
-      self.bottomTopBorder.topAnchor.constraint(
-        equalTo: self.bottomContainer.topAnchor
-      ),
-      self.bottomTopBorder.leftAnchor.constraint(
-        equalTo: self.bottomContainer.leftAnchor
-      ),
-      self.bottomTopBorder.rightAnchor.constraint(
-        equalTo: self.bottomContainer.rightAnchor
-      ),
-      self.bottomTopBorder.heightAnchor.constraint(equalToConstant: 1.0),
-    ])
+      NSLayoutConstraint.activate([
+        self.bottomTopBorder.topAnchor.constraint(
+          equalTo: self.bottomContainer.topAnchor
+        ),
+        self.bottomTopBorder.leftAnchor.constraint(
+          equalTo: self.bottomContainer.leftAnchor
+        ),
+        self.bottomTopBorder.rightAnchor.constraint(
+          equalTo: self.bottomContainer.rightAnchor
+        ),
+        self.bottomTopBorder.heightAnchor.constraint(equalToConstant: 1.0),
+      ])
 
-    NSLayoutConstraint.activate([
-      self.confirmButton.leftAnchor.constraint(
-        equalTo: self.bottomContainer.leftAnchor,
-        constant: Constants.Layout.confirmButtonHorizontalMargin
-      ),
-      self.confirmButton.rightAnchor.constraint(
-        equalTo: self.bottomContainer.rightAnchor,
-        constant: -Constants.Layout.confirmButtonHorizontalMargin
-      ),
-      self.confirmButton.topAnchor.constraint(
-        equalTo: self.bottomContainer.topAnchor,
-        constant: Constants.Layout.confirmButtonTopMargin
-      ),
-      self.confirmButton.bottomAnchor.constraint(
-        equalTo: self.bottomContainer.bottomAnchor,
-        constant: -Constants.Layout.confirmButtonBottomMargin
-      ),
-    ])
+      NSLayoutConstraint.activate([
+        self.confirmButton.leftAnchor.constraint(
+          equalTo: self.bottomContainer.leftAnchor,
+          constant: Constants.Layout.confirmButtonHorizontalMargin
+        ),
+        self.confirmButton.rightAnchor.constraint(
+          equalTo: self.bottomContainer.rightAnchor,
+          constant: -Constants.Layout.confirmButtonHorizontalMargin
+        ),
+        self.confirmButton.topAnchor.constraint(
+          equalTo: self.bottomContainer.topAnchor,
+          constant: Constants.Layout.confirmButtonTopMargin
+        ),
+        self.confirmButton.bottomAnchor.constraint(
+          equalTo: self.bottomContainer.bottomAnchor,
+          constant: -Constants.Layout.confirmButtonBottomMargin
+        ),
+      ])
 
-    NSLayoutConstraint.activate([
-      self.calendarView.bottomAnchor.constraint(
-        equalTo: self.bottomContainer.topAnchor
-      )
-    ])
+      NSLayoutConstraint.activate([
+        self.calendarView.bottomAnchor.constraint(
+          equalTo: self.bottomContainer.topAnchor
+        )
+      ])
+    } else {
+      NSLayoutConstraint.activate([
+        self.calendarView.bottomAnchor.constraint(
+          equalTo: self.view.bottomAnchor
+        )
+      ])
+    }
   }
 
   private func setupCalendarContentInsets() {
-    self.calendarView.contentInset.bottom = 20
-    self.calendarView.verticalScrollIndicatorInsets.bottom = 20
+    let bottomInset: CGFloat = self.config.controller.showSubmitButton ? 20 : self.view.safeAreaInsets.bottom
+    self.calendarView.contentInset.bottom = bottomInset
+    self.calendarView.verticalScrollIndicatorInsets.bottom = bottomInset
   }
 
   private func configureInitialState() {
@@ -871,17 +894,19 @@ final class PickerController<Value: PickerValue>: UIViewController {
   private func cancel() {
     // Notify cancel handler
     self.cancelHandler?()
-    // Cleanup before dismissing to prevent memory leaks
-    cleanup()
-    self.navigationController?.dismiss(animated: true)
+    // Dismiss first, then cleanup to avoid delegate race with calendar layout callbacks
+    self.navigationController?.dismiss(animated: true) { [weak self] in
+      self?.cleanup()
+    }
   }
 
   @objc
   private func done() {
     self.doneHandler?(self.value)
-    // Cleanup before dismissing to prevent memory leaks
-    cleanup()
-    self.navigationController?.dismiss(animated: true)
+    // Dismiss first, then cleanup to avoid delegate race with calendar layout callbacks
+    self.navigationController?.dismiss(animated: true) { [weak self] in
+      self?.cleanup()
+    }
   }
 
   @objc
@@ -898,6 +923,12 @@ final class PickerController<Value: PickerValue>: UIViewController {
   // MARK: - Range Selection Logic
 
   internal func handleDateTap(in calendar: JTACMonthView, date: Date) {
+    // Auto-submit short-circuit
+    if isAutoSubmit {
+      if handleAutoSubmit(date: date, in: calendar) { return }
+    }
+
+    // Default behavior when submit button is shown
     if self.config.controller.isSingleMode {
       // Single mode: always set from to selected date, to = nil
       let from = date.startOfDay(in: self.config.calendar)
@@ -926,13 +957,16 @@ final class PickerController<Value: PickerValue>: UIViewController {
     // This happens when:
     // 1. No current range (first selection)
     // 2. Current range exists but we're starting a new range (different from date)
-    let isNewFromDateSelection =
-      !newRange.shouldComplete
-      && (currentRange == nil
-        || !newRange.range.fromDate.isInSameDay(
+    let isNewFromDateSelection: Bool = {
+      if newRange.shouldComplete { return false }
+      if let prevFrom = currentRange?.fromDate {
+        return !newRange.range.fromDate.isInSameDay(
           in: self.config.calendar,
-          date: currentRange!.fromDate
-        ))
+          date: prevFrom
+        )
+      }
+      return true
+    }()
 
     if newRange.shouldComplete {
       // Range is complete - update value and enable confirm
@@ -968,6 +1002,77 @@ final class PickerController<Value: PickerValue>: UIViewController {
     }
   }
 
+  // MARK: - Auto Submit Helpers
+
+  /// Handles auto-submit tap. Returns true if the tap was fully handled (including dismissal)
+  private func handleAutoSubmit(date: Date, in calendar: JTACMonthView) -> Bool {
+    if self.config.controller.isSingleMode {
+      let from = date.startOfDay(in: self.config.calendar)
+      let newRange = PickerRange(from: from, to: nil)
+      self.value = newRange as? Value
+      self.done()
+      return true
+    }
+
+    guard let current = (self.value as? PickerRange) else {
+      // Start new selection
+      let from = date.startOfDay(in: self.config.calendar)
+      let newRange = PickerRange(from: from, to: nil)
+      self.value = newRange as? Value
+      calendar.deselectAllDates(triggerSelectionDelegate: false)
+      DispatchQueue.main.async { [weak self] in
+        calendar.reloadData()
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.01) {
+          self?.selectValue(newRange as? Value, in: calendar)
+        }
+      }
+      updateTopHeader(with: newRange)
+      return true
+    }
+
+    if current.toDate != nil {
+      // Start a new range from tapped date
+      let from = date.startOfDay(in: self.config.calendar)
+      let newRange = PickerRange(from: from, to: nil)
+      self.value = newRange as? Value
+      calendar.deselectAllDates(triggerSelectionDelegate: false)
+      DispatchQueue.main.async { [weak self] in
+        calendar.reloadData()
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.01) {
+          self?.selectValue(newRange as? Value, in: calendar)
+        }
+      }
+      updateTopHeader(with: newRange)
+      return true
+    }
+
+    let fromDate = current.fromDate
+    if date < fromDate {
+      // Reset from and continue
+      let newFrom = date.startOfDay(in: self.config.calendar)
+      let newRange = PickerRange(from: newFrom, to: nil)
+      self.value = newRange as? Value
+      calendar.deselectAllDates(triggerSelectionDelegate: false)
+      DispatchQueue.main.async { [weak self] in
+        calendar.reloadData()
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.01) {
+          self?.selectValue(newRange as? Value, in: calendar)
+        }
+      }
+      updateTopHeader(with: newRange)
+      return true
+    } else {
+      // Complete and close
+      let completed = PickerRange(
+        from: fromDate,
+        to: date.endOfDay(in: self.config.calendar)
+      )
+      self.value = completed as? Value
+      self.done()
+      return true
+    }
+  }
+
   private func selectRange(_ range: PickerRange, in calendar: JTACMonthView) {
     calendar.deselectAllDates(triggerSelectionDelegate: false)
     calendar.selectDates(
@@ -992,6 +1097,7 @@ final class PickerController<Value: PickerValue>: UIViewController {
   }
 
   private func setConfirmButtonEnabled(_ enabled: Bool) {
+    guard self.config.controller.showSubmitButton else { return }
     self.confirmButton.isEnabled = enabled
     self.confirmButton.alpha = enabled ? 1.0 : 0.7
   }
@@ -1027,10 +1133,12 @@ final class PickerController<Value: PickerValue>: UIViewController {
 
   override public func viewDidLayoutSubviews() {
     super.viewDidLayoutSubviews()
-    self.confirmGradientLayer.frame = self.confirmButton.bounds
-    self.confirmGradientLayer.cornerRadius =
-      self.confirmButton.layer.cornerRadius
-    self.confirmGradientLayer.masksToBounds = true
+    if self.config.controller.showSubmitButton {
+      self.confirmGradientLayer.frame = self.confirmButton.bounds
+      self.confirmGradientLayer.cornerRadius =
+        self.confirmButton.layer.cornerRadius
+      self.confirmGradientLayer.masksToBounds = true
+    }
 
     // Only update top header layout if showHeader is true
     if self.config.controller.showHeader {
@@ -1038,6 +1146,11 @@ final class PickerController<Value: PickerValue>: UIViewController {
       self.topHeaderContainer.setNeedsLayout()
       self.topHeaderContainer.layoutIfNeeded()
     }
+
+    // Update bottom padding so the last content isn't obscured by the home indicator
+    let desiredBottomInset: CGFloat = self.config.controller.showSubmitButton ? 20 : self.view.safeAreaInsets.bottom
+    self.calendarView.contentInset.bottom = desiredBottomInset
+    self.calendarView.verticalScrollIndicatorInsets.bottom = desiredBottomInset
   }
 
   // MARK: - Cache Prewarm
@@ -1101,6 +1214,7 @@ extension PickerConfig {
     public var showHeader: Bool = true
     public var borderColor: ColorWrapper = ColorWrapper.systemBlue
     public var isSingleMode: Bool = false
+    public var showSubmitButton: Bool = true
   }
 }
 

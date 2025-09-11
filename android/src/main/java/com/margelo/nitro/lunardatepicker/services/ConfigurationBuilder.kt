@@ -51,6 +51,12 @@ class ConfigurationBuilder {
       }
       pickerConfig = applyTimeZone(config.timeZoneOffset, pickerConfig)
       pickerConfig = applyYearRange(config.yearRangeOffset, pickerConfig)
+      // Map showSubmitButton from global config
+      pickerConfig = pickerConfig.copy(
+        controller = pickerConfig.controller.copy(
+          showSubmitButton = config.showSubmitButton
+        )
+      )
     }
 
     return pickerConfig

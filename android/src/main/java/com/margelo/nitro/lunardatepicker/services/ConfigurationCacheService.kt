@@ -16,13 +16,10 @@ class ConfigurationCacheService {
   companion object {
     private const val TAG = "ConfigurationCache"
     private const val CONFIG_CACHE_SIZE = 50
-    private const val VALIDATION_CACHE_SIZE = 100
-    private const val COLOR_CACHE_SIZE = 200
     private const val TEMPLATE_CACHE_SIZE = 30
   }
 
   private val configurationCache: LruCache<String, PickerConfig> = LruCache(CONFIG_CACHE_SIZE)
-  private val validationCache: ConcurrentHashMap<String, ValidationResult> = ConcurrentHashMap()
   private val colorCache: ConcurrentHashMap<String, Int> = ConcurrentHashMap()
   private val templateCache: LruCache<String, ConfigurationTemplate> = LruCache(TEMPLATE_CACHE_SIZE)
 
@@ -65,6 +62,12 @@ class ConfigurationCacheService {
       }
       config = applyTimeZone(globalConf.timeZoneOffset, config)
       config = applyYearRange(globalConf.yearRangeOffset, config)
+      // Map showSubmitButton from global config
+      config = config.copy(
+        controller = config.controller.copy(
+          showSubmitButton = globalConf.showSubmitButton
+        )
+      )
     }
 
     return config
@@ -174,6 +177,7 @@ class ConfigurationCacheService {
     globalConfig?.let {
       keyBuilder.append(it.timeZoneOffset).append("|")
       keyBuilder.append(it.yearRangeOffset).append("|")
+      keyBuilder.append(it.showSubmitButton).append("|")
     }
     return generateMD5Hash(keyBuilder.toString())
   }

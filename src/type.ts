@@ -60,4 +60,11 @@ export type LDP_ConfigParams = {
   languages: Record<string, LDP_CustomLanguage>;
   yearRangeOffset: number;
   timeZoneOffset: number;
+
+  /**
+   * field này được thêm vào config thay vì present params
+   * vì trong 1 app, cần có tính thống nhất cho các picker
+   * để tránh dev lạm dụng mỗi chỗ 1 kiểu nên tôi cho vào đây!
+   */
+  showSubmitButton: boolean;
 };

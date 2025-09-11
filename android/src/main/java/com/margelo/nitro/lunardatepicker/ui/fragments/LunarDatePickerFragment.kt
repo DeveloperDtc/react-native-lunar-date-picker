@@ -164,7 +164,9 @@ class LunarDatePickerFragment : BottomSheetDialogFragment() {
         
         rootView.addView(uiBuilder.createWeekView())
         rootView.addView(createCalendarContainer())
-        rootView.addView(createBottomBar())
+        if (config.controller.showSubmitButton) {
+            rootView.addView(createBottomBar())
+        }
 
         return rootView
     }
@@ -425,12 +427,16 @@ class LunarDatePickerFragment : BottomSheetDialogFragment() {
             setBackgroundColor(config.controller.backgroundColor)
             gravity = Gravity.CENTER_HORIZONTAL
             // No horizontal padding here so the top border can span edge-to-edge
-            setPadding(
-                0,
-                LayoutConstants.Padding.BOTTOM_BAR_VERTICAL,
-                0,
-                LayoutConstants.Padding.BOTTOM_BAR_VERTICAL
-            )
+            if (config.controller.showSubmitButton) {
+                setPadding(
+                    0,
+                    LayoutConstants.Padding.BOTTOM_BAR_VERTICAL,
+                    0,
+                    LayoutConstants.Padding.BOTTOM_BAR_VERTICAL
+                )
+            } else {
+                setPadding(0, 0, 0, 0)
+            }
         }
 
         val topBorder = View(context).apply {
@@ -441,21 +447,23 @@ class LunarDatePickerFragment : BottomSheetDialogFragment() {
             setBackgroundColor(config.controller.borderColor)
         }
 
-        confirmButton = Button(context).apply {
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LayoutConstants.Dimensions.BUTTON_HEIGHT
-            ).apply { topMargin = LayoutConstants.Dimensions.BUTTON_TOP_MARGIN }
-            text = config.controller.submitText
-            setTextColor(config.controller.selectedTextColor)
-            background = GradientDrawable().apply {
-                cornerRadius = LayoutConstants.Dimensions.BUTTON_CORNER_RADIUS.toFloat()
-                // Use gradient colors from config
-                colors = config.controller.confirmGradientColors
-                orientation = GradientDrawable.Orientation.LEFT_RIGHT
+        if (config.controller.showSubmitButton) {
+            confirmButton = Button(context).apply {
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LayoutConstants.Dimensions.BUTTON_HEIGHT
+                ).apply { topMargin = LayoutConstants.Dimensions.BUTTON_TOP_MARGIN }
+                text = config.controller.submitText
+                setTextColor(config.controller.selectedTextColor)
+                background = GradientDrawable().apply {
+                    cornerRadius = LayoutConstants.Dimensions.BUTTON_CORNER_RADIUS.toFloat()
+                    // Use gradient colors from config
+                    colors = config.controller.confirmGradientColors
+                    orientation = GradientDrawable.Orientation.LEFT_RIGHT
+                }
+                setOnClickListener { handleSubmit() }
+                isEnabled = false // Initially disabled
             }
-            setOnClickListener { handleSubmit() }
-            isEnabled = false // Initially disabled
         }
 
         // Add border full-width
@@ -471,7 +479,9 @@ class LunarDatePickerFragment : BottomSheetDialogFragment() {
                 0
             )
         }
-        contentContainer.addView(confirmButton)
+        if (config.controller.showSubmitButton) {
+            contentContainer.addView(confirmButton)
+        }
         bottomBarLayout.addView(contentContainer)
 
         return bottomBarLayout
@@ -535,33 +545,82 @@ class LunarDatePickerFragment : BottomSheetDialogFragment() {
                 behavior.isDraggable = true
             }
             scrollToCurrentDateIfNeeded()
-            setConfirmButtonEnabled(
-                if (config.controller.isSingleMode) selection.startDate != null else (selection.startDate != null && selection.endDate != null)
-            )
+            if (config.controller.showSubmitButton) {
+                setConfirmButtonEnabled(
+                    if (config.controller.isSingleMode) selection.startDate != null else (selection.startDate != null && selection.endDate != null)
+                )
+            }
             updateTopHeader()
         }
     }
 
     private fun handleDateSelection(date: LocalDate) {
+        if (!config.controller.showSubmitButton) {
+            if (handleAutoSubmit(date)) return
+        }
+
         if (config.controller.isSingleMode) {
-            // Single mode: always set startDate to tapped date, endDate = null
-            selection = DateSelection(startDate = date, endDate = null)
-            setConfirmButtonEnabled(true)
-            calendarView.notifyCalendarChanged()
-            updateTopHeader()
+            handleSingleSelection(date)
             return
         }
 
         val shouldComplete = processRangeSelection(date, initialValue != null)
 
-        if (shouldComplete) {
-            setConfirmButtonEnabled(true)
-        } else {
-            setConfirmButtonEnabled(false)
+        if (config.controller.showSubmitButton) {
+            if (shouldComplete) {
+                setConfirmButtonEnabled(true)
+            } else {
+                setConfirmButtonEnabled(false)
+            }
         }
         calendarView.notifyCalendarChanged()
         updateTopHeader()
     }
+
+    // region Helpers
+
+    private fun handleSingleSelection(date: LocalDate) {
+        selection = DateSelection(startDate = date, endDate = null)
+        if (config.controller.showSubmitButton) setConfirmButtonEnabled(true)
+        calendarView.notifyCalendarChanged()
+        updateTopHeader()
+    }
+
+    private fun handleAutoSubmit(date: LocalDate): Boolean {
+        if (config.controller.isSingleMode) {
+            selection = DateSelection(startDate = date, endDate = null)
+            onResultCallback?.invoke(LDP_Range(from = dateConverter.stringFromDate(date), to = null))
+            dismiss()
+            return true
+        }
+
+        val currentFrom = selection.startDate
+        val currentTo = selection.endDate
+        return when {
+            currentFrom == null || currentTo != null -> {
+                selection = DateSelection(startDate = date, endDate = null)
+                calendarView.notifyCalendarChanged()
+                updateTopHeader()
+                true
+            }
+            date.isBefore(currentFrom) -> {
+                selection = DateSelection(startDate = date, endDate = null)
+                calendarView.notifyCalendarChanged()
+                updateTopHeader()
+                true
+            }
+            else -> {
+                selection = DateSelection(startDate = currentFrom, endDate = date)
+                calendarView.notifyCalendarChanged()
+                updateTopHeader()
+                onResultCallback?.invoke(LDP_Range(from = dateConverter.stringFromDate(currentFrom), to = dateConverter.stringFromDate(date)))
+                dismiss()
+                true
+            }
+        }
+    }
+
+    // endregion
 
     private fun processRangeSelection(date: LocalDate, hasInitialValue: Boolean): Boolean {
         var shouldComplete = false

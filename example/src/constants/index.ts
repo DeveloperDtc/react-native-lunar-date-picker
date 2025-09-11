@@ -1,4 +1,6 @@
-export const PICKER_CONFIG = {
+import type { LDP_ConfigParams } from '@datacomvn/lunar-date-picker';
+
+export const PICKER_CONFIG: LDP_ConfigParams = {
   languages: {
     vi: {
       weekdayNames: ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'],
@@ -47,6 +49,7 @@ export const PICKER_CONFIG = {
   },
   yearRangeOffset: 2,
   timeZoneOffset: 7,
+  showSubmitButton: false,
 };
 
 export const MOCK_API_CONFIG = {

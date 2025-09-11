@@ -50,6 +50,11 @@ final class ConfigurationBuilder: ConfigurationProviding {
       applyYearRange(yearRangeOffset, to: &pickerConfig)
     }
 
+    // Apply submit button visibility (default true)
+    if let showSubmit = globalConfig?.showSubmitButton {
+      pickerConfig.controller.showSubmitButton = showSubmit
+    }
+
     return pickerConfig
   }
 
