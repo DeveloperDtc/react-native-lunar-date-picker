@@ -838,9 +838,9 @@ final class PickerController<Value: PickerValue>: UIViewController {
       // Check if this is today
       let isToday = self.config.calendar.isDate(date, inSameDayAs: todayDate)
 
-      // Configure date label color and font weight - today gets blue color and medium weight
+      // Configure date label color and font weight - today gets today color and medium weight
       if isToday {
-        config.dateLabelColor = ColorWrapper.systemBlue
+        config.dateLabelColor = self.config.dayCell.todayLabelColor
         config.dateLabelFontWeight = UIFont.Weight.medium
       } else {
         config.dateLabelColor =

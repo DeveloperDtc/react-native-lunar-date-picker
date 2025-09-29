@@ -107,13 +107,16 @@ class LunarDatePicker : HybridLunarDatePickerSpec() {
    * @throws LunarDatePickerException.InvalidConfiguration if validation fails
    */
   private fun validatePresentationParams(params: LDP_PresentParams) {
+    // Get timezone from coordinator's configuration for validation
+    val timeZone = coordinator.getConfiguredTimeZone()
+    
     // Validate date ranges if provided
     val minimumDateString = params.minimumDate
     val maximumDateString = params.maximumDate
 
     if (minimumDateString != null && maximumDateString != null) {
-      val minimumDate = dateConverter.dateFromString(minimumDateString)
-      val maximumDate = dateConverter.dateFromString(maximumDateString)
+      val minimumDate = dateConverter.dateFromString(minimumDateString, timeZone)
+      val maximumDate = dateConverter.dateFromString(maximumDateString, timeZone)
 
       if (minimumDate == null) {
         throw LunarDatePickerException.InvalidConfiguration("Invalid minimum date format. Expected YYYY-MM-DD")
@@ -129,13 +132,13 @@ class LunarDatePicker : HybridLunarDatePickerSpec() {
 
     // Validate initial value if provided
     params.initialValue?.let { initialValue ->
-      val fromDate = dateConverter.dateFromString(initialValue.from)
+      val fromDate = dateConverter.dateFromString(initialValue.from, timeZone)
       if (fromDate == null) {
         throw LunarDatePickerException.InvalidConfiguration("Invalid initial value 'from' date format. Expected YYYY-MM-DD")
       }
 
       initialValue.to?.let { toDateString ->
-        val toDate = dateConverter.dateFromString(toDateString)
+        val toDate = dateConverter.dateFromString(toDateString, timeZone)
         if (toDate == null) {
           throw LunarDatePickerException.InvalidConfiguration("Invalid initial value 'to' date format. Expected YYYY-MM-DD")
         }

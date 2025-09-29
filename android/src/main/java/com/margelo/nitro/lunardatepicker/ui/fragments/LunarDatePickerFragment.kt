@@ -589,7 +589,7 @@ class LunarDatePickerFragment : BottomSheetDialogFragment() {
     private fun handleAutoSubmit(date: LocalDate): Boolean {
         if (config.controller.isSingleMode) {
             selection = DateSelection(startDate = date, endDate = null)
-            onResultCallback?.invoke(LDP_Range(from = dateConverter.stringFromDate(date), to = null))
+            onResultCallback?.invoke(LDP_Range(from = dateConverter.stringFromDate(date, timeZone), to = null))
             dismiss()
             return true
         }
@@ -613,7 +613,7 @@ class LunarDatePickerFragment : BottomSheetDialogFragment() {
                 selection = DateSelection(startDate = currentFrom, endDate = date)
                 calendarView.notifyCalendarChanged()
                 updateTopHeader()
-                onResultCallback?.invoke(LDP_Range(from = dateConverter.stringFromDate(currentFrom), to = dateConverter.stringFromDate(date)))
+                onResultCallback?.invoke(LDP_Range(from = dateConverter.stringFromDate(currentFrom, timeZone), to = dateConverter.stringFromDate(date, timeZone)))
                 dismiss()
                 true
             }
@@ -670,13 +670,13 @@ class LunarDatePickerFragment : BottomSheetDialogFragment() {
 
     private fun setupInitialSelection() {
         initialValue?.let { value ->
-            val fromDate = dateConverter.dateFromString(value.from)
+            val fromDate = dateConverter.dateFromString(value.from, timeZone)
             fromDate?.let {
                 selection = selection.copy(startDate = it)
             }
 
             value.to?.let { toValue ->
-                val toDate = dateConverter.dateFromString(toValue)
+                val toDate = dateConverter.dateFromString(toValue, timeZone)
                 toDate?.let {
                     selection = selection.copy(endDate = it)
                 }
@@ -686,7 +686,7 @@ class LunarDatePickerFragment : BottomSheetDialogFragment() {
     }
 
     private fun scrollToCurrentDateIfNeeded() {
-        val targetDate = initialValue?.let { dateConverter.dateFromString(it.from) }
+        val targetDate = initialValue?.let { dateConverter.dateFromString(it.from, timeZone) }
             ?: LocalDate.now().let { current ->
                 maximumDate?.let { max -> if (max.isBefore(current)) max else current } ?: current
             }
@@ -720,7 +720,7 @@ class LunarDatePickerFragment : BottomSheetDialogFragment() {
             selection.startDate?.let { from ->
                 onResultCallback?.invoke(
                     LDP_Range(
-                        from = dateConverter.stringFromDate(from),
+                        from = dateConverter.stringFromDate(from, timeZone),
                         to = null
                     )
                 )
@@ -730,8 +730,8 @@ class LunarDatePickerFragment : BottomSheetDialogFragment() {
             if (selection.startDate != null && selection.endDate != null) {
                 onResultCallback?.invoke(
                     LDP_Range(
-                        from = dateConverter.stringFromDate(selection.startDate!!),
-                        to = dateConverter.stringFromDate(selection.endDate!!)
+                        from = dateConverter.stringFromDate(selection.startDate!!, timeZone),
+                        to = dateConverter.stringFromDate(selection.endDate!!, timeZone)
                     )
                 )
                 dismiss()

@@ -88,6 +88,7 @@ class ConfigurationCacheService {
       ),
       dayCell = config.dayCell.copy(
         dateLabelColor = template.dateLabelColor,
+        todayLabelColor = template.todayLabelColor,
         weekendLabelColor = template.weekendLabelColor,
         lunarDateLabelColor = template.lunarDateLabelColor,
         specialDateLabelColor = template.specialDateLabelColor,
@@ -130,6 +131,7 @@ class ConfigurationCacheService {
       backgroundColor = theme?.backgroundColor?.let { parseColor(it) } ?: android.graphics.Color.WHITE,
       titleColor = theme?.titleColor?.let { parseColor(it) } ?: android.graphics.Color.BLACK,
       dateLabelColor = theme?.dateLabelColor?.let { parseColor(it) } ?: android.graphics.Color.BLACK,
+      todayLabelColor = theme?.todayLabelColor?.let { parseColor(it) } ?: parseColor("#3B82F6"),
       weekendLabelColor = theme?.weekendLabelColor?.let { parseColor(it) } ?: parseColor("#FF9500"),
       lunarDateLabelColor = theme?.lunarDateLabelColor?.let { parseColor(it) } ?: parseColor("#8E8E93"),
       specialDateLabelColor = theme?.specialDayLabelColor?.let { parseColor(it) } ?: parseColor("#FF9500"),
@@ -188,6 +190,7 @@ class ConfigurationCacheService {
       keyBuilder.append(t.backgroundColor).append(",")
       keyBuilder.append(t.titleColor).append(",")
       keyBuilder.append(t.dateLabelColor).append(",")
+      keyBuilder.append(t.todayLabelColor).append(",")
       keyBuilder.append(t.lunarDateLabelColor).append(",")
       keyBuilder.append(t.selectedTextColor).append(",")
       keyBuilder.append(t.weekendLabelColor).append(",")
@@ -213,6 +216,7 @@ class ConfigurationCacheService {
     val backgroundColor: Int,
     val titleColor: Int,
     val dateLabelColor: Int,
+    val todayLabelColor: Int,
     val weekendLabelColor: Int,
     val lunarDateLabelColor: Int,
     val specialDateLabelColor: Int,

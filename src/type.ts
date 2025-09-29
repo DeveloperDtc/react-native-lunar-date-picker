@@ -32,6 +32,7 @@ export type LDP_CustomStyle = {
   cancelColor: string;
 
   dateLabelColor: string;
+  todayLabelColor: string;
   lunarDateLabelColor: string;
   selectedTextColor: string;
   weekendLabelColor: string;

@@ -12,6 +12,7 @@ import com.margelo.nitro.lunardatepicker.models.PickerConfig
 import com.margelo.nitro.lunardatepicker.services.ConfigurationBuilder
 import com.margelo.nitro.lunardatepicker.ui.fragments.LunarDatePickerFragment
 import com.margelo.nitro.lunardatepicker.utils.DateConverter
+import com.margelo.nitro.lunardatepicker.utils.toZoneId
 
 class LunarDatePickerCoordinator(
   private val configurationBuilder: ConfigurationBuilder = ConfigurationBuilder(),
@@ -37,6 +38,13 @@ class LunarDatePickerCoordinator(
   fun configure(config: LDP_ConfigParams) {
     this.globalConfig = config
     Log.d(TAG, "Global configuration applied")
+  }
+
+  fun getConfiguredTimeZone(): java.time.ZoneId? {
+    return globalConfig?.let { config ->
+      val timeZone = java.util.TimeZone.getTimeZone("GMT${if (config.timeZoneOffset >= 0) "+" else ""}${config.timeZoneOffset.toInt()}")
+      timeZone.toZoneId()
+    }
   }
 
   suspend fun present(params: LDP_PresentParams) {
@@ -76,10 +84,11 @@ class LunarDatePickerCoordinator(
     config: PickerConfig
   ) {
     try {
+      val timeZone = getConfiguredTimeZone()
       val pickerFragment = LunarDatePickerFragment.newInstance(
         config = config,
-        minimumDate = params.minimumDate?.let { dateConverter.dateFromString(it) },
-        maximumDate = params.maximumDate?.let { dateConverter.dateFromString(it) },
+        minimumDate = params.minimumDate?.let { dateConverter.dateFromString(it, timeZone) },
+        maximumDate = params.maximumDate?.let { dateConverter.dateFromString(it, timeZone) },
         initialValue = params.initialValue,
         onResult = { result ->
           currentFragment = null

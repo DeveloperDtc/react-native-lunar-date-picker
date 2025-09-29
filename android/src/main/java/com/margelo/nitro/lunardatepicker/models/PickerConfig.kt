@@ -47,6 +47,7 @@ data class ControllerConfig(
  */
 data class DayCellConfig(
   var dateLabelColor: Int = Color.BLACK,
+  var todayLabelColor: Int = "#3B82F6".toColorInt(), // Blue for today's date
   var weekendLabelColor: Int = "#FF9500".toColorInt(), // Orange like iOS
   var lunarDateLabelColor: Int = "#8E8E93".toColorInt(), // iOS secondary label color
   var specialDateLabelColor: Int = "#FF9500".toColorInt(), // Orange for special dates (like first day of lunar month)

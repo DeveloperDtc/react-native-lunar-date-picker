@@ -46,11 +46,15 @@ class DayViewHolder(
   private var currentDrawable: GradientDrawable? = null
 
   companion object {
-    private val today = LocalDate.now()
+    // Today will be calculated per instance using timezone
   }
 
   init {
     setupViews()
+  }
+
+  private fun getTodayInTimezone(): LocalDate {
+    return LocalDate.now(timeZone)
   }
 
   private fun setupViews() {
@@ -215,9 +219,9 @@ class DayViewHolder(
         leftRangeView.setBackgroundColor(config.dayCell.rangeBackgroundColor)
       }
 
-      date == today -> {
+      date == getTodayInTimezone() -> {
         dayText.apply {
-          setTextColor(UIConstants.Colors.TODAY_COLOR)
+          setTextColor(config.dayCell.todayLabelColor)
           typeface = Typeface.DEFAULT_BOLD
         }
       }

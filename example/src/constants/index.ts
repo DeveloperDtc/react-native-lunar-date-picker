@@ -28,6 +28,7 @@ export const PICKER_CONFIG: LDP_ConfigParams = {
       gradientColors: ['#004F65', '#006885'],
       secondColor: '#FBAF1A',
       borderColor: '#E5E7EB',
+      todayLabelColor: '#33cc33',
     },
     dark: {
       backgroundColor: '#000000',
@@ -45,6 +46,7 @@ export const PICKER_CONFIG: LDP_ConfigParams = {
       gradientColors: ['#004F65', '#006885'],
       secondColor: '#FBAF1A',
       borderColor: '#E5E7EB',
+      todayLabelColor: '#33cc33',
     },
   },
   yearRangeOffset: 2,

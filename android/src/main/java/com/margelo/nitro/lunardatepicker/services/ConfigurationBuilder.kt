@@ -73,6 +73,7 @@ class ConfigurationBuilder {
       ),
       dayCell = config.dayCell.copy(
         dateLabelColor = ColorUtils.colorFromHex(theme.dateLabelColor),
+        todayLabelColor = ColorUtils.colorFromHex(theme.todayLabelColor),
         weekendLabelColor = ColorUtils.colorFromHex(theme.weekendLabelColor),
         lunarDateLabelColor = ColorUtils.colorFromHex(theme.lunarDateLabelColor),
         specialDateLabelColor = ColorUtils.colorFromHex(theme.specialDayLabelColor),

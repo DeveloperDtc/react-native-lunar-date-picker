@@ -70,6 +70,7 @@ final class ConfigurationBuilder: ConfigurationProviding {
 
     // Day cell colors
     config.dayCell.dateLabelColor = ColorWrapper(fromHex: theme.dateLabelColor)
+    config.dayCell.todayLabelColor = ColorWrapper(fromHex: theme.todayLabelColor)
     config.dayCell.weekendLabelColor = ColorWrapper(
       fromHex: theme.weekendLabelColor
     )

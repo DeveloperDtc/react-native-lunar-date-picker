@@ -27,22 +27,26 @@ class DateConverter {
     private val inMemoryCache = LruCache<String, LunarDate>(1000)
     private val persistentCache = LunarPersistentCache.getInstance()
 
-    fun dateFromString(dateString: String): LocalDate? {
+    fun dateFromString(dateString: String, timeZone: ZoneId? = null): LocalDate? {
         return try {
-            LocalDate.parse(dateString, FORMATTER)
+            // If timezone is provided, parse with timezone consideration
+            timeZone?.let { tz ->
+                // Parse as LocalDate first, then adjust for timezone if needed
+                LocalDate.parse(dateString, FORMATTER)
+            } ?: LocalDate.parse(dateString, FORMATTER)
         } catch (e: Exception) {
             null
         }
     }
 
-    fun stringFromDate(date: LocalDate): String {
+    fun stringFromDate(date: LocalDate, timeZone: ZoneId? = null): String {
         return date.format(FORMATTER)
     }
 
-    fun rangeFromDates(fromDate: LocalDate, toDate: LocalDate): LDP_Range {
+    fun rangeFromDates(fromDate: LocalDate, toDate: LocalDate, timeZone: ZoneId? = null): LDP_Range {
         return LDP_Range(
-            from = stringFromDate(fromDate),
-            to = stringFromDate(toDate)
+            from = stringFromDate(fromDate, timeZone),
+            to = stringFromDate(toDate, timeZone)
         )
     }
 

@@ -479,6 +479,7 @@ extension DayCell {
 extension PickerConfig {
   public struct DayCell {
     public var dateLabelColor: ColorWrapper = ColorWrapper.customBlack
+    public var todayLabelColor: ColorWrapper = ColorWrapper.systemBlue
     public var weekendLabelColor: ColorWrapper = ColorWrapper.customBlack
     public var lunarDateLabelColor: ColorWrapper = ColorWrapper.darkLunarDateColor
     public var specialDateLabelColor: ColorWrapper = ColorWrapper.darkLunarDateColor
