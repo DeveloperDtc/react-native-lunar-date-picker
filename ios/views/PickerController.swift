@@ -18,14 +18,11 @@ final class PickerController<Value: PickerValue>: UIViewController {
   /// Cancel button in navigation bar
   private lazy var cancelBarButtonItem: UIBarButtonItem = {
     let button = UIButton(type: .system)
-    button.translatesAutoresizingMaskIntoConstraints = false
+    button.translatesAutoresizingMaskIntoConstraints = true
     let image = UIImage(named: "location_cross")?.withRenderingMode(.alwaysTemplate)
     button.setImage(image, for: .normal)
     button.tintColor = self.config.controller.cancelColor.toUIColor()
-    NSLayoutConstraint.activate([
-      button.widthAnchor.constraint(equalToConstant: Constants.UI.closeIconSize),
-      button.heightAnchor.constraint(equalToConstant: Constants.UI.closeIconSize),
-    ])
+    button.frame = CGRect(x: 0, y: 0, width: Constants.UI.closeIconSize, height: Constants.UI.closeIconSize)
     button.addTarget(self, action: #selector(self.cancel), for: .touchUpInside)
     let barButtonItem = UIBarButtonItem(customView: button)
     return barButtonItem
@@ -235,6 +232,9 @@ final class PickerController<Value: PickerValue>: UIViewController {
   /// Timer to update today date at midnight
   private var todayUpdateTimer: Timer?
 
+  /// Flag to track if cleanup has been performed
+  internal var hasCleanedUp = false
+
   /// Currently selected value
   private var value: Value?
 
@@ -327,9 +327,17 @@ final class PickerController<Value: PickerValue>: UIViewController {
   /// Cleanup method to cancel all pending month visibility callbacks
   /// Should be called when the controller is being destroyed to prevent memory leaks
   internal func cleanup() {
+    // Prevent multiple cleanup calls
+    guard !hasCleanedUp else { return }
+    hasCleanedUp = true
+
     // Invalidate timers & observers early
     cleanupTodayTimer()
 
+    // IMPORTANT: Only clear delegates in deinit after view is fully dismissed
+    // Clearing them earlier causes JTAppleCalendar assertion failures
+    // The library expects delegates to remain valid throughout the view lifecycle
+    
     // Break delegate/dataSource links to avoid retain cycles
     self.calendarView.ibCalendarDelegate = nil
     self.calendarView.ibCalendarDataSource = nil
@@ -894,19 +902,15 @@ final class PickerController<Value: PickerValue>: UIViewController {
   private func cancel() {
     // Notify cancel handler
     self.cancelHandler?()
-    // Dismiss first, then cleanup to avoid delegate race with calendar layout callbacks
-    self.navigationController?.dismiss(animated: true) { [weak self] in
-      self?.cleanup()
-    }
+    // Dismiss - cleanup will be handled automatically by deinit
+    self.navigationController?.dismiss(animated: true, completion: nil)
   }
 
   @objc
   private func done() {
     self.doneHandler?(self.value)
-    // Dismiss first, then cleanup to avoid delegate race with calendar layout callbacks
-    self.navigationController?.dismiss(animated: true) { [weak self] in
-      self?.cleanup()
-    }
+    // Dismiss - cleanup will be handled automatically by deinit
+    self.navigationController?.dismiss(animated: true, completion: nil)
   }
 
   @objc

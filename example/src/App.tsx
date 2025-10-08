@@ -1,13 +1,20 @@
 import type { LDP_Range } from '@datacomvn/lunar-date-picker';
 import { configure, pickDate } from '@datacomvn/lunar-date-picker';
 import { useCallback, useEffect, useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import {
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+  TouchableOpacity,
+} from 'react-native';
 import { ButtonGroup } from './components/ButtonGroup';
 import { PICKER_CONFIG } from './constants';
 import type { DateRange } from './types';
 
 export default function App() {
   const [range, setRange] = useState<DateRange | undefined>(undefined);
+  const [currentTheme, setCurrentTheme] = useState<'light' | 'dark'>('light');
 
   useEffect(() => {
     configure(PICKER_CONFIG);
@@ -28,7 +35,7 @@ export default function App() {
       : undefined;
 
     pickDate({
-      theme: 'light',
+      theme: currentTheme,
       language: 'vi',
       title: 'Chọn ngày (Range)',
       fromText: 'Ngày đi',
@@ -48,7 +55,11 @@ export default function App() {
         });
       },
     });
-  }, [range]);
+  }, [range, currentTheme]);
+
+  const toggleTheme = useCallback(() => {
+    setCurrentTheme((prev) => (prev === 'light' ? 'dark' : 'light'));
+  }, []);
 
   const formatDateRange = useCallback(() => {
     if (!range) return 'Chọn ngày đi';
@@ -60,7 +71,14 @@ export default function App() {
   return (
     <ScrollView style={styles.root}>
       <View style={styles.container}>
-        <Text style={styles.title}>Test Lunar Date Picker</Text>
+        <View style={styles.header}>
+          <Text style={styles.title}>Test Lunar Date Picker</Text>
+          <TouchableOpacity style={styles.themeButton} onPress={toggleTheme}>
+            <Text style={styles.themeButtonText}>
+              {currentTheme === 'light' ? '🌙' : '☀️'}
+            </Text>
+          </TouchableOpacity>
+        </View>
         <Text style={styles.result}>{formatDateRange()}</Text>
 
         <ButtonGroup onPress={openRangePicker} />
@@ -76,10 +94,31 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     padding: 20,
   },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    width: '100%',
+    marginBottom: 10,
+  },
   title: {
     fontSize: 18,
     fontWeight: 'bold',
-    marginBottom: 10,
+    flex: 1,
+    textAlign: 'center',
+  },
+  themeButton: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: '#f0f0f0',
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1,
+    borderColor: '#ddd',
+  },
+  themeButtonText: {
+    fontSize: 20,
   },
   result: {
     fontSize: 16,

@@ -122,6 +122,13 @@ class LunarDatePickerFragment : BottomSheetDialogFragment() {
         return bottomSheetDialog
     }
 
+    override fun onDestroyView() {
+        super.onDestroyView()
+        // Clear binders to prevent potential memory leaks
+        calendarView.dayBinder = null
+        calendarView.monthHeaderBinder = null
+    }
+
     override fun onDestroy() {
         super.onDestroy()
         cleanup()

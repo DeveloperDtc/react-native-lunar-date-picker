@@ -74,6 +74,9 @@ extension PickerController: JTACMonthViewDelegate {
     cellState: CellState,
     indexPath: IndexPath
   ) {
+    // Prevent crashes if called during cleanup
+    guard !hasCleanedUp else { return }
+    
     configureCell(
       cell,
       forItemAt: date,
@@ -89,6 +92,9 @@ extension PickerController: JTACMonthViewDelegate {
     cellState: CellState,
     indexPath: IndexPath
   ) {
+    // Prevent crashes if called during cleanup
+    guard !hasCleanedUp else { return }
+    
     if cellState.selectionType == .some(.userInitiated) {
       handleDateTap(in: calendar, date: date)
     } else if let cell {
@@ -108,6 +114,9 @@ extension PickerController: JTACMonthViewDelegate {
     cellState: CellState,
     indexPath: IndexPath
   ) {
+    // Prevent crashes if called during cleanup
+    guard !hasCleanedUp else { return }
+    
     if cellState.selectionType == .some(.userInitiated) {
       handleDateTap(in: calendar, date: date)
     } else if let cell {
