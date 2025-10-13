@@ -166,7 +166,7 @@ When creating an issue, please include:
 ```typescript
 /**
  * Converts a date string to a Date object using the configured timezone
- * @param dateString - Date in YYYY-MM-DD format
+ * @param dateString - Date in DD/MM/YYYY format
  * @param timeZone - Timezone for conversion
  * @returns Date object or null if parsing fails
  */
@@ -186,7 +186,7 @@ function dateFromString(dateString: string, timeZone: TimeZone): Date | null {
 ```kotlin
 /**
  * Converts a date string to a Date object using the specified timezone
- * @param dateString Date string in YYYY-MM-DD format
+ * @param dateString Date string in DD/MM/YYYY format
  * @param timeZone Optional timezone, defaults to system timezone
  * @return Date object or null if parsing fails
  */
@@ -206,7 +206,7 @@ fun dateFromString(dateString: String, timeZone: TimeZone = TimeZone.getDefault(
 ```swift
 /**
  * Converts a date string to a Date object using the specified timezone
- * - Parameter dateString: Date string in YYYY-MM-DD format
+ * - Parameter dateString: Date string in DD/MM/YYYY format
  * - Parameter timeZone: Optional timezone, defaults to current timezone
  * - Returns: Date object or nil if parsing fails
  */

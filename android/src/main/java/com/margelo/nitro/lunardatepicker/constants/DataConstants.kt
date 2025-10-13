@@ -23,7 +23,7 @@ object DataConstants {
         const val LUNAR_FIRST_DAY = "%d/%d"
         const val LUNAR_OTHER_DAY = "%d"
         const val DATE_PADDING = "%02d"
-        const val ISO_DATE = "yyyy-MM-dd"
+        const val ISO_DATE = "dd/MM/yyyy"
     }
     
     // Numeric constants

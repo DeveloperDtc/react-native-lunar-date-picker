@@ -25,7 +25,12 @@ export default function App() {
     const nextYear = new Date();
     nextYear.setFullYear(today.getFullYear() + 1);
 
-    const formatDate = (date: Date) => date.toISOString().split('T')[0];
+    const formatDate = (date: Date) => {
+      const day = date.getDate().toString().padStart(2, '0');
+      const month = (date.getMonth() + 1).toString().padStart(2, '0');
+      const year = date.getFullYear();
+      return `${day}/${month}/${year}`;
+    };
 
     const initialValue: LDP_Range | undefined = range
       ? ({
@@ -49,9 +54,17 @@ export default function App() {
       initialValue,
       onDone: (result) => {
         console.log('🚀 ~ App ~ result:', result);
+        const parseDate = (dateString: string) => {
+          const [day, month, year] = dateString.split('/');
+          return new Date(
+            parseInt(year!, 10),
+            parseInt(month!, 10) - 1,
+            parseInt(day!, 10)
+          );
+        };
         setRange({
-          from: new Date(result.from),
-          to: result.to ? new Date(result.to) : undefined,
+          from: parseDate(result.from),
+          to: result.to ? parseDate(result.to) : undefined,
         });
       },
     });

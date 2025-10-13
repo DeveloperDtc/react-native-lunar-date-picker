@@ -7,8 +7,8 @@ import com.margelo.nitro.lunardatepicker.LDP_Range
  * Serializable wrapper for Range class
  */
 data class SerializableRange(
-    val from: String, // YYYY-MM-DD format
-    val to: String?   // YYYY-MM-DD format
+    val from: String, // DD/MM/YYYY format
+    val to: String?   // DD/MM/YYYY format
 ) : Serializable {
 
     /**

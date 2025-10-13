@@ -142,8 +142,8 @@ interface LDP_PresentParams {
   textCancel: string;              // Cancel button text
   mode: LDP_PickerMode;            // Selection mode ('range' | 'single')
   onDone: (result: LDP_Range) => void; // Selection callback
-  minimumDate?: string;            // Minimum selectable date (YYYY-MM-DD)
-  maximumDate?: string;            // Maximum selectable date (YYYY-MM-DD)
+  minimumDate?: string;            // Minimum selectable date (DD/MM/YYYY)
+  maximumDate?: string;            // Maximum selectable date (DD/MM/YYYY)
   initialValue?: LDP_Range;        // Initial selected range
   prices?: LDP_PriceData[];        // Price data for dates
   onMonthVisible?: (month: string) => void; // Month visibility callback (debounced 600ms, visible-only)
@@ -155,7 +155,7 @@ interface LDP_PresentParams {
 
 ```typescript
 interface LDP_PriceData {
-  date: string;        // Date in YYYY-MM-DD format
+  date: string;        // Date in DD/MM/YYYY format
   price: number;       // Price value
   isCheapest?: boolean; // Highlight as cheapest price
 }
@@ -165,8 +165,8 @@ interface LDP_PriceData {
 
 ```typescript
 interface LDP_Range {
-  from: string;    // Start date in YYYY-MM-DD format
-  to?: string;     // End date in YYYY-MM-DD format (optional for single mode)
+  from: string;    // Start date in DD/MM/YYYY format
+  to?: string;     // End date in DD/MM/YYYY format (optional for single mode)
 }
 ```
 
@@ -256,7 +256,7 @@ pickDate({
   minimumDate: '2024-01-01', // Interpreted in GMT+7
   maximumDate: '2024-12-31', // Interpreted in GMT+7
   onDone: (result) => {
-    // result.from and result.to are in YYYY-MM-DD format using GMT+7
+    // result.from and result.to are in DD/MM/YYYY format using GMT+7
     console.log('Selected:', result);
   },
 });

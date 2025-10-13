@@ -1,6 +1,6 @@
 export interface LDP_Range {
-  from: string; // YYYY-MM-DD
-  to?: string; // YYYY-MM-DD
+  from: string; // DD/MM/YYYY
+  to?: string; // DD/MM/YYYY
 }
 
 export type LDP_Mode = 'single' | 'range';
@@ -19,8 +19,8 @@ export type LDP_PresentParams = {
    */
   showHeader?: boolean;
   onDone: (result: LDP_Range) => void;
-  minimumDate?: string; // YYYY-MM-DD
-  maximumDate?: string; // YYYY-MM-DD
+  minimumDate?: string; // DD/MM/YYYY
+  maximumDate?: string; // DD/MM/YYYY
   initialValue?: LDP_Range;
 };
 

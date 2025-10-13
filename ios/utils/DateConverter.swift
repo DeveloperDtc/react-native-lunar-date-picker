@@ -39,26 +39,26 @@ struct DateConverter: DateConverting {
     return date.timeIntervalSince1970 * millisecondsPerSecond
   }
 
-  /// Parses a date string in YYYY-MM-DD format to Swift Date
+  /// Parses a date string in DD/MM/YYYY format to Swift Date
   /// - Parameters:
-  ///   - dateString: Date string in YYYY-MM-DD format
+  ///   - dateString: Date string in DD/MM/YYYY format
   ///   - timeZone: Optional timezone, defaults to current timezone
   /// - Returns: Corresponding Swift Date object, or nil if parsing fails
   func dateFromString(_ dateString: String, timeZone: TimeZone? = nil) -> Date? {
     let formatter = DateFormatter()
-    formatter.dateFormat = "yyyy-MM-dd"
+    formatter.dateFormat = "dd/MM/yyyy"
     formatter.timeZone = timeZone ?? TimeZone.current
     return formatter.date(from: dateString)
   }
 
-  /// Converts Swift Date to a string in YYYY-MM-DD format
+  /// Converts Swift Date to a string in DD/MM/YYYY format
   /// - Parameters:
   ///   - date: Swift Date object
   ///   - timeZone: Optional timezone, defaults to current timezone
-  /// - Returns: Date string in YYYY-MM-DD format
+  /// - Returns: Date string in DD/MM/YYYY format
   func stringFromDate(_ date: Date, timeZone: TimeZone? = nil) -> String {
     let formatter = DateFormatter()
-    formatter.dateFormat = "yyyy-MM-dd"
+    formatter.dateFormat = "dd/MM/yyyy"
     formatter.timeZone = timeZone ?? TimeZone.current
     return formatter.string(from: date)
   }

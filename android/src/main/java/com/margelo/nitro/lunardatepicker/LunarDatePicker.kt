@@ -119,10 +119,10 @@ class LunarDatePicker : HybridLunarDatePickerSpec() {
       val maximumDate = dateConverter.dateFromString(maximumDateString, timeZone)
 
       if (minimumDate == null) {
-        throw LunarDatePickerException.InvalidConfiguration("Invalid minimum date format. Expected YYYY-MM-DD")
+        throw LunarDatePickerException.InvalidConfiguration("Invalid minimum date format. Expected DD/MM/YYYY")
       }
       if (maximumDate == null) {
-        throw LunarDatePickerException.InvalidConfiguration("Invalid maximum date format. Expected YYYY-MM-DD")
+        throw LunarDatePickerException.InvalidConfiguration("Invalid maximum date format. Expected DD/MM/YYYY")
       }
 
       if (minimumDate >= maximumDate) {
@@ -134,13 +134,13 @@ class LunarDatePicker : HybridLunarDatePickerSpec() {
     params.initialValue?.let { initialValue ->
       val fromDate = dateConverter.dateFromString(initialValue.from, timeZone)
       if (fromDate == null) {
-        throw LunarDatePickerException.InvalidConfiguration("Invalid initial value 'from' date format. Expected YYYY-MM-DD")
+        throw LunarDatePickerException.InvalidConfiguration("Invalid initial value 'from' date format. Expected DD/MM/YYYY")
       }
 
       initialValue.to?.let { toDateString ->
         val toDate = dateConverter.dateFromString(toDateString, timeZone)
         if (toDate == null) {
-          throw LunarDatePickerException.InvalidConfiguration("Invalid initial value 'to' date format. Expected YYYY-MM-DD")
+          throw LunarDatePickerException.InvalidConfiguration("Invalid initial value 'to' date format. Expected DD/MM/YYYY")
         }
         if (fromDate > toDate) {
           throw LunarDatePickerException.InvalidConfiguration("Initial value 'from' date must be less than or equal to 'to' date")
