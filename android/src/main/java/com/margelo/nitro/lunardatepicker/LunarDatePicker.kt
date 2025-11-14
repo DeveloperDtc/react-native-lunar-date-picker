@@ -87,8 +87,10 @@ class LunarDatePicker : HybridLunarDatePickerSpec() {
       // Preload object pools for better memory management
       MemoryOptimizer.preloadObjectPools()
 
+      val configuredTimeZone = coordinator.getConfiguredTimeZone()
+
       // Preload lunar date cache for faster calculations
-      MemoryOptimizer.preloadLunarDateCache(dateConverter)
+      MemoryOptimizer.preloadLunarDateCache(dateConverter, configuredTimeZone ?: java.time.ZoneId.systemDefault())
 
       
 

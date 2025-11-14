@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.3] - 2025-11-14
+
+### Fixed
+- iOS: xác thực `minimumDate`, `maximumDate`, `initialValue` dùng `DateConverter` với timezone cấu hình để tránh so sánh chuỗi sai lệch.
+- Android: prewarm lunar cache trong `MemoryOptimizer` nhận timezone cấu hình thay vì `ZoneId.systemDefault()` giúp dữ liệu đồng bộ múi giờ.
+
+
 ## [0.1.17] - 2025-09-26
 
 ### Changed
@@ -106,5 +113,6 @@ When making changes to the library:
 
 ## Version Links
 
-[Unreleased]: https://github.com/DeveloperDtc/react-native-lunar-date-picker/compare/v0.1.1...HEAD
+[Unreleased]: https://github.com/DeveloperDtc/react-native-lunar-date-picker/compare/v0.2.3...HEAD
+[0.2.3]: https://github.com/DeveloperDtc/react-native-lunar-date-picker/releases/tag/v0.2.3
 [0.1.1]: https://github.com/DeveloperDtc/react-native-lunar-date-picker/releases/tag/v0.1.1 

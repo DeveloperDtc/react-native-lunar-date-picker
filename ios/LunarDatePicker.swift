@@ -16,17 +16,21 @@ final class LunarDatePicker: HybridLunarDatePickerSpec {
 
   /// Coordinator responsible for managing the presentation flow
   private let coordinator: LunarDatePickerCoordinator
+  private let dateConverter: DateConverting
+  private var currentConfig: LDP_ConfigParams?
 
   // MARK: - Initialization
 
   /// Initializes the LunarDatePicker with default dependencies
   override init() {
+    self.dateConverter = DateConverter()
     self.coordinator = LunarDatePickerCoordinator()
   }
 
   /// Initializes the LunarDatePicker with custom dependencies (for testing)
   /// - Parameter coordinator: Custom coordinator instance
   init(coordinator: LunarDatePickerCoordinator) {
+    self.dateConverter = DateConverter()
     self.coordinator = coordinator
   }
 
@@ -41,6 +45,7 @@ final class LunarDatePicker: HybridLunarDatePickerSpec {
 
     // Apply configuration to coordinator
     coordinator.configure(with: config)
+    currentConfig = config
   }
 
   /// Presents the date picker with the specified parameters
@@ -99,22 +104,29 @@ final class LunarDatePicker: HybridLunarDatePickerSpec {
   /// - Parameter params: Presentation parameters to validate
   /// - Throws: LunarDatePickerError.invalidConfiguration if validation fails
   private func validatePresentationParams(_ params: LDP_PresentParams) throws {
-    // Validate date ranges if provided
-    if let minimumDate = params.minimumDate,
-      let maximumDate = params.maximumDate
-    {
-      guard minimumDate < maximumDate else {
-        throw LunarDatePickerError.invalidConfiguration
-      }
+    let timeZone = currentConfig.flatMap { config in
+      TimeZone(secondsFromGMT: Int(config.timeZoneOffset * 3600))
     }
 
-    // Validate initial value if provided
+    func parse(_ value: String) throws -> Date {
+      guard let date = dateConverter.dateFromString(value, timeZone: timeZone) else {
+        throw LunarDatePickerError.invalidConfiguration
+      }
+      return date
+    }
+
+    if let minimumDateString = params.minimumDate,
+       let maximumDateString = params.maximumDate {
+      let minDate = try parse(minimumDateString)
+      let maxDate = try parse(maximumDateString)
+      guard minDate <= maxDate else { throw LunarDatePickerError.invalidConfiguration }
+    }
+
     if let initialValue = params.initialValue {
-      if let toDate = initialValue.to {
-        let fromDate = initialValue.from
-        guard fromDate <= toDate else {
-          throw LunarDatePickerError.invalidConfiguration
-        }
+      let fromDate = try parse(initialValue.from)
+      if let toString = initialValue.to {
+        let toDate = try parse(toString)
+        guard fromDate <= toDate else { throw LunarDatePickerError.invalidConfiguration }
       }
     }
   }

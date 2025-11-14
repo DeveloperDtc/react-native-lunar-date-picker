@@ -36,9 +36,9 @@ object MemoryOptimizer {
     timeZone: ZoneId = ZoneId.systemDefault()
   ) {
     try {
-      val currentDate = LocalDate.now()
-      val startDate = currentDate.minusMonths(6)
-      val endDate = currentDate.plusMonths(6)
+      val currentDate = LocalDate.now(timeZone)
+      val startDate = currentDate.minusMonths(DataConstants.Calendar.MONTHS_TO_PRELOAD.toLong())
+      val endDate = currentDate.plusMonths(DataConstants.Calendar.MONTHS_TO_PRELOAD.toLong())
 
       Log.i(TAG, "Preloading lunar date cache from $startDate to $endDate")
       dateConverter.preloadLunarDateCache(startDate, endDate, timeZone)
