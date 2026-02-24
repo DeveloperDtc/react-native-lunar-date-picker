@@ -2,11 +2,11 @@ import type { LDP_Range } from '@datacomvn/lunar-date-picker';
 import { configure, pickDate } from '@datacomvn/lunar-date-picker';
 import { useCallback, useEffect, useState } from 'react';
 import {
-  ScrollView,
+  SafeAreaView,
   StyleSheet,
   Text,
-  View,
   TouchableOpacity,
+  View,
 } from 'react-native';
 import { ButtonGroup } from './components/ButtonGroup';
 import { PICKER_CONFIG } from './constants';
@@ -81,38 +81,40 @@ export default function App() {
     return `📅 Range: ${fromDate} => ${toDate}`;
   }, [range]);
 
-  return (
-    <ScrollView style={styles.root}>
-      <View style={styles.container}>
-        <View style={styles.header}>
-          <Text style={styles.title}>Test Lunar Date Picker</Text>
-          <TouchableOpacity style={styles.themeButton} onPress={toggleTheme}>
-            <Text style={styles.themeButtonText}>
-              {currentTheme === 'light' ? '🌙' : '☀️'}
-            </Text>
-          </TouchableOpacity>
-        </View>
-        <Text style={styles.result}>{formatDateRange()}</Text>
+  const textColor = currentTheme === 'light' ? '#000' : '#fff';
+  const backgroundColor = currentTheme === 'light' ? '#fff' : '#000';
 
-        <ButtonGroup onPress={openRangePicker} />
+  return (
+    <SafeAreaView style={[styles.container, { backgroundColor }]}>
+      <View style={styles.header}>
+        <View style={styles.fakeLeftButton} />
+        <Text style={[styles.title, { color: textColor }]}>
+          Test Lunar Date Picker
+        </Text>
+        <TouchableOpacity style={styles.themeButton} onPress={toggleTheme}>
+          <Text style={styles.themeButtonText}>
+            {currentTheme === 'light' ? '🌙' : '☀️'}
+          </Text>
+        </TouchableOpacity>
       </View>
-    </ScrollView>
+      <Text style={[styles.result, { color: textColor }]}>
+        {formatDateRange()}
+      </Text>
+      <ButtonGroup onPress={openRangePicker} textColor={textColor} />
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  root: { paddingVertical: 60 },
   container: {
+    flex: 1,
     alignItems: 'center',
-    justifyContent: 'center',
-    padding: 20,
   },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    width: '100%',
-    marginBottom: 10,
+    paddingHorizontal: 16,
   },
   title: {
     fontSize: 18,
@@ -135,7 +137,11 @@ const styles = StyleSheet.create({
   },
   result: {
     fontSize: 16,
-    marginBottom: 20,
+    marginTop: 40,
     textAlign: 'center',
+  },
+  fakeLeftButton: {
+    width: 40,
+    height: 40,
   },
 });

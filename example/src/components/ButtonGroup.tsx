@@ -3,11 +3,17 @@ import { Button, StyleSheet, Text, View } from 'react-native';
 
 interface ButtonGroupProps {
   onPress: () => void;
+  textColor: string;
 }
 
-export const ButtonGroup: React.FC<ButtonGroupProps> = ({ onPress }) => (
+export const ButtonGroup: React.FC<ButtonGroupProps> = ({
+  onPress,
+  textColor,
+}) => (
   <View style={styles.container}>
-    <Text style={styles.sectionTitle}>📅 Range Picker</Text>
+    <Text style={[styles.sectionTitle, { color: textColor }]}>
+      📅 Range Picker
+    </Text>
     <Button title="Open Range Picker" onPress={onPress} />
   </View>
 );
