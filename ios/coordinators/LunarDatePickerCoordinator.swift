@@ -59,7 +59,7 @@ final class LunarDatePickerCoordinator {
   /// - Parameter params: Presentation parameters
   /// - Throws: An error if the presentation fails
   func present(with params: LDP_PresentParams) throws {
-    guard let rootViewController = getCurrentRootViewController() else {
+    guard let rootViewController = getTopMostViewController() else {
       throw LunarDatePickerError.noRootViewController
     }
 
@@ -77,7 +77,7 @@ final class LunarDatePickerCoordinator {
 
   // MARK: - Private Methods
 
-  private func getCurrentRootViewController() -> UIViewController? {
+  private func getTopMostViewController() -> UIViewController? {
     guard
       let windowScene = UIApplication.shared.connectedScenes.first
         as? UIWindowScene,
@@ -85,7 +85,25 @@ final class LunarDatePickerCoordinator {
     else {
       return nil
     }
-    return rootViewController
+    return findTopViewController(from: rootViewController)
+  }
+
+  private func findTopViewController(from viewController: UIViewController) -> UIViewController {
+    if let presented = viewController.presentedViewController {
+      // Đệ quy lên Controller đang được present (như FormSheet)
+      return findTopViewController(from: presented)
+    }
+    if let navigationController = viewController as? UINavigationController {
+      if let visible = navigationController.visibleViewController {
+        return findTopViewController(from: visible)
+      }
+    }
+    if let tabBarController = viewController as? UITabBarController {
+      if let selected = tabBarController.selectedViewController {
+        return findTopViewController(from: selected)
+      }
+    }
+    return viewController
   }
 
   private func configureAndPresent(

@@ -35,8 +35,6 @@ apply plugin: "com.android.library"
 apply plugin: "kotlin-android"
 apply from: '../nitrogen/generated/android/lunardatepicker+autolinking.gradle'
 
-apply plugin: "com.facebook.react"
-
 android {
   namespace "com.margelo.nitro.lunardatepicker"
 
@@ -131,3 +129,4 @@ dependencies {
     // High-performance calendar library with RecyclerView backing
     implementation "com.kizitonwose.calendar:view:2.7.0"
 }
+

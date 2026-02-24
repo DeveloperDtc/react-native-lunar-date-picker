@@ -152,7 +152,14 @@
   "commitlint": {
     "extends": [
       "@commitlint/config-conventional"
-    ]
+    ],
+    "rules": {
+      "header-max-length": [2, "always", 200],
+      "body-max-line-length": [0, "always", 100],
+      "footer-max-line-length": [0, "always", 100],
+      "subject-case": [0, "always"],
+      "subject-full-stop": [0, "always"]
+    }
   },
   "release-it": {
     "git": {

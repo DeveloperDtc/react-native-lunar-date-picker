@@ -10,12 +10,17 @@
     "pod": "cd ios && bundle exec pod install && cd ..",
     "pod-update": "cd ios && bundle exec pod install --repo-update && cd ..",
     "build:android": "react-native build-android --extra-params \"--no-daemon --console=plain -PreactNativeArchitectures=arm64-v8a\"",
-    "build:ios": "react-native build-ios --mode Debug"
+    "build:ios": "react-native build-ios --mode Debug",
+    "postinstall": "node -e \"['react-native-safe-area-context','react-native-screens'].forEach(p=>{try{require('fs').rmSync(require('path').join('../node_modules',p),{recursive:true,force:true});console.log('Removed hoisted '+p+' from root node_modules')}catch(e){}})\""
   },
   "dependencies": {
+    "@react-navigation/native": "^7.1.28",
+    "@react-navigation/native-stack": "^7.13.0",
     "react": "19.2.0",
     "react-native": "0.83.0",
-    "react-native-nitro-modules": "^0.33.9"
+    "react-native-nitro-modules": "^0.33.9",
+    "react-native-safe-area-context": "^5.6.2",
+    "react-native-screens": "^4.24.0"
   },
   "devDependencies": {
     "@babel/core": "^7.25.2",
