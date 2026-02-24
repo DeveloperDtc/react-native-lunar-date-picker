@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-02-24
+
+### Fixed
+- **Android**: Đã sửa lỗi `DexArchiveMergerException` (Duplicate Classes) bằng cách loại bỏ plugin `com.facebook.react` không cần thiết khỏi thư viện, ngăn chặn autolinking ngoài ý muốn các React packages khác vào library.
+- **iOS**: Đã sửa lỗi Lunar Date Picker không thể mở (present) khi đang có màn hình `formSheet` được trình diễn. `LunarDatePickerCoordinator` giờ đã có khả năng tự phát hiện `TopMostViewController` để xuất hiện trơn tru trên mọi tầng UI.
+
+### Changed
+- **Config**: Nới lỏng cấu trúc độ dài commit message bằng cách cập nhật ghi đè config `commitlint` tại `package.json` để cho phép `subject` lên đến 200 ký tự và không bắt buộc viết thường/dấu chấm cuối câu.
+- **Example App**: Tích hợp `@react-navigation/native` để thử nghiệm UI tốt hơn. Tái cấu trúc (refactoring) app example, phân tách thành `HomeScreen` và `FormSheetScreen`.
+
 ## [0.2.3] - 2025-11-14
 
 ### Fixed

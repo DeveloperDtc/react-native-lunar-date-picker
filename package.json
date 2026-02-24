@@ -1,6 +1,6 @@
 {
   "name": "@datacomvn/lunar-date-picker",
-  "version": "0.2.3",
+  "version": "0.3.0",
   "description": "A powerful React Native lunar date picker with timezone support, lazy loading, and native performance built on Nitro Modules",
   "main": "./lib/module/index.js",
   "types": "./lib/typescript/src/index.d.ts",
@@ -154,11 +154,55 @@
       "@commitlint/config-conventional"
     ],
     "rules": {
-      "header-max-length": [2, "always", 200],
-      "body-max-line-length": [0, "always", 100],
-      "footer-max-line-length": [0, "always", 100],
-      "subject-case": [0, "always"],
-      "subject-full-stop": [0, "always"]
+      "header-max-length": [
+        2,
+        "always",
+        200
+      ],
+      "body-max-line-length": [
+        0,
+        "always",
+        100
+      ],
+      "footer-max-line-length": [
+        0,
+        "always",
+        100
+      ],
+      "subject-case": [
+        0,
+        "always"
+      ],
+      "subject-full-stop": [
+        0,
+        "always"
+      ],
+      "type-empty": [
+        0,
+        "always"
+      ],
+      "subject-empty": [
+        0,
+        "always"
+      ],
+      "type-enum": [
+        2,
+        "always",
+        [
+          "build",
+          "chore",
+          "ci",
+          "docs",
+          "feat",
+          "fix",
+          "perf",
+          "refactor",
+          "release",
+          "revert",
+          "style",
+          "test"
+        ]
+      ]
     }
   },
   "release-it": {
