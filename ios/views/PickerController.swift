@@ -253,6 +253,9 @@ final class PickerController<Value: PickerValue>: UIViewController {
   /// Flag to track if cleanup has been performed
   internal var hasCleanedUp = false
 
+  /// Flag to track if initial scroll to selected date is needed
+  private var needsInitialScroll = true
+
   /// Currently selected value
   private var value: Value?
 
@@ -842,23 +845,20 @@ final class PickerController<Value: PickerValue>: UIViewController {
     self.value = self.initialValue
     if let rangeValue = self.value as? PickerRange {
       self.selectRange(rangeValue, in: self.calendarView)
-      self.calendarView.scrollToHeaderForDate(rangeValue.fromDate)
       // In single mode, enable confirm when from is selected even if to is nil
       if self.config.controller.isSingleMode {
-        setConfirmButtonEnabled(rangeValue.fromDate != nil)
+        setConfirmButtonEnabled(true)
       } else {
         // Range mode: only enable when toDate exists
         setConfirmButtonEnabled(rangeValue.toDate != nil)
       }
       updateTopHeader(with: rangeValue)
     } else {
-      let nowDate = Date()
-      let targetDate = self.privateMaximumDate ?? nowDate
-      let scrollDate = targetDate < nowDate ? targetDate : nowDate
-      self.calendarView.scrollToHeaderForDate(scrollDate)
       setConfirmButtonEnabled(false)
       updateTopHeader(with: nil)
     }
+    // Set flag to perform scroll in viewDidLayoutSubviews when sizes are ready
+    self.needsInitialScroll = true
   }
 
   internal func configureCell(
@@ -1208,6 +1208,22 @@ final class PickerController<Value: PickerValue>: UIViewController {
     let desiredBottomInset: CGFloat = self.config.controller.showSubmitButton ? 20 : self.view.safeAreaInsets.bottom
     self.calendarView.contentInset.bottom = desiredBottomInset
     self.calendarView.verticalScrollIndicatorInsets.bottom = desiredBottomInset
+
+    if needsInitialScroll {
+      needsInitialScroll = false
+      // Ensure layout is finished so contentSize is accurate for scrolling to the end
+      self.calendarView.layoutIfNeeded()
+
+      if let rangeValue = self.value as? PickerRange {
+        let fromDate = rangeValue.fromDate
+        self.calendarView.scrollToHeaderForDate(fromDate)
+      } else {
+        let nowDate = Date()
+        let targetDate = self.privateMaximumDate ?? nowDate
+        let scrollDate = targetDate < nowDate ? targetDate : nowDate
+        self.calendarView.scrollToHeaderForDate(scrollDate)
+      }
+    }
   }
 
   // MARK: - Cache Prewarm
