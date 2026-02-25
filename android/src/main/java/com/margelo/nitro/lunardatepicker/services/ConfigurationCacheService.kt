@@ -65,7 +65,10 @@ class ConfigurationCacheService {
       // Map showSubmitButton from global config
       config = config.copy(
         controller = config.controller.copy(
-          showSubmitButton = globalConf.showSubmitButton
+          showSubmitButton = globalConf.showSubmitButton,
+          fromImage = globalConf.fromImage,
+          toImage = globalConf.toImage,
+          closeImage = globalConf.closeImage
         )
       )
     }
@@ -180,6 +183,9 @@ class ConfigurationCacheService {
       keyBuilder.append(it.timeZoneOffset).append("|")
       keyBuilder.append(it.yearRangeOffset).append("|")
       keyBuilder.append(it.showSubmitButton).append("|")
+      keyBuilder.append(it.fromImage.uri).append("|")
+      keyBuilder.append(it.toImage.uri).append("|")
+      keyBuilder.append(it.closeImage.uri).append("|")
     }
     return generateMD5Hash(keyBuilder.toString())
   }

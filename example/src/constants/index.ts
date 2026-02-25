@@ -52,6 +52,9 @@ export const PICKER_CONFIG: LDP_ConfigParams = {
   yearRangeOffset: 2,
   timeZoneOffset: 7,
   showSubmitButton: false,
+  closeImage: require('../assets/location_cross.png'),
+  toImage: require('../assets/calendar_to.png'),
+  fromImage: require('../assets/calendar_from.png'),
 };
 
 export const MOCK_API_CONFIG = {

@@ -17,15 +17,31 @@ final class PickerController<Value: PickerValue>: UIViewController {
 
   /// Cancel button in navigation bar
   private lazy var cancelBarButtonItem: UIBarButtonItem = {
-    let button = UIButton(type: .system)
-    button.translatesAutoresizingMaskIntoConstraints = true
+    let size = Constants.UI.closeIconSize
+    let container = UIView(frame: CGRect(x: 0, y: 0, width: size, height: size))
+    container.translatesAutoresizingMaskIntoConstraints = false
+    
+    let button = UIButton(type: .custom)
+    button.translatesAutoresizingMaskIntoConstraints = false
     let image = UIImage(named: "location_cross")?.withRenderingMode(.alwaysTemplate)
     button.setImage(image, for: .normal)
+    button.imageView?.contentMode = .scaleAspectFit
     button.tintColor = self.config.controller.cancelColor.toUIColor()
-    button.frame = CGRect(x: 0, y: 0, width: Constants.UI.closeIconSize, height: Constants.UI.closeIconSize)
     button.addTarget(self, action: #selector(self.cancel), for: .touchUpInside)
-    let barButtonItem = UIBarButtonItem(customView: button)
-    return barButtonItem
+    
+    container.addSubview(button)
+    
+    NSLayoutConstraint.activate([
+      container.widthAnchor.constraint(equalToConstant: size),
+      container.heightAnchor.constraint(equalToConstant: size),
+      
+      button.topAnchor.constraint(equalTo: container.topAnchor),
+      button.bottomAnchor.constraint(equalTo: container.bottomAnchor),
+      button.leadingAnchor.constraint(equalTo: container.leadingAnchor),
+      button.trailingAnchor.constraint(equalTo: container.trailingAnchor)
+    ])
+    
+    return UIBarButtonItem(customView: container)
   }()
 
   /// Title label displayed in navigation bar
@@ -175,14 +191,16 @@ final class PickerController<Value: PickerValue>: UIViewController {
   }()
 
   private lazy var leftDecorImageView: UIImageView = {
-    let iv = UIImageView(image: UIImage(named: "calendar_from"))
+    let iv = UIImageView()
+    iv.image = UIImage(named: "calendar_from")
     iv.translatesAutoresizingMaskIntoConstraints = false
     iv.contentMode = .scaleAspectFit
     return iv
   }()
 
   private lazy var rightDecorImageView: UIImageView = {
-    let iv = UIImageView(image: UIImage(named: "calendar_to"))
+    let iv = UIImageView()
+    iv.image = UIImage(named: "calendar_to")
     iv.translatesAutoresizingMaskIntoConstraints = false
     iv.contentMode = .scaleAspectFit
     return iv
@@ -244,6 +262,9 @@ final class PickerController<Value: PickerValue>: UIViewController {
   /// The block to execute when "Cancel" button will be tapped
   public var cancelHandler: (() -> Void)?
 
+  /// The helper to load images
+  public var imageLoader: ((LDP_NativeAssetSource?, @escaping (UIImage?) -> Void) -> Void)?
+
   /// And initial value which will be selected by default
   public var initialValue: Value?
 
@@ -289,6 +310,7 @@ final class PickerController<Value: PickerValue>: UIViewController {
     self.configureInitialState()
     self.setupCalendarContentInsets()
     self.setupTodayUpdateTimer()
+    self.loadCustomIcons()
     // Prewarm lunar cache for upcoming months to reduce first-render cost
     self.prewarmLunarCache(monthsBefore: 0, monthsAfter: 2)
   }
@@ -296,6 +318,31 @@ final class PickerController<Value: PickerValue>: UIViewController {
   deinit {
     cleanup()
     cleanupTodayTimer()
+  }
+
+  private func loadCustomIcons() {
+    if let loader = self.imageLoader {
+      loader(self.config.controller.closeImage) { [weak self] image in
+        guard let self = self, let image = image else { return }
+        DispatchQueue.main.async {
+          let container = self.cancelBarButtonItem.customView
+          let button = container?.subviews.compactMap { $0 as? UIButton }.first
+          button?.setImage(image.withRenderingMode(.alwaysTemplate), for: .normal)
+        }
+      }
+      loader(self.config.controller.fromImage) { [weak self] image in
+        guard let self = self, let image = image else { return }
+        DispatchQueue.main.async {
+          self.leftDecorImageView.image = image
+        }
+      }
+      loader(self.config.controller.toImage) { [weak self] image in
+        guard let self = self, let image = image else { return }
+        DispatchQueue.main.async {
+          self.rightDecorImageView.image = image
+        }
+      }
+    }
   }
 
   // MARK: - Public Methods
@@ -1219,6 +1266,9 @@ extension PickerConfig {
     public var borderColor: ColorWrapper = ColorWrapper.systemBlue
     public var isSingleMode: Bool = false
     public var showSubmitButton: Bool = true
+    public var fromImage: LDP_NativeAssetSource = LDP_NativeAssetSource(uri: "", width: nil, height: nil, scale: nil)
+    public var toImage: LDP_NativeAssetSource = LDP_NativeAssetSource(uri: "", width: nil, height: nil, scale: nil)
+    public var closeImage: LDP_NativeAssetSource = LDP_NativeAssetSource(uri: "", width: nil, height: nil, scale: nil)
   }
 }
 

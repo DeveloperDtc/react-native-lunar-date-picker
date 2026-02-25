@@ -5,6 +5,13 @@ export interface LDP_Range {
 
 export type LDP_Mode = 'single' | 'range';
 
+export type LDP_NativeAssetSource = {
+  uri: string;
+  width?: number;
+  height?: number;
+  scale?: number;
+};
+
 export type LDP_PresentParams = {
   theme: string;
   language: string;
@@ -68,4 +75,17 @@ export type LDP_ConfigParams = {
    * để tránh dev lạm dụng mỗi chỗ 1 kiểu nên tôi cho vào đây!
    */
   showSubmitButton: boolean;
+
+  /**
+   * icon cho ngày đi
+   */
+  fromImage: LDP_NativeAssetSource;
+  /**
+   * icon cho ngày về
+   */
+  toImage: LDP_NativeAssetSource;
+  /**
+   * icon cho nút đóng
+   */
+  closeImage: LDP_NativeAssetSource;
 };

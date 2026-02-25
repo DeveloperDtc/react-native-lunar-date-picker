@@ -13,6 +13,7 @@ import com.margelo.nitro.lunardatepicker.services.ConfigurationBuilder
 import com.margelo.nitro.lunardatepicker.ui.fragments.LunarDatePickerFragment
 import com.margelo.nitro.lunardatepicker.utils.DateConverter
 import com.margelo.nitro.lunardatepicker.utils.toZoneId
+import com.margelo.nitro.lunardatepicker.LDP_NativeAssetSource
 
 class LunarDatePickerCoordinator(
   private val configurationBuilder: ConfigurationBuilder = ConfigurationBuilder(),
@@ -47,7 +48,7 @@ class LunarDatePickerCoordinator(
     }
   }
 
-  suspend fun present(params: LDP_PresentParams) {
+  suspend fun present(params: LDP_PresentParams, imageLoader: ((LDP_NativeAssetSource?, (android.graphics.Bitmap?) -> Unit) -> Unit)? = null) {
     try {
       val activity = getCurrentActivity()
         ?: throw LunarDatePickerException.NoContextAvailable("No FragmentActivity available for presentation. Make sure your Activity extends FragmentActivity.")
@@ -55,7 +56,7 @@ class LunarDatePickerCoordinator(
       val pickerConfig = configurationBuilder.buildPickerConfig(params, globalConfig)
 
       UiThreadUtil.runOnUiThread {
-        presentRangePicker(activity, params, pickerConfig)
+        presentRangePicker(activity, params, pickerConfig, imageLoader)
       }
 
     } catch (e: Exception) {
@@ -81,7 +82,8 @@ class LunarDatePickerCoordinator(
   private fun presentRangePicker(
     activity: FragmentActivity,
     params: LDP_PresentParams,
-    config: PickerConfig
+    config: PickerConfig,
+    imageLoader: ((LDP_NativeAssetSource?, (android.graphics.Bitmap?) -> Unit) -> Unit)? = null
   ) {
     try {
       val timeZone = getConfiguredTimeZone()
@@ -94,7 +96,9 @@ class LunarDatePickerCoordinator(
           currentFragment = null
           params.onDone(result)
         }
-      )
+      ).apply {
+        this.imageLoader = imageLoader
+      }
 
       currentFragment = pickerFragment
       pickerFragment.show(activity.supportFragmentManager, "LunarDatePickerRange")

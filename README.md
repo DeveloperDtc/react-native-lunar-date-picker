@@ -19,6 +19,7 @@ A powerful and feature-rich React Native lunar date picker component built with 
 - 💰 **Price integration** - Display prices for specific dates with highlighting
 - 🔄 **Lazy loading** - Efficient price loading with month visibility callbacks (debounced and accurate)
 - 🔄 **Smart updates** - Replace or merge price data without full re-render
+- 🖼️ **Customizable images** - Support for custom "from", "to", and "close" icons using `require()` or URIs
 - ⏰ **Timezone aware** - Proper timezone support for accurate date handling across regions
 - 🚀 **Optimized rendering** - Hash-based change detection and partial updates for better performance
 
@@ -35,6 +36,7 @@ yarn add @datacomvn/lunar-date-picker react-native-nitro-modules
 ## Install channels
 
 - **Stable (latest):**
+
 ```bash
 npm install @datacomvn/lunar-date-picker react-native-nitro-modules
 # or
@@ -42,6 +44,7 @@ yarn add @datacomvn/lunar-date-picker react-native-nitro-modules
 ```
 
 - **LBA prerelease:**
+
 ```bash
 npm install @datacomvn/lunar-date-picker@lba react-native-nitro-modules
 # or
@@ -49,6 +52,7 @@ yarn add @datacomvn/lunar-date-picker@lba react-native-nitro-modules
 ```
 
 - **Specific LBA version:**
+
 ```bash
 yarn add @datacomvn/lunar-date-picker@0.1.15-lba
 ```
@@ -63,11 +67,11 @@ import { configure } from '@datacomvn/lunar-date-picker';
 const pickerConfig = {
   languages: {
     vi: {
-      monthNames: ['Tháng 1', 'Tháng 2', /* ... */],
+      monthNames: ['Tháng 1', 'Tháng 2' /* ... */],
       weekdayNames: ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'],
     },
     en: {
-      monthNames: ['January', 'February', /* ... */],
+      monthNames: ['January', 'February' /* ... */],
       weekdayNames: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
     },
   },
@@ -100,11 +104,16 @@ const openDatePicker = () => {
     title: 'Chọn ngày',
     textCancel: 'Hủy',
     mode: 'range', // or 'single'
-    minimumDate: '2024-01-01',    // Optional: minimum selectable date
-    maximumDate: '2024-12-31',    // Optional: maximum selectable date
+    minimumDate: '2024-01-01', // Optional: minimum selectable date
+    maximumDate: '2024-12-31', // Optional: maximum selectable date
     onSelectFromDate: (date, visibleMonths) => {
       // Optional: triggered when user selects from date in range mode
-      console.log('From date selected:', date, 'Visible months:', visibleMonths);
+      console.log(
+        'From date selected:',
+        date,
+        'Visible months:',
+        visibleMonths
+      );
     },
     onDone: (result) => {
       console.log('Selected range:', result);
@@ -136,16 +145,16 @@ Update price data for the calendar. Supports both full replacement and partial u
 
 ```typescript
 interface LDP_PresentParams {
-  theme: string;                    // Theme key from configuration
-  language: string;                 // Language key from configuration
-  title: string;                    // Picker title
-  textCancel: string;              // Cancel button text
-  mode: LDP_PickerMode;            // Selection mode ('range' | 'single')
+  theme: string; // Theme key from configuration
+  language: string; // Language key from configuration
+  title: string; // Picker title
+  textCancel: string; // Cancel button text
+  mode: LDP_PickerMode; // Selection mode ('range' | 'single')
   onDone: (result: LDP_Range) => void; // Selection callback
-  minimumDate?: string;            // Minimum selectable date (DD/MM/YYYY)
-  maximumDate?: string;            // Maximum selectable date (DD/MM/YYYY)
-  initialValue?: LDP_Range;        // Initial selected range
-  prices?: LDP_PriceData[];        // Price data for dates
+  minimumDate?: string; // Minimum selectable date (DD/MM/YYYY)
+  maximumDate?: string; // Maximum selectable date (DD/MM/YYYY)
+  initialValue?: LDP_Range; // Initial selected range
+  prices?: LDP_PriceData[]; // Price data for dates
   onMonthVisible?: (month: string) => void; // Month visibility callback (debounced 600ms, visible-only)
   onSelectFromDate?: (date: string, currentlyVisibleMonths: string[]) => void; // From date selection callback
 }
@@ -155,8 +164,8 @@ interface LDP_PresentParams {
 
 ```typescript
 interface LDP_PriceData {
-  date: string;        // Date in DD/MM/YYYY format
-  price: number;       // Price value
+  date: string; // Date in DD/MM/YYYY format
+  price: number; // Price value
   isCheapest?: boolean; // Highlight as cheapest price
 }
 ```
@@ -165,8 +174,8 @@ interface LDP_PriceData {
 
 ```typescript
 interface LDP_Range {
-  from: string;    // Start date in DD/MM/YYYY format
-  to?: string;     // End date in DD/MM/YYYY format (optional for single mode)
+  from: string; // Start date in DD/MM/YYYY format
+  to?: string; // End date in DD/MM/YYYY format (optional for single mode)
 }
 ```
 
@@ -174,14 +183,14 @@ interface LDP_Range {
 
 ```typescript
 interface LDP_PriceUpdateParams {
-  mode: LDP_UpdateMode;              // Update mode ('replace' | 'merge')
-  monthData?: LDP_MonthPriceData;    // For partial month updates
-  allPrices?: LDP_PriceData[];       // For full replacement
+  mode: LDP_UpdateMode; // Update mode ('replace' | 'merge')
+  monthData?: LDP_MonthPriceData; // For partial month updates
+  allPrices?: LDP_PriceData[]; // For full replacement
 }
 
 interface LDP_MonthPriceData {
-  month: string;            // Month in YYYY-MM format
-  prices: LDP_PriceData[];  // Price data for the month
+  month: string; // Month in YYYY-MM format
+  prices: LDP_PriceData[]; // Price data for the month
 }
 ```
 
@@ -189,10 +198,13 @@ interface LDP_MonthPriceData {
 
 ```typescript
 interface LDP_ConfigParams {
-  themes: Record<string, LDP_CustomStyle>;       // Theme configurations
+  themes: Record<string, LDP_CustomStyle>; // Theme configurations
   languages: Record<string, LDP_CustomLanguage>; // Language configurations
-  yearRangeOffset: number;                       // Year range offset for calendar
-  timeZoneOffset: number;                        // Timezone offset (e.g., 7 for GMT+7)
+  yearRangeOffset: number; // Year range offset for calendar
+  timeZoneOffset: number; // Timezone offset (e.g., 7 for GMT+7)
+  fromImage?: any; // Custom 'from' icon (require() or {uri})
+  toImage?: any; // Custom 'to' icon (require() or {uri})
+  closeImage?: any; // Custom 'close' icon (require() or {uri})
 }
 ```
 
@@ -200,20 +212,20 @@ interface LDP_ConfigParams {
 
 ```typescript
 interface LDP_CustomStyle {
-  titleColor: string;                // Title text color (hex)
-  cancelColor: string;               // Cancel button color (hex)
-  dateLabelColor: string;            // Date label color (hex)
-  lunarDateLabelColor: string;       // Lunar date label color (hex)
-  selectedTextColor: string;         // Selected text color (hex)
-  weekendLabelColor: string;         // Weekend label color (hex)
-  specialDayLabelColor: string;      // Special day label color (hex)
-  priceLabelColor: string;           // Price label color (hex)
-  cheapestPriceLabelColor: string;   // Cheapest price label color (hex)
-  monthLabelColor: string;           // Month label color (hex)
-  backgroundColor: string;           // Background color (hex)
-  weekViewBackgroundColor: string;   // Week view background color (hex)
-  selectedBackgroundColor: string;   // Selected background color (hex)
-  rangeBackgroundColor: string;      // Range background color (hex)
+  titleColor: string; // Title text color (hex)
+  cancelColor: string; // Cancel button color (hex)
+  dateLabelColor: string; // Date label color (hex)
+  lunarDateLabelColor: string; // Lunar date label color (hex)
+  selectedTextColor: string; // Selected text color (hex)
+  weekendLabelColor: string; // Weekend label color (hex)
+  specialDayLabelColor: string; // Special day label color (hex)
+  priceLabelColor: string; // Price label color (hex)
+  cheapestPriceLabelColor: string; // Cheapest price label color (hex)
+  monthLabelColor: string; // Month label color (hex)
+  backgroundColor: string; // Background color (hex)
+  weekViewBackgroundColor: string; // Week view background color (hex)
+  selectedBackgroundColor: string; // Selected background color (hex)
+  rangeBackgroundColor: string; // Range background color (hex)
 }
 ```
 
@@ -221,8 +233,8 @@ interface LDP_CustomStyle {
 
 ```typescript
 interface LDP_CustomLanguage {
-  weekdayNames: string[];  // Array of weekday names (7 items)
-  monthNames: string[];    // Array of month names (12 items)
+  weekdayNames: string[]; // Array of weekday names (7 items)
+  monthNames: string[]; // Array of month names (12 items)
 }
 ```
 
@@ -247,7 +259,7 @@ The picker properly handles timezones for accurate date operations and lunar cal
 ```javascript
 configure({
   timeZoneOffset: 7, // GMT+7 for Vietnam
-  // All date formatting, lunar calculations, and price mapping 
+  // All date formatting, lunar calculations, and price mapping
   // will use this timezone consistently across iOS and Android
 });
 
@@ -286,18 +298,18 @@ Efficiently load prices only when months become visible. The callback is **debou
 ```javascript
 const handleMonthVisible = async (month) => {
   console.log(`Loading prices for ${month}`); // e.g., "2024-01"
-  
+
   // This callback is triggered when:
   // 1. User stops scrolling for 600ms (debounced)
   // 2. Month is actually visible on screen (not just scrolled through)
-  
+
   // Fetch prices from your API
   const prices = await fetchPricesForMonth(month);
-  
+
   // Update prices for this specific month
   updatePrices({
     mode: 'merge',
-    monthData: { month, prices }
+    monthData: { month, prices },
   });
 };
 
@@ -309,6 +321,7 @@ pickDate({
 ```
 
 **Important Behavior Notes:**
+
 - **Debouncing**: `onMonthVisible` is called 600ms after user stops scrolling to prevent excessive API calls
 - **Visible-only**: Only months actually visible on screen trigger the callback, not months scrolled through quickly
 - **No duplicates**: Each month is only reported once until the picker is reopened
@@ -324,14 +337,14 @@ pickDate({
   onSelectFromDate: (date, currentlyVisibleMonths) => {
     console.log('User selected from date:', date); // e.g., "2024-01-20"
     console.log('Currently visible months:', currentlyVisibleMonths); // e.g., ["2024-01", "2024-02"]
-    
+
     // Example use cases:
     // 1. Load prices for visible months
     loadPricesForMonths(currentlyVisibleMonths);
-    
+
     // 2. Update external state
     setSelectedFromDate(date);
-    
+
     // 3. Trigger validation
     validateDateSelection(date);
   },
@@ -343,12 +356,14 @@ pickDate({
 ```
 
 **Callback Behavior:**
+
 - **Range mode only**: Only triggers in `mode: 'range'`, not in single mode
 - **New from date selection**: Triggered when user selects a new start date, regardless of `initialValue`
 - **Real-time visible months**: `currentlyVisibleMonths` contains only months currently visible on screen
 - **Not triggered on completion**: Only fires when selecting from date, not when completing the range
 
 **Use Cases:**
+
 - **Price loading**: Load prices for visible months when user starts selecting a range
 - **Availability checking**: Check room/service availability for the selected date
 - **UI updates**: Update external components when date selection begins
@@ -380,12 +395,14 @@ updatePrices({
 The picker includes several performance improvements:
 
 **Android Optimizations:**
+
 - **High-performance calendar library**: Uses [kizitonwose Calendar](https://github.com/kizitonwose/Calendar) for 60% faster scrolling
 - **Optimized RecyclerView**: Hardware-accelerated rendering with better memory management
 - **Smooth range selection**: Streamlined selection logic inspired by Example4Fragment
 - **Debounced scrolling**: 600ms debounce prevents excessive onMonthVisible calls
 
 **Cross-platform Optimizations:**
+
 - **Hash-based change detection**: Prevents unnecessary re-renders when price data hasn't changed
 - **Partial month updates**: Only re-renders the specific month when using merge mode
 - **Timezone-aware caching**: Consistent date formatting and lunar calculations
@@ -422,6 +439,27 @@ configure({
 });
 ```
 
+### Asset Resolution
+
+You can easily customize the icons for "from", "to", and "close" buttons. The library handles `require()`, remote URLs, and native asset names automatically:
+
+```javascript
+import { configure } from '@datacomvn/lunar-date-picker';
+
+configure({
+  // Using local require()
+  closeImage: require('./assets/icons/my-close-icon.png'),
+
+  // Using remote URI
+  fromImage: { uri: 'https://example.com/icons/calendar-start.png' },
+
+  // Using native asset name (from Android drawables/mipmap or iOS Asset Catalog)
+  toImage: 'native_calendar_icon_name',
+
+  // ... rest of config
+});
+```
+
 ## 🏃‍♂️ Running the Example
 
 The example app demonstrates all features including lazy loading, timezone handling, and performance optimizations:
@@ -438,7 +476,7 @@ npx react-native run-android
 ### Example App Features
 
 - **Basic Usage**: Single and range date selection
-- **Price Integration**: Static price display with cheapest highlighting  
+- **Price Integration**: Static price display with cheapest highlighting
 - **Lazy Loading**: Real-time month visibility detection with simulated API calls
 - **Performance Testing**: Test scenarios for re-render optimization
 - **Timezone Demo**: See how timezone affects date formatting and lunar calculations

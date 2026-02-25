@@ -1,9 +1,18 @@
+import { Image, type ImageSourcePropType } from 'react-native';
 import { NitroModules } from 'react-native-nitro-modules';
 import type { LunarDatePicker } from './LunarDatePicker.nitro';
-import type { LDP_ConfigParams, LDP_PresentParams } from './type';
+import type {
+  LDP_ConfigParams,
+  LDP_NativeAssetSource,
+  LDP_PresentParams,
+} from './type';
 
 const LunarDatePickerHybridObject =
   NitroModules.createHybridObject<LunarDatePicker>('LunarDatePicker');
+
+const resolveAsset = (source: ImageSourcePropType): LDP_NativeAssetSource => {
+  return Image.resolveAssetSource(source) as LDP_NativeAssetSource;
+};
 
 export function pickDate(params: LDP_PresentParams): void {
   LunarDatePickerHybridObject.present(params);
@@ -13,7 +22,13 @@ export function pickDate(params: LDP_PresentParams): void {
  * bắt buộc phải config nhé
  */
 export function configure(config: LDP_ConfigParams): void {
-  LunarDatePickerHybridObject.configure(config);
+  const resolvedConfig = {
+    ...config,
+    fromImage: resolveAsset(config.fromImage),
+    toImage: resolveAsset(config.toImage),
+    closeImage: resolveAsset(config.closeImage),
+  };
+  LunarDatePickerHybridObject.configure(resolvedConfig);
 }
 
 export * from './type';

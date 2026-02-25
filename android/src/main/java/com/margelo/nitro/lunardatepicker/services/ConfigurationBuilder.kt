@@ -54,7 +54,10 @@ class ConfigurationBuilder {
       // Map showSubmitButton from global config
       pickerConfig = pickerConfig.copy(
         controller = pickerConfig.controller.copy(
-          showSubmitButton = config.showSubmitButton
+          showSubmitButton = config.showSubmitButton,
+          fromImage = config.fromImage,
+          toImage = config.toImage,
+          closeImage = config.closeImage
         )
       )
     }

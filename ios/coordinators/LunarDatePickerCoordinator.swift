@@ -56,9 +56,11 @@ final class LunarDatePickerCoordinator {
   }
 
   /// Presents the date picker with the specified parameters
-  /// - Parameter params: Presentation parameters
+  /// - Parameters:
+  ///   - params: Presentation parameters
+  ///   - imageLoader: Helper to load custom images
   /// - Throws: An error if the presentation fails
-  func present(with params: LDP_PresentParams) throws {
+  func present(with params: LDP_PresentParams, imageLoader: ((LDP_NativeAssetSource?, @escaping (UIImage?) -> Void) -> Void)? = nil) throws {
     guard let rootViewController = getTopMostViewController() else {
       throw LunarDatePickerError.noRootViewController
     }
@@ -67,6 +69,7 @@ final class LunarDatePickerCoordinator {
       from: params,
       globalConfig: globalConfig
     )
+    controller.imageLoader = imageLoader
     currentRangeController = controller
     configureAndPresent(
       rangeController: controller,

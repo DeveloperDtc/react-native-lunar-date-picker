@@ -18,6 +18,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialog
+import com.margelo.nitro.lunardatepicker.LDP_NativeAssetSource
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
 import com.kizitonwose.calendar.core.CalendarDay
 import com.kizitonwose.calendar.core.CalendarMonth
@@ -98,6 +99,7 @@ class LunarDatePickerFragment : BottomSheetDialogFragment() {
 
     // Callbacks
     private var onResultCallback: ((LDP_Range) -> Unit)? = null
+    var imageLoader: ((com.margelo.nitro.lunardatepicker.LDP_NativeAssetSource?, (android.graphics.Bitmap?) -> Unit) -> Unit)? = null
 
     // UI Elements for Top Header
     private var topHeaderContainer: LinearLayout? = null
@@ -321,6 +323,12 @@ class LunarDatePickerFragment : BottomSheetDialogFragment() {
                 val resId = resources.getIdentifier("calendar_from", "mipmap", context.packageName)
                 if (resId != 0) setImageResource(resId)
                 scaleType = ImageView.ScaleType.CENTER_CROP
+                
+                config.controller.fromImage.let { source ->
+                    imageLoader?.invoke(source) { bitmap ->
+                        bitmap?.let { setImageBitmap(it) }
+                    }
+                }
             }
             overlayContainer.addView(leftIcon, FrameLayout.LayoutParams(dpToPx(ScaleUtils.scaleDp(40)), dpToPx(ScaleUtils.scaleDp(40)), Gravity.START or Gravity.TOP))
 
@@ -329,6 +337,12 @@ class LunarDatePickerFragment : BottomSheetDialogFragment() {
             val resId = resources.getIdentifier("calendar_to", "mipmap", context.packageName)
             if (resId != 0) setImageResource(resId)
             scaleType = ImageView.ScaleType.CENTER_CROP
+            
+            config.controller.toImage.let { source ->
+                imageLoader?.invoke(source) { bitmap ->
+                    bitmap?.let { setImageBitmap(it) }
+                }
+            }
         }
         if (!config.controller.isSingleMode) {
             overlayContainer.addView(rightIcon, FrameLayout.LayoutParams(dpToPx(ScaleUtils.scaleDp(40)), dpToPx(ScaleUtils.scaleDp(40)), Gravity.END or Gravity.TOP))
@@ -366,7 +380,18 @@ class LunarDatePickerFragment : BottomSheetDialogFragment() {
 
         val closeIcon = ImageView(context).apply {
             val resId = resources.getIdentifier("location_cross", "mipmap", context.packageName)
-            setImageResource(resId)
+            if (resId != 0) setImageResource(resId)
+            
+            config.controller.closeImage.let { source ->
+                imageLoader?.invoke(source) { bitmap ->
+                    bitmap?.let { 
+                        setImageBitmap(it)
+                        // Re-apply color filter after setting bitmap
+                        setColorFilter(config.controller.cancelColor, android.graphics.PorterDuff.Mode.SRC_IN)
+                    }
+                }
+            }
+
             setColorFilter(config.controller.cancelColor, android.graphics.PorterDuff.Mode.SRC_IN)
             setOnClickListener { dismiss() }
         }

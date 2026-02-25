@@ -64,7 +64,9 @@ final class LunarDatePicker: HybridLunarDatePickerSpec {
     try validatePresentationParams(params)
 
     // Present using coordinator
-    try coordinator.present(with: params)
+    try coordinator.present(with: params, imageLoader: { [weak self] source, completion in
+      self?.loadImage(from: source, completion: completion)
+    })
   }  
 
   // MARK: - Private Methods
@@ -138,5 +140,38 @@ final class LunarDatePicker: HybridLunarDatePickerSpec {
     let hexRegex = "^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{8})$"
     let hexPredicate = NSPredicate(format: "SELF MATCHES %@", hexRegex)
     return hexPredicate.evaluate(with: hex)
+  }
+
+  /// Loads an image from various sources (URL, local file, or asset bundle)
+  /// - Parameters:
+  ///   - source: The asset source information
+  ///   - completion: Completion handler called with the loaded image
+  internal func loadImage(from source: LDP_NativeAssetSource?, completion: @escaping (UIImage?) -> Void) {
+    guard let source = source else {
+      completion(nil)
+      return
+    }
+    let uri = source.uri
+    if uri.hasPrefix("http://") || uri.hasPrefix("https://") {
+      guard let url = URL(string: uri) else {
+        completion(nil)
+        return
+      }
+      URLSession.shared.dataTask(with: url) { data, _, _ in
+        if let data = data, let img = UIImage(data: data) {
+          DispatchQueue.main.async { completion(img) }
+        } else {
+          DispatchQueue.main.async { completion(nil) }
+        }
+      }.resume()
+    } else if uri.hasPrefix("file://") {
+      if let url = URL(string: uri) {
+        completion(UIImage(contentsOfFile: url.path))
+      } else {
+        completion(nil)
+      }
+    } else {
+      completion(UIImage(named: uri) ?? UIImage(contentsOfFile: uri))
+    }
   }
 }

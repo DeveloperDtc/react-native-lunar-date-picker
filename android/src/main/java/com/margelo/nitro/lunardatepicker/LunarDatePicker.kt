@@ -12,6 +12,7 @@ import com.margelo.nitro.lunardatepicker.utils.MemoryOptimizer
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import com.margelo.nitro.NitroModules
 
 @DoNotStrip
 class LunarDatePicker : HybridLunarDatePickerSpec() {
@@ -65,7 +66,7 @@ class LunarDatePicker : HybridLunarDatePickerSpec() {
 
       // Ensure we're presenting on main thread
       CoroutineScope(Dispatchers.Main).launch {
-        coordinator.present(params)
+        coordinator.present(params, ::loadImage)
       }
 
       Log.d(TAG, "Date picker presented successfully")
@@ -151,5 +152,58 @@ class LunarDatePicker : HybridLunarDatePickerSpec() {
     }
   }
 
-  
+  /**
+   * Loads an image from various sources (URL, local file, or resource)
+   * @param source The asset source information
+   * @param callback Callback called with the loaded bitmap
+   */
+  fun loadImage(source: LDP_NativeAssetSource?, callback: (android.graphics.Bitmap?) -> Unit) {
+    if (source == null) {
+      callback(null)
+      return
+    }
+
+    val uri = source.uri
+    CoroutineScope(Dispatchers.IO).launch {
+      try {
+        val bitmap = when {
+          uri.startsWith("http://") || uri.startsWith("https://") -> {
+            val url = java.net.URL(uri)
+            val connection = url.openConnection() as java.net.HttpURLConnection
+            connection.doInput = true
+            connection.connect()
+            val input = connection.inputStream
+            android.graphics.BitmapFactory.decodeStream(input)
+          }
+          uri.startsWith("file://") -> {
+            val path = uri.substring(7)
+            android.graphics.BitmapFactory.decodeFile(path)
+          }
+          else -> {
+            // Try to load as resource
+            val context = NitroModules.applicationContext
+            val resourceId = context?.let { ctx ->
+              val resId = ctx.resources.getIdentifier(uri, "drawable", ctx.packageName)
+              if (resId == 0) ctx.resources.getIdentifier(uri, "mipmap", ctx.packageName) else resId
+            } ?: 0
+            
+            if (resourceId != 0 && context != null) {
+              android.graphics.BitmapFactory.decodeResource(context.resources, resourceId)
+            } else {
+              // Try as direct file path if not a resource
+              android.graphics.BitmapFactory.decodeFile(uri)
+            }
+          }
+        }
+        CoroutineScope(Dispatchers.Main).launch {
+          callback(bitmap)
+        }
+      } catch (e: Exception) {
+        Log.e(TAG, "Failed to load image: ${e.message}", e)
+        CoroutineScope(Dispatchers.Main).launch {
+          callback(null)
+        }
+      }
+    }
+  }
 }
