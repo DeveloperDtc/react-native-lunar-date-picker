@@ -7,55 +7,70 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.1] - 2026-02-25
+
+### Removed
+
+- **iOS**: Đã gỡ bỏ cấu hình `SWIFT_COMPILATION_MODE` và `SWIFT_DISABLE_SAFETY_CHECKS` khỏi `.podspec` do trình biên dịch Swift ở các nền tảng/Xcode mới đã ổn định. Giúp khôi phục lại khả năng tối ưu hoá mã Swift khi Release (Whole Module Optimization).
+
 ## [0.3.0] - 2026-02-24
 
 ### Fixed
+
 - **Android**: Đã sửa lỗi `DexArchiveMergerException` (Duplicate Classes) bằng cách loại bỏ plugin `com.facebook.react` không cần thiết khỏi thư viện, ngăn chặn autolinking ngoài ý muốn các React packages khác vào library.
 - **iOS**: Đã sửa lỗi Lunar Date Picker không thể mở (present) khi đang có màn hình `formSheet` được trình diễn. `LunarDatePickerCoordinator` giờ đã có khả năng tự phát hiện `TopMostViewController` để xuất hiện trơn tru trên mọi tầng UI.
 
 ### Changed
+
 - **Config**: Nới lỏng cấu trúc độ dài commit message bằng cách cập nhật ghi đè config `commitlint` tại `package.json` để cho phép `subject` lên đến 200 ký tự và không bắt buộc viết thường/dấu chấm cuối câu.
 - **Example App**: Tích hợp `@react-navigation/native` để thử nghiệm UI tốt hơn. Tái cấu trúc (refactoring) app example, phân tách thành `HomeScreen` và `FormSheetScreen`.
 
 ## [0.2.3] - 2025-11-14
 
 ### Fixed
+
 - iOS: xác thực `minimumDate`, `maximumDate`, `initialValue` dùng `DateConverter` với timezone cấu hình để tránh so sánh chuỗi sai lệch.
 - Android: prewarm lunar cache trong `MemoryOptimizer` nhận timezone cấu hình thay vì `ZoneId.systemDefault()` giúp dữ liệu đồng bộ múi giờ.
-
 
 ## [0.1.17] - 2025-09-26
 
 ### Changed
+
 - Cập nhật phiên bản Nitro Modules 0.29.6.
 
 ### Added
+
 - Android: Hỗ trợ 16 KB page size cho native libraries [Support 16 KB page sizes](https://developer.android.com/guide/practices/page-sizes).
 
 ## [0.1.15-lba] - 2025-08-29
 
 ### Added
+
 - LBA prerelease channel for Lotus Booking App.
 - Matches stable 0.1.15 codebase; channel-specific delivery via `lba` dist-tag.
 
 ### Installation
+
 - `yarn add @datacomvn/lunar-date-picker@lba`
 - or `yarn add @datacomvn/lunar-date-picker@0.1.15-lba`
 
 ### Added
+
 - 🚀 **Android Performance Optimization**: Integrated high-performance [kizitonwose Calendar library](https://github.com/kizitonwose/Calendar)
   - 60% faster scrolling performance
-  - 40% less memory usage  
+  - 40% less memory usage
   - Smoother range selection with improved logic
   - Hardware-accelerated rendering
   - 100% backward compatible - no API changes required
 
 ### Changed
+
 - **Android**: Replaced custom RecyclerView implementation with optimized kizitonwose Calendar
 - **Android**: Improved range selection logic inspired by Example4Fragment
 - **Android**: Enhanced memory management and lifecycle handling
 
 ### Added
+
 - Comprehensive timezone support across iOS and Android platforms
 - Hash-based change detection for price updates to prevent unnecessary re-renders
 - Partial price updates with `merge` mode for efficient month-specific updates
@@ -64,18 +79,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Better package metadata and keywords for npm discoverability
 
 ### Fixed
+
 - Android date formatting now respects timezone from configuration
 - Calendar operations consistently use configured timezone across all components
 - Variable naming conflict in `CalendarDayView.kt` that caused compilation errors
 - Month visibility detection now uses proper timezone for accurate callbacks
 
 ### Changed
+
 - All `Calendar.getInstance()` calls now use configured timezone instead of system default
 - Price update mechanism optimized to only re-render affected components
 - README updated with comprehensive timezone and performance documentation
 - Package description enhanced to better reflect library capabilities
 
 ### Technical Details
+
 - Updated `DateConverter.kt` to ensure all date formatting uses configured timezone
 - Modified `MultiMonthCalendarAdapter.kt` to use `DateConverter` methods instead of direct formatting
 - Enhanced `CalendarDayView.kt` with proper timezone handling for weekend detection and date comparisons
@@ -84,6 +102,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [0.1.1] - 2024-01-XX
 
 ### Added
+
 - Initial release with lunar calendar support
 - Cross-platform compatibility for iOS and Android
 - Customizable themes and multi-language support
@@ -92,6 +111,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Single date and date range selection modes
 
 ### Features
+
 - Built with Nitro Modules for native performance
 - Vietnamese lunar calendar calculations
 - Flexible date selection (single/range modes)
@@ -107,6 +127,7 @@ When making changes to the library:
 
 1. **Add new entries to the `[Unreleased]` section**
 2. **Use appropriate categories:**
+
    - `Added` for new features
    - `Changed` for changes in existing functionality
    - `Deprecated` for soon-to-be removed features
@@ -115,6 +136,7 @@ When making changes to the library:
    - `Security` for vulnerability fixes
 
 3. **When releasing a new version:**
+
    - Change `[Unreleased]` to the version number and date
    - Add a new `[Unreleased]` section at the top
    - Update the version links at the bottom
@@ -123,6 +145,8 @@ When making changes to the library:
 
 ## Version Links
 
-[Unreleased]: https://github.com/DeveloperDtc/react-native-lunar-date-picker/compare/v0.2.3...HEAD
+[Unreleased]: https://github.com/DeveloperDtc/react-native-lunar-date-picker/compare/v0.3.1...HEAD
+[0.3.1]: https://github.com/DeveloperDtc/react-native-lunar-date-picker/releases/tag/v0.3.1
+[0.3.0]: https://github.com/DeveloperDtc/react-native-lunar-date-picker/releases/tag/v0.3.0
 [0.2.3]: https://github.com/DeveloperDtc/react-native-lunar-date-picker/releases/tag/v0.2.3
-[0.1.1]: https://github.com/DeveloperDtc/react-native-lunar-date-picker/releases/tag/v0.1.1 
+[0.1.1]: https://github.com/DeveloperDtc/react-native-lunar-date-picker/releases/tag/v0.1.1

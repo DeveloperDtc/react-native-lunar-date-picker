@@ -19,12 +19,6 @@ Pod::Spec.new do |s|
     "cpp/**/*.{hpp,cpp}",
   ]
 
-  # Fix Swift compiler crash in Release mode
-  s.pod_target_xcconfig = {
-    'SWIFT_COMPILATION_MODE' => 'incremental',
-    'SWIFT_DISABLE_SAFETY_CHECKS' => 'YES'
-  }
-
   s.dependency 'React-jsi'
   s.dependency 'React-callinvoker'
   s.dependency 'JTAppleCalendar'
