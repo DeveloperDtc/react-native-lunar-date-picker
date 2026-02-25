@@ -9,7 +9,7 @@ PODS:
     - hermes-engine/Pre-built (= 0.14.0)
   - hermes-engine/Pre-built (0.14.0)
   - JTAppleCalendar (8.0.5)
-  - LunarDatePicker (0.4.0):
+  - LunarDatePicker (0.4.1):
     - boost
     - DoubleConversion
     - fast_float
@@ -2923,7 +2923,7 @@ SPEC CHECKSUMS:
   glog: 5683914934d5b6e4240e497e0f4a3b42d1854183
   hermes-engine: 49a8d8ad0e5407812d610d746f3b7241df0d621f
   JTAppleCalendar: 16c6501b22cb27520372c28b0a2e0b12c8d0cd73
-  LunarDatePicker: ee41d8cce387dc7648be03616c40c97a5b41b925
+  LunarDatePicker: dceee97da77b0fab01141c5750f844265f611842
   NitroModules: 1ef0796714251dbdaea49af187e291d8b6a7c5ea
   RCT-Folly: 846fda9475e61ec7bcbf8a3fe81edfcaeb090669
   RCTDeprecation: 2b70c6e3abe00396cefd8913efbf6a2db01a2b36

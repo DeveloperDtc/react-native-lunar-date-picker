@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.4.1] - 2026-02-25
+
+### Fixed
+
+- **iOS**: Khắc phục lỗi ảnh decorative (`fromImage`) bị scale theo chiều ngang trong chế độ chọn một ngày (single pick mode).
+- **iOS**: Sửa lỗi lịch không cuộn xuống hết cỡ khi khởi tạo với giá trị `initialValue` thuộc hàng cuối cùng của tháng cuối cùng.
+
 ## [0.4.0] - 2026-02-25
 
 ### Added
@@ -163,7 +170,8 @@ When making changes to the library:
 
 ## Version Links
 
-[Unreleased]: https://github.com/DeveloperDtc/react-native-lunar-date-picker/compare/v0.4.0...HEAD
+[Unreleased]: https://github.com/DeveloperDtc/react-native-lunar-date-picker/compare/v0.4.1...HEAD
+[0.4.1]: https://github.com/DeveloperDtc/react-native-lunar-date-picker/releases/tag/v0.4.1
 [0.4.0]: https://github.com/DeveloperDtc/react-native-lunar-date-picker/releases/tag/v0.4.0
 [0.3.1]: https://github.com/DeveloperDtc/react-native-lunar-date-picker/releases/tag/v0.3.1
 [0.3.0]: https://github.com/DeveloperDtc/react-native-lunar-date-picker/releases/tag/v0.3.0
