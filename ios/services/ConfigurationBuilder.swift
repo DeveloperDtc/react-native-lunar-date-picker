@@ -55,6 +55,7 @@ final class ConfigurationBuilder: ConfigurationProviding {
       pickerConfig.controller.fromImage = globalConfig.fromImage
       pickerConfig.controller.toImage = globalConfig.toImage
       pickerConfig.controller.closeImage = globalConfig.closeImage
+      pickerConfig.controller.showSubmitButton = globalConfig.showSubmitButton
     }
 
     return pickerConfig

@@ -54,7 +54,7 @@ export function HomeScreen({ navigation }: HomeScreenProps) {
       submitText: 'Xác nhận',
       notSelectedText: 'Chưa chọn',
       showHeader: true,
-      mode: 'range',
+      mode: 'single',
       minimumDate: formatDate(today),
       maximumDate: formatDate(nextYear),
       initialValue,

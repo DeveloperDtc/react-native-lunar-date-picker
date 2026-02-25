@@ -772,8 +772,10 @@ class LunarDatePickerFragment : BottomSheetDialogFragment() {
     }
 
     private fun setConfirmButtonEnabled(enabled: Boolean) {
-        confirmButton.isEnabled = enabled
-        confirmButton.alpha = if (enabled) 1.0f else 0.5f // Visual feedback
+        if (::confirmButton.isInitialized) {
+            confirmButton.isEnabled = enabled
+            confirmButton.alpha = if (enabled) 1.0f else 0.5f // Visual feedback
+        }
     }
 
     private fun updateTopHeader() {
