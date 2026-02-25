@@ -696,20 +696,26 @@ final class PickerController<Value: PickerValue>: UIViewController {
             constant: -Constants.Layout.topHeaderVerticalPadding
           ),
         ])
+      }
 
-        // Decorative images constraints (absolute positions)
+      // Decorative images constraints (absolute positions)
+      // from image (left) is used in both modes
+      NSLayoutConstraint.activate([
+        self.leftDecorImageView.leftAnchor.constraint(
+          equalTo: self.topHeaderContainer.leftAnchor,
+          constant: 0
+        ),
+        self.leftDecorImageView.topAnchor.constraint(
+          equalTo: self.topHeaderContainer.topAnchor,
+          constant: 0
+        ),
+        self.leftDecorImageView.widthAnchor.constraint(equalToConstant: 40),
+        self.leftDecorImageView.heightAnchor.constraint(equalToConstant: 40),
+      ])
+
+      // to image (right) is ONLY used in range mode
+      if !self.config.controller.isSingleMode {
         NSLayoutConstraint.activate([
-          self.leftDecorImageView.leftAnchor.constraint(
-            equalTo: self.topHeaderContainer.leftAnchor,
-            constant: 0
-          ),
-          self.leftDecorImageView.topAnchor.constraint(
-            equalTo: self.topHeaderContainer.topAnchor,
-            constant: 0
-          ),
-          self.leftDecorImageView.widthAnchor.constraint(equalToConstant: 40),
-          self.leftDecorImageView.heightAnchor.constraint(equalToConstant: 40),
-
           self.rightDecorImageView.rightAnchor.constraint(
             equalTo: self.topHeaderContainer.rightAnchor,
             constant: 0
