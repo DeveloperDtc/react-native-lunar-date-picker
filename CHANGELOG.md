@@ -7,6 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-02-25
+
+### Added
+
+- **Asset Configuration**: Hỗ trợ tùy chỉnh icon cho các nút "Từ ngày" (`fromImage`), "Đến ngày" (`toImage`) và "Đóng" (`closeImage`). Hỗ trợ đa dạng nguồn ảnh: `require()` từ JS, remote URL hoặc native asset name.
+
+### Fixed
+
+- **iOS**: Khắc phục lỗi nút đóng bị kéo giãn theo chiều ngang khi dùng ảnh tùy chỉnh. Đã bọc nút trong một container view với ràng buộc Auto Layout (20x20) chặt chẽ.
+- **Android**: Sửa lỗi compile liên quan đến việc truy cập context (`NitroModules.applicationContext`) và lỗi thiếu import các model Nitro generated.
+- **Android**: Cập nhật logic tạo cache key để xử lý chính xác các đối tượng hình ảnh không còn là optional ở tầng native.
+- **General**: Khôi phục lại một số thành phần UI và logic bị mất trong quá trình tái cấu trúc ban đầu.
+
+### Changed
+
+- **Documentation**: Cập nhật `README.md` với hướng dẫn chi tiết và ví dụ về Asset Resolution.
+- **Example App**: Chuyển các asset dùng thử vào thư mục mã nguồn và cập nhật code ví dụ để minh họa tính năng mới.
+
 ## [0.3.1] - 2026-02-25
 
 ### Removed
@@ -145,7 +163,8 @@ When making changes to the library:
 
 ## Version Links
 
-[Unreleased]: https://github.com/DeveloperDtc/react-native-lunar-date-picker/compare/v0.3.1...HEAD
+[Unreleased]: https://github.com/DeveloperDtc/react-native-lunar-date-picker/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/DeveloperDtc/react-native-lunar-date-picker/releases/tag/v0.4.0
 [0.3.1]: https://github.com/DeveloperDtc/react-native-lunar-date-picker/releases/tag/v0.3.1
 [0.3.0]: https://github.com/DeveloperDtc/react-native-lunar-date-picker/releases/tag/v0.3.0
 [0.2.3]: https://github.com/DeveloperDtc/react-native-lunar-date-picker/releases/tag/v0.2.3
