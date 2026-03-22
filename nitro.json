@@ -9,8 +9,14 @@
   },
   "autolinking": {
     "LunarDatePicker": {
-      "swift": "LunarDatePicker",
-      "kotlin": "LunarDatePicker"
+      "ios": {
+        "language": "swift",
+        "implementationClassName": "LunarDatePicker"
+      },
+      "android": {
+        "language": "kotlin",
+        "implementationClassName": "LunarDatePicker"
+      }
     }
   },
   "ignorePaths": ["node_modules"]
