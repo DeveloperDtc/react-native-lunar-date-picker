@@ -5,6 +5,7 @@ import android.app.Dialog
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
+import android.util.Log
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
@@ -95,6 +96,7 @@ class LunarDatePickerFragment : BottomSheetDialogFragment() {
     private var maximumDate: LocalDate? = null
     private var initialValue: LDP_Range? = null
     private var selection = DateSelection()
+    private var dismissAfterRestore = false
     private val timeZone: ZoneId by lazy { config.calendar.timeZone.toZoneId() }
 
     // Callbacks
@@ -110,10 +112,19 @@ class LunarDatePickerFragment : BottomSheetDialogFragment() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        dismissAfterRestore = savedInstanceState != null && onResultCallback == null
         initializeFromArguments()
         initializeDependencies()
         setupInitialSelection()
         prewarmLunarCache()
+    }
+
+    override fun onStart() {
+        super.onStart()
+        if (dismissAfterRestore) {
+            Log.w(TAG, "Dismissing restored picker because its JavaScript callback is no longer available")
+            dismissAllowingStateLoss()
+        }
     }
 
     override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {
@@ -324,7 +335,7 @@ class LunarDatePickerFragment : BottomSheetDialogFragment() {
                 if (resId != 0) setImageResource(resId)
                 scaleType = ImageView.ScaleType.CENTER_CROP
                 
-                config.controller.fromImage.let { source ->
+                config.controller.fromImage.toNativeAssetSource().let { source ->
                     imageLoader?.invoke(source) { bitmap ->
                         bitmap?.let { setImageBitmap(it) }
                     }
@@ -338,7 +349,7 @@ class LunarDatePickerFragment : BottomSheetDialogFragment() {
             if (resId != 0) setImageResource(resId)
             scaleType = ImageView.ScaleType.CENTER_CROP
             
-            config.controller.toImage.let { source ->
+            config.controller.toImage.toNativeAssetSource().let { source ->
                 imageLoader?.invoke(source) { bitmap ->
                     bitmap?.let { setImageBitmap(it) }
                 }
@@ -382,7 +393,7 @@ class LunarDatePickerFragment : BottomSheetDialogFragment() {
             val resId = resources.getIdentifier("location_cross", "mipmap", context.packageName)
             if (resId != 0) setImageResource(resId)
             
-            config.controller.closeImage.let { source ->
+            config.controller.closeImage.toNativeAssetSource().let { source ->
                 imageLoader?.invoke(source) { bitmap ->
                     bitmap?.let { 
                         setImageBitmap(it)
@@ -737,6 +748,7 @@ class LunarDatePickerFragment : BottomSheetDialogFragment() {
 
     private fun cleanup() {
         onResultCallback = null
+        imageLoader = null
     }
 
     private fun prewarmLunarCache() {

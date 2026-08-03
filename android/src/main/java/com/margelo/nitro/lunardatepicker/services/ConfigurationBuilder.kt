@@ -55,9 +55,9 @@ class ConfigurationBuilder {
       pickerConfig = pickerConfig.copy(
         controller = pickerConfig.controller.copy(
           showSubmitButton = config.showSubmitButton,
-          fromImage = config.fromImage,
-          toImage = config.toImage,
-          closeImage = config.closeImage
+          fromImage = SerializableNativeAssetSource(config.fromImage),
+          toImage = SerializableNativeAssetSource(config.toImage),
+          closeImage = SerializableNativeAssetSource(config.closeImage)
         )
       )
     }

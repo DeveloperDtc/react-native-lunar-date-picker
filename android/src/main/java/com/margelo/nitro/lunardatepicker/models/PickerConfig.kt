@@ -4,7 +4,6 @@ import android.graphics.Color
 import java.io.Serializable
 import java.util.*
 import androidx.core.graphics.toColorInt
-import com.margelo.nitro.lunardatepicker.LDP_NativeAssetSource
 
 /**
  * Configuration data class for the lunar date picker
@@ -41,9 +40,9 @@ data class ControllerConfig(
   var confirmGradientColors: IntArray = intArrayOf(Color.BLACK, Color.DKGRAY),
   var selectedTextColor: Int = Color.WHITE,
   var showSubmitButton: Boolean = true,
-  var fromImage: LDP_NativeAssetSource = LDP_NativeAssetSource("", null, null, null),
-  var toImage: LDP_NativeAssetSource = LDP_NativeAssetSource("", null, null, null),
-  var closeImage: LDP_NativeAssetSource = LDP_NativeAssetSource("", null, null, null)
+  var fromImage: SerializableNativeAssetSource = SerializableNativeAssetSource(),
+  var toImage: SerializableNativeAssetSource = SerializableNativeAssetSource(),
+  var closeImage: SerializableNativeAssetSource = SerializableNativeAssetSource()
 ) : Serializable
 
 /**

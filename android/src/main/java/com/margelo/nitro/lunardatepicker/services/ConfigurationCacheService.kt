@@ -7,6 +7,7 @@ import com.margelo.nitro.lunardatepicker.LDP_CustomStyle
 import com.margelo.nitro.lunardatepicker.LDP_Mode
 import com.margelo.nitro.lunardatepicker.LDP_PresentParams
 import com.margelo.nitro.lunardatepicker.models.PickerConfig
+import com.margelo.nitro.lunardatepicker.models.SerializableNativeAssetSource
 import java.security.MessageDigest
 import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
@@ -66,9 +67,9 @@ class ConfigurationCacheService {
       config = config.copy(
         controller = config.controller.copy(
           showSubmitButton = globalConf.showSubmitButton,
-          fromImage = globalConf.fromImage,
-          toImage = globalConf.toImage,
-          closeImage = globalConf.closeImage
+          fromImage = SerializableNativeAssetSource(globalConf.fromImage),
+          toImage = SerializableNativeAssetSource(globalConf.toImage),
+          closeImage = SerializableNativeAssetSource(globalConf.closeImage)
         )
       )
     }
