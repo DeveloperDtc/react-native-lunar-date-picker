@@ -32,5 +32,19 @@ target 'LunarDatePickerExample' do
       :mac_catalyst_enabled => false,
       # :ccache_enabled => true
     )
+
+    # [START] Workaround: Fix fmt consteval error on Apple Clang (Xcode 26+)
+    # Nguyên nhân: Apple Clang trên Xcode mới kiểm tra rất nghiêm ngặt C++20 consteval,
+    # khiến fmt (v11.0.2) báo lỗi: "Call to consteval function ... is not a constant expression".
+    # Ép riêng target 'fmt' dùng C++17 để bỏ qua nhánh consteval an toàn.
+    # Có thể xoá đoạn này khi React Native / fmt cập nhật bản vá upstream.
+    installer.pods_project.targets.each do |target|
+      if target.name == 'fmt'
+        target.build_configurations.each do |config|
+          config.build_settings['CLANG_CXX_LANGUAGE_STANDARD'] = 'c++17'
+        end
+      end
+    end
+    # [END] Workaround: Fix fmt consteval error
   end
 end

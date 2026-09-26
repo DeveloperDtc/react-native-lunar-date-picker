@@ -67,7 +67,8 @@ export type LDP_ConfigParams = {
   themes: Record<string, LDP_CustomStyle>;
   languages: Record<string, LDP_CustomLanguage>;
   yearRangeOffset: number;
-  timeZoneOffset: number;
+  /** Hours from UTC. Defaults to the device time zone when omitted. */
+  timeZoneOffset?: number;
 
   /**
    * field này được thêm vào config thay vì present params

@@ -3,7 +3,6 @@ package com.margelo.nitro.lunardatepicker.models
 import android.graphics.Color
 import java.io.Serializable
 import java.util.*
-import androidx.core.graphics.toColorInt
 
 /**
  * Configuration data class for the lunar date picker
@@ -16,9 +15,6 @@ data class PickerConfig(
   val calendar: CalendarConfig = CalendarConfig(),
   val yearRangeOffset: Int = 100
 ) : Serializable {
-  companion object {
-    val default = PickerConfig()
-  }
 }
 
 /**
@@ -36,8 +32,9 @@ data class ControllerConfig(
   var titleColor: Int = Color.BLACK,
   var cancelColor: Int = Color.BLUE,
   var secondaryTextColor: Int = Color.BLACK,
-  var borderColor: Int = "#E5E7EB".toColorInt(),
+  var borderColor: Int = 0xFFE5E7EB.toInt(),
   var confirmGradientColors: IntArray = intArrayOf(Color.BLACK, Color.DKGRAY),
+  var headerGradientColors: IntArray? = null,
   var selectedTextColor: Int = Color.WHITE,
   var showSubmitButton: Boolean = true,
   var fromImage: SerializableNativeAssetSource = SerializableNativeAssetSource(),
@@ -50,13 +47,13 @@ data class ControllerConfig(
  */
 data class DayCellConfig(
   var dateLabelColor: Int = Color.BLACK,
-  var todayLabelColor: Int = "#3B82F6".toColorInt(), // Blue for today's date
-  var weekendLabelColor: Int = "#FF9500".toColorInt(), // Orange like iOS
-  var lunarDateLabelColor: Int = "#8E8E93".toColorInt(), // iOS secondary label color
-  var specialDateLabelColor: Int = "#FF9500".toColorInt(), // Orange for special dates (like first day of lunar month)
+  var todayLabelColor: Int = 0xFF3B82F6.toInt(), // Blue for today's date
+  var weekendLabelColor: Int = 0xFFFF9500.toInt(), // Orange like iOS
+  var lunarDateLabelColor: Int = 0xFF8E8E93.toInt(), // iOS secondary label color
+  var specialDateLabelColor: Int = 0xFFFF9500.toInt(), // Orange for special dates (like first day of lunar month)
   
-  var rangeBackgroundColor: Int = "#E5F3FF".toColorInt(), // Light blue for range
-  var selectedBackgroundColor: Int = "#007AFF".toColorInt(), // iOS blue
+  var rangeBackgroundColor: Int = 0xFFE5F3FF.toInt(), // Light blue for range
+  var selectedBackgroundColor: Int = 0xFF007AFF.toInt(), // iOS blue
   var selectedTextColor: Int = Color.WHITE
 ) : Serializable
 
@@ -95,7 +92,7 @@ data class MonthHeaderConfig(
  */
 data class WeekViewConfig(
   var backgroundColor: Int = Color.WHITE,
-  var weekendLabelColor: Int = "#FF9500".toColorInt(), // Orange like iOS
+  var weekendLabelColor: Int = 0xFFFF9500.toInt(), // Orange like iOS
   var weekLabelColor: Int = Color.BLACK,
   var weekdayNames: Array<String> = arrayOf(
     "T2", "T3", "T4", "T5", "T6", "T7", "CN" // Vietnamese weekday names (Monday first)
@@ -132,8 +129,8 @@ data class CalendarConfig(
   var locale: Locale = Locale.getDefault(),
   // Color properties used by optimized calendar
   var dateLabelColor: Int = Color.BLACK,
-  var lunarDateLabelColor: Int = "#8E8E93".toColorInt(),
-  var selectedBackgroundColor: Int = "#007AFF".toColorInt(),
+  var lunarDateLabelColor: Int = 0xFF8E8E93.toInt(),
+  var selectedBackgroundColor: Int = 0xFF007AFF.toInt(),
   var selectedTextColor: Int = Color.WHITE,
-  var rangeBackgroundColor: Int = "#E5F3FF".toColorInt()
+  var rangeBackgroundColor: Int = 0xFFE5F3FF.toInt()
 ) : Serializable

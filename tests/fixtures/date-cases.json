@@ -1,0 +1,114 @@
+{
+  "calendarDays": [
+    {
+      "instant": "2026-09-25T17:30:00Z",
+      "offsetHours": 0,
+      "expectedDate": "2026-09-25"
+    },
+    {
+      "instant": "2026-09-25T17:30:00Z",
+      "offsetHours": 7,
+      "expectedDate": "2026-09-26"
+    },
+    {
+      "instant": "2026-09-25T17:30:00Z",
+      "offsetHours": 4,
+      "expectedDate": "2026-09-25"
+    },
+    {
+      "instant": "2026-09-25T17:30:00Z",
+      "offsetHours": 5.5,
+      "expectedDate": "2026-09-25"
+    },
+    {
+      "instant": "2026-03-08T06:30:00Z",
+      "timeZoneId": "America/New_York",
+      "expectedDate": "2026-03-08",
+      "expectedHour": 1,
+      "expectedMinute": 30
+    },
+    {
+      "instant": "2026-03-08T06:30:00Z",
+      "offsetHours": 7,
+      "expectedDate": "2026-03-08",
+      "expectedHour": 13,
+      "expectedMinute": 30
+    }
+  ],
+  "yearAdditions": [
+    {
+      "date": "29/02/2024",
+      "years": 1,
+      "expected": "28/02/2025"
+    }
+  ],
+  "lunarDates": [
+    {
+      "date": "09/02/2024",
+      "offsetHours": 7,
+      "expected": { "day": 30, "month": 12, "year": 2023 },
+      "source": "https://www.hko.gov.hk/en/gts/time/calendar/pdf/files/2024e.pdf"
+    },
+    {
+      "date": "10/02/2024",
+      "offsetHours": 7,
+      "expected": { "day": 1, "month": 1, "year": 2024 },
+      "source": "https://www.hko.gov.hk/en/gts/time/calendar/pdf/files/2024e.pdf"
+    },
+    {
+      "date": "20/02/2023",
+      "offsetHours": 7,
+      "expected": { "day": 1, "month": 2, "year": 2023 },
+      "source": "https://www.hko.gov.hk/en/gts/time/calendar/pdf/files/2023e.pdf"
+    },
+    {
+      "date": "22/03/2023",
+      "offsetHours": 7,
+      "expected": { "day": 1, "month": 2, "year": 2023 },
+      "note": "First day of the leap second lunar month",
+      "source": "https://www.hko.gov.hk/en/gts/time/calendar/pdf/files/2023e.pdf"
+    },
+    {
+      "date": "20/04/2023",
+      "offsetHours": 7,
+      "expected": { "day": 1, "month": 3, "year": 2023 },
+      "source": "https://www.hko.gov.hk/en/gts/time/calendar/pdf/files/2023e.pdf"
+    },
+    {
+      "date": "29/01/2025",
+      "offsetHours": -4,
+      "expected": { "day": 1, "month": 1, "year": 2025 },
+      "source": "https://www.hko.gov.hk/en/gts/time/calendar/pdf/files/2025e.pdf"
+    },
+    {
+      "date": "29/01/2025",
+      "offsetHours": 5.5,
+      "expected": { "day": 1, "month": 1, "year": 2025 },
+      "source": "https://www.hko.gov.hk/en/gts/time/calendar/pdf/files/2025e.pdf"
+    },
+    {
+      "date": "29/01/2025",
+      "offsetHours": 5.75,
+      "expected": { "day": 1, "month": 1, "year": 2025 },
+      "source": "https://www.hko.gov.hk/en/gts/time/calendar/pdf/files/2025e.pdf"
+    },
+    {
+      "date": "29/01/2025",
+      "offsetHours": 7,
+      "expected": { "day": 1, "month": 1, "year": 2025 },
+      "source": "https://www.hko.gov.hk/en/gts/time/calendar/pdf/files/2025e.pdf"
+    },
+    {
+      "date": "17/07/2023",
+      "offsetHours": 5,
+      "expected": { "day": 1, "month": 6, "year": 2023 },
+      "note": "Regression pair for preserving fractional offsets in the lunar formula"
+    },
+    {
+      "date": "17/07/2023",
+      "offsetHours": 5.5,
+      "expected": { "day": 30, "month": 5, "year": 2023 },
+      "note": "Regression pair for preserving fractional offsets in the lunar formula"
+    }
+  ]
+}

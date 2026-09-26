@@ -1,4 +1,4 @@
 export type DateRange = {
-  from: Date;
-  to?: Date;
+  from: string;
+  to?: string;
 };

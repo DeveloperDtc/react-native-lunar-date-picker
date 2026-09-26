@@ -336,12 +336,12 @@ extension DayCell {
     config.dateLabelText = state.text
 
     // Check date constraints
-    if let minimumDate = minimumDate, state.date < minimumDate.startOfDay() {
+    if let minimumDate = minimumDate, state.date < minimumDate.startOfDay(in: calendar) {
       config.isDateEnabled = false
       return config
     }
     
-    if let maximumDate = maximumDate, state.date > maximumDate.endOfDay() {
+    if let maximumDate = maximumDate, state.date > maximumDate.endOfDay(in: calendar) {
       config.isDateEnabled = false
       return config
     }

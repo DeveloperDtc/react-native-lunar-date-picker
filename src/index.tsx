@@ -19,7 +19,7 @@ export function pickDate(params: LDP_PresentParams): void {
 }
 
 /**
- * bắt buộc phải config nhé
+ * Optional global configuration. Without it, the picker uses the device time zone.
  */
 export function configure(config: LDP_ConfigParams): void {
   const resolvedConfig = {

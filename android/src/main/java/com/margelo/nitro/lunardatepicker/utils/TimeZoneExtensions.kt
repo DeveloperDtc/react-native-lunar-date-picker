@@ -6,6 +6,6 @@ import java.util.TimeZone
 /**
  * Extension method to convert java.util.TimeZone to java.time.ZoneId
  */
-fun TimeZone.toZoneId(): ZoneId {
+fun TimeZone.asZoneId(): ZoneId {
   return ZoneId.of(this.id)
 }

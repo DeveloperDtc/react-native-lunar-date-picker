@@ -59,55 +59,10 @@ final class PickerController<Value: PickerValue>: UIViewController {
     return titleLabel
   }()
 
-  /// Bottom container with confirm button
-  private lazy var bottomContainer: UIView = {
-    let view = UIView()
-    view.translatesAutoresizingMaskIntoConstraints = false
-    view.backgroundColor = self.config.controller.backgroundColor.toUIColor()
-    return view
-  }()
-
-  private lazy var bottomTopBorder: UIView = {
-    let view = UIView()
-    view.translatesAutoresizingMaskIntoConstraints = false
-    view.backgroundColor = self.config.controller.borderColor.toUIColor()
-    return view
-  }()
-
-  private lazy var confirmButton: UIButton = {
-    let button = UIButton(type: .system)
-    button.translatesAutoresizingMaskIntoConstraints = false
-    var config = UIButton.Configuration.plain()
-    var title = AttributedString(self.config.controller.submitText)
-    title.font = UIFont.systemFont(ofSize: Constants.FontSize.confirmButtonTitle, weight: .semibold)
-    title.foregroundColor = UIColor.white
-    config.attributedTitle = title
-    config.contentInsets = NSDirectionalEdgeInsets(
-      top: Constants.Layout.confirmButtonVerticalPadding,
-      leading: 0,
-      bottom: Constants.Layout.confirmButtonVerticalPadding,
-      trailing: 0
-    )
-    config.baseForegroundColor = .white
-    button.configuration = config
-    button.layer.cornerRadius = 12
-    button.layer.masksToBounds = true
-    button.isEnabled = false
-    button.alpha = 0.6
-    button.addTarget(
-      self,
-      action: #selector(self.confirmTapped),
-      for: .touchUpInside
-    )
-    return button
-  }()
-
-  private let confirmGradientLayer: CAGradientLayer = {
-    let layer = CAGradientLayer()
-    layer.startPoint = CGPoint(x: 0.0, y: 0.0)
-    layer.endPoint = CGPoint(x: 1.0, y: 0.0)
-    return layer
-  }()
+  /// Confirm action bar; selection state remains owned by the controller.
+  private lazy var actionBar = PickerActionBarView(config: self.config.controller) { [weak self] in
+    self?.done()
+  }
 
   /// Main calendar view
   private lazy var calendarView: JTACMonthView = {
@@ -132,79 +87,8 @@ final class PickerController<Value: PickerValue>: UIViewController {
     return view
   }()
 
-  /// Top gradient header showing "Ngày đi" / "Ngày về" and dates
-  private lazy var topHeaderContainer: UIView = {
-    let view = UIView()
-    view.translatesAutoresizingMaskIntoConstraints = false
-    view.layer.masksToBounds = true
-    return view
-  }()
-
-  private let topHeaderGradientLayer: CAGradientLayer = {
-    let layer = CAGradientLayer()
-    layer.startPoint = CGPoint(x: 0.0, y: 0.0)
-    layer.endPoint = CGPoint(x: 1.0, y: 0.0)
-    return layer
-  }()
-
-  private lazy var departTitleLabel: UILabel = {
-    let label = UILabel()
-    label.translatesAutoresizingMaskIntoConstraints = false
-    label.text = self.config.controller.fromText ?? "Ngày đi"
-    label.font = UIFont.systemFont(ofSize: Constants.FontSize.headerLabelSmall, weight: .regular)
-    label.textColor = UIColor.white
-    return label
-  }()
-
-  private lazy var departDateLabel: UILabel = {
-    let label = UILabel()
-    label.translatesAutoresizingMaskIntoConstraints = false
-    label.text = self.config.controller.notSelectedText ?? "Chưa chọn"
-    label.font = UIFont.systemFont(ofSize: Constants.FontSize.headerLabelMedium, weight: .semibold)
-    label.textColor = self.config.controller.secondaryTextColor.toUIColor()
-    return label
-  }()
-
-  private lazy var returnTitleLabel: UILabel = {
-    let label = UILabel()
-    label.translatesAutoresizingMaskIntoConstraints = false
-    label.text = self.config.controller.toText ?? "Ngày về"
-    label.font = UIFont.systemFont(ofSize: Constants.FontSize.headerLabelSmall, weight: .regular)
-    label.textColor = UIColor.white
-    return label
-  }()
-
-  private lazy var returnDateLabel: UILabel = {
-    let label = UILabel()
-    label.translatesAutoresizingMaskIntoConstraints = false
-    label.text = self.config.controller.notSelectedText ?? "Chưa chọn"
-    label.font = UIFont.systemFont(ofSize: Constants.FontSize.headerLabelMedium, weight: .semibold)
-    label.textColor = self.config.controller.secondaryTextColor.toUIColor()
-    return label
-  }()
-
-  private lazy var topHeaderDivider: UIView = {
-    let view = UIView()
-    view.translatesAutoresizingMaskIntoConstraints = false
-    view.backgroundColor = UIColor(white: 1.0, alpha: 0.4)
-    return view
-  }()
-
-  private lazy var leftDecorImageView: UIImageView = {
-    let iv = UIImageView()
-    iv.image = UIImage(named: "calendar_from")
-    iv.translatesAutoresizingMaskIntoConstraints = false
-    iv.contentMode = .scaleAspectFit
-    return iv
-  }()
-
-  private lazy var rightDecorImageView: UIImageView = {
-    let iv = UIImageView()
-    iv.image = UIImage(named: "calendar_to")
-    iv.translatesAutoresizingMaskIntoConstraints = false
-    iv.contentMode = .scaleAspectFit
-    return iv
-  }()
+  /// Displays the current single-date/range selection above the calendar.
+  private lazy var selectionHeader = PickerSelectionHeaderView(config: self.config.controller)
 
   // MARK: - Properties
 
@@ -259,6 +143,9 @@ final class PickerController<Value: PickerValue>: UIViewController {
   /// Currently selected value
   private var value: Value?
 
+  /// Prevents repeated taps from invoking the result callback while dismissal animates.
+  private var resultDelivered = false
+
   /// The block to execute after "Done" button will be tapped
   public var doneHandler: ((Value?) -> Void)?
 
@@ -277,7 +164,7 @@ final class PickerController<Value: PickerValue>: UIViewController {
       self.privateMinimumDate
     }
     set {
-      self.privateMinimumDate = newValue?.startOfDay()
+      self.privateMinimumDate = newValue?.startOfDay(in: self.config.calendar)
     }
   }
 
@@ -287,7 +174,7 @@ final class PickerController<Value: PickerValue>: UIViewController {
       self.privateMaximumDate
     }
     set {
-      self.privateMaximumDate = newValue?.endOfDay()
+      self.privateMaximumDate = newValue?.endOfDay(in: self.config.calendar)
     }
   }
 
@@ -296,6 +183,7 @@ final class PickerController<Value: PickerValue>: UIViewController {
   public init(config: PickerConfig = .default) {
     self.config = config
     self.dayFormatter.locale = config.calendar.locale
+    self.dayFormatter.timeZone = config.calendar.timeZone
     self.dayFormatter.dateFormat = "d"
     super.init(nibName: nil, bundle: nil)
   }
@@ -336,13 +224,13 @@ final class PickerController<Value: PickerValue>: UIViewController {
       loader(self.config.controller.fromImage) { [weak self] image in
         guard let self = self, let image = image else { return }
         DispatchQueue.main.async {
-          self.leftDecorImageView.image = image
+          self.selectionHeader.setFromImage(image)
         }
       }
       loader(self.config.controller.toImage) { [weak self] image in
         guard let self = self, let image = image else { return }
         DispatchQueue.main.async {
-          self.rightDecorImageView.image = image
+          self.selectionHeader.setToImage(image)
         }
       }
     }
@@ -391,9 +279,6 @@ final class PickerController<Value: PickerValue>: UIViewController {
     // Break delegate/dataSource links to avoid retain cycles
     self.calendarView.ibCalendarDelegate = nil
     self.calendarView.ibCalendarDataSource = nil
-
-    // Remove gradient sublayer if still attached
-    self.confirmGradientLayer.removeFromSuperlayer()
 
     // Break closure references
     self.doneHandler = nil
@@ -513,7 +398,7 @@ final class PickerController<Value: PickerValue>: UIViewController {
     let start = calendar.startOfDay(for: date)
     let ts = start.timeIntervalSince1970
     let tz = self.config.calendar.timeZone.secondsFromGMT(for: start)
-    return String(format: "%.0f.tz.%d", ts, tz)
+    return String(format: "v2.%.0f.tz.%d", ts, tz)
   }
 
   // MARK: - Private Methods
@@ -541,210 +426,36 @@ final class PickerController<Value: PickerValue>: UIViewController {
 
     // Only add top header if showHeader is true
     if self.config.controller.showHeader {
-      self.view.addSubview(self.topHeaderContainer)
-      self.topHeaderContainer.layer.insertSublayer(
-        self.topHeaderGradientLayer,
-        at: 0
-      )
-      self.topHeaderGradientLayer.colors = self.config.controller
-        .confirmGradientColors?.map { $0.toUIColor().cgColor }
-
-      self.topHeaderContainer.addSubview(self.departTitleLabel)
-      self.topHeaderContainer.addSubview(self.departDateLabel)
-      self.topHeaderContainer.addSubview(self.leftDecorImageView)
-      if !self.config.controller.isSingleMode {
-        self.topHeaderContainer.addSubview(self.topHeaderDivider)
-        self.topHeaderContainer.addSubview(self.returnTitleLabel)
-        self.topHeaderContainer.addSubview(self.returnDateLabel)
-        self.topHeaderContainer.addSubview(self.rightDecorImageView)
-      }
+      self.view.addSubview(self.selectionHeader)
     }
 
     self.view.addSubview(self.weekView)
     self.view.addSubview(self.calendarView)
     if self.config.controller.showSubmitButton {
-      self.view.addSubview(self.bottomContainer)
-      self.bottomContainer.addSubview(self.bottomTopBorder)
-      self.bottomContainer.addSubview(self.confirmButton)
-      self.confirmButton.layer.insertSublayer(self.confirmGradientLayer, at: 0)
-      // Apply gradient colors from config (when button is visible)
-      self.confirmGradientLayer.colors = self.config.controller
-        .confirmGradientColors?.map { $0.toUIColor().cgColor }
+      self.view.addSubview(self.actionBar)
     }
   }
 
   private func configureConstraints() {
-    // Only set up top header constraints if showHeader is true
     if self.config.controller.showHeader {
       NSLayoutConstraint.activate([
-        self.topHeaderContainer.topAnchor.constraint(
+        self.selectionHeader.topAnchor.constraint(
           equalTo: self.view.safeAreaLayoutGuide.topAnchor
         ),
-        self.topHeaderContainer.leftAnchor.constraint(
-          equalTo: self.view.leftAnchor
-        ),
-        self.topHeaderContainer.rightAnchor.constraint(
-          equalTo: self.view.rightAnchor
-        ),
+        self.selectionHeader.leadingAnchor.constraint(equalTo: self.view.leadingAnchor),
+        self.selectionHeader.trailingAnchor.constraint(equalTo: self.view.trailingAnchor),
       ])
-
-      if self.config.controller.isSingleMode {
-        NSLayoutConstraint.activate([
-          self.departTitleLabel.topAnchor.constraint(
-            equalTo: self.topHeaderContainer.topAnchor,
-            constant: Constants.Layout.topHeaderVerticalPadding
-          ),
-          self.departTitleLabel.centerXAnchor.constraint(
-            equalTo: self.topHeaderContainer.centerXAnchor
-          ),
-
-          self.departDateLabel.topAnchor.constraint(
-            equalTo: self.departTitleLabel.bottomAnchor,
-            constant: Constants.Layout.topHeaderVerticalPadding
-          ),
-          self.departDateLabel.centerXAnchor.constraint(
-            equalTo: self.topHeaderContainer.centerXAnchor
-          ),
-          self.departDateLabel.bottomAnchor.constraint(
-            equalTo: self.topHeaderContainer.bottomAnchor,
-            constant: -Constants.Layout.topHeaderVerticalPadding
-          ),
-        ])
-      } else {
-        // Layout internal labels in header (centered per half)
-        let leftGuide = UILayoutGuide()
-        let rightGuide = UILayoutGuide()
-        self.topHeaderContainer.addLayoutGuide(leftGuide)
-        self.topHeaderContainer.addLayoutGuide(rightGuide)
-
-        NSLayoutConstraint.activate([
-          leftGuide.leadingAnchor.constraint(
-            equalTo: self.topHeaderContainer.leadingAnchor
-          ),
-          leftGuide.trailingAnchor.constraint(
-            equalTo: self.topHeaderDivider.leadingAnchor
-          ),
-          leftGuide.topAnchor.constraint(
-            equalTo: self.topHeaderContainer.topAnchor
-          ),
-          leftGuide.bottomAnchor.constraint(
-            equalTo: self.topHeaderContainer.bottomAnchor
-          ),
-
-          rightGuide.leadingAnchor.constraint(
-            equalTo: self.topHeaderDivider.trailingAnchor
-          ),
-          rightGuide.trailingAnchor.constraint(
-            equalTo: self.topHeaderContainer.trailingAnchor
-          ),
-          rightGuide.topAnchor.constraint(
-            equalTo: self.topHeaderContainer.topAnchor
-          ),
-          rightGuide.bottomAnchor.constraint(
-            equalTo: self.topHeaderContainer.bottomAnchor
-          ),
-        ])
-
-        NSLayoutConstraint.activate([
-          self.departTitleLabel.topAnchor.constraint(
-            equalTo: self.topHeaderContainer.topAnchor,
-            constant: Constants.Layout.topHeaderVerticalPadding
-          ),
-          self.departTitleLabel.centerXAnchor.constraint(
-            equalTo: leftGuide.centerXAnchor
-          ),
-
-          self.departDateLabel.topAnchor.constraint(
-            equalTo: self.departTitleLabel.bottomAnchor,
-            constant: Constants.Layout.topHeaderVerticalPadding
-          ),
-          self.departDateLabel.centerXAnchor.constraint(
-            equalTo: leftGuide.centerXAnchor
-          ),
-          self.departDateLabel.bottomAnchor.constraint(
-            equalTo: self.topHeaderContainer.bottomAnchor,
-            constant: -Constants.Layout.topHeaderVerticalPadding
-          ),
-
-          self.topHeaderDivider.centerXAnchor.constraint(
-            equalTo: self.topHeaderContainer.centerXAnchor
-          ),
-          self.topHeaderDivider.topAnchor.constraint(
-            equalTo: self.topHeaderContainer.topAnchor,
-            constant: Constants.Layout.topHeaderVerticalPadding
-          ),
-          self.topHeaderDivider.bottomAnchor.constraint(
-            equalTo: self.topHeaderContainer.bottomAnchor,
-            constant: -Constants.Layout.topHeaderVerticalPadding
-          ),
-          self.topHeaderDivider.widthAnchor.constraint(equalToConstant: Constants.Layout.topHeaderDividerThickness),
-
-          self.returnTitleLabel.topAnchor.constraint(
-            equalTo: self.topHeaderContainer.topAnchor,
-            constant: Constants.Layout.topHeaderVerticalPadding
-          ),
-          self.returnTitleLabel.centerXAnchor.constraint(
-            equalTo: rightGuide.centerXAnchor
-          ),
-
-          self.returnDateLabel.topAnchor.constraint(
-            equalTo: self.returnTitleLabel.bottomAnchor,
-            constant: Constants.Layout.topHeaderVerticalPadding
-          ),
-          self.returnDateLabel.centerXAnchor.constraint(
-            equalTo: rightGuide.centerXAnchor
-          ),
-          self.returnDateLabel.bottomAnchor.constraint(
-            equalTo: self.topHeaderContainer.bottomAnchor,
-            constant: -Constants.Layout.topHeaderVerticalPadding
-          ),
-        ])
-      }
-
-      // Decorative images constraints (absolute positions)
-      // from image (left) is used in both modes
-      NSLayoutConstraint.activate([
-        self.leftDecorImageView.leftAnchor.constraint(
-          equalTo: self.topHeaderContainer.leftAnchor,
-          constant: 0
-        ),
-        self.leftDecorImageView.topAnchor.constraint(
-          equalTo: self.topHeaderContainer.topAnchor,
-          constant: 0
-        ),
-        self.leftDecorImageView.widthAnchor.constraint(equalToConstant: 40),
-        self.leftDecorImageView.heightAnchor.constraint(equalToConstant: 40),
-      ])
-
-      // to image (right) is ONLY used in range mode
-      if !self.config.controller.isSingleMode {
-        NSLayoutConstraint.activate([
-          self.rightDecorImageView.rightAnchor.constraint(
-            equalTo: self.topHeaderContainer.rightAnchor,
-            constant: 0
-          ),
-          self.rightDecorImageView.topAnchor.constraint(
-            equalTo: self.topHeaderContainer.topAnchor,
-            constant: 0
-          ),
-          self.rightDecorImageView.widthAnchor.constraint(equalToConstant: 40),
-          self.rightDecorImageView.heightAnchor.constraint(equalToConstant: 40),
-        ])
-      }
     }
 
-    // Set up week view constraints based on whether top header is shown
     if self.config.controller.showHeader {
       NSLayoutConstraint.activate([
-        self.weekView.topAnchor.constraint(
-          equalTo: self.topHeaderContainer.bottomAnchor
-        ),
-        self.weekView.leftAnchor.constraint(
-          equalTo: self.view.leftAnchor,
+        self.weekView.topAnchor.constraint(equalTo: self.selectionHeader.bottomAnchor),
+        self.weekView.leadingAnchor.constraint(
+          equalTo: self.view.leadingAnchor,
           constant: Constants.Layout.weekViewSidePadding
         ),
-        self.weekView.rightAnchor.constraint(
-          equalTo: self.view.rightAnchor,
+        self.weekView.trailingAnchor.constraint(
+          equalTo: self.view.trailingAnchor,
           constant: -Constants.Layout.weekViewSidePadding
         ),
       ])
@@ -753,85 +464,40 @@ final class PickerController<Value: PickerValue>: UIViewController {
         self.weekView.topAnchor.constraint(
           equalTo: self.view.safeAreaLayoutGuide.topAnchor
         ),
-        self.weekView.leftAnchor.constraint(
-          equalTo: self.view.leftAnchor,
+        self.weekView.leadingAnchor.constraint(
+          equalTo: self.view.leadingAnchor,
           constant: Constants.Layout.weekViewSidePadding
         ),
-        self.weekView.rightAnchor.constraint(
-          equalTo: self.view.rightAnchor,
+        self.weekView.trailingAnchor.constraint(
+          equalTo: self.view.trailingAnchor,
           constant: -Constants.Layout.weekViewSidePadding
         ),
       ])
     }
 
     NSLayoutConstraint.activate([
-      self.calendarView.topAnchor.constraint(
-        equalTo: self.weekView.bottomAnchor
-      ),
-      self.calendarView.leftAnchor.constraint(
-        equalTo: self.view.leftAnchor,
+      self.calendarView.topAnchor.constraint(equalTo: self.weekView.bottomAnchor),
+      self.calendarView.leadingAnchor.constraint(
+        equalTo: self.view.leadingAnchor,
         constant: Constants.Layout.calendarHorizontalPadding
       ),
-      self.calendarView.rightAnchor.constraint(
-        equalTo: self.view.rightAnchor,
+      self.calendarView.trailingAnchor.constraint(
+        equalTo: self.view.trailingAnchor,
         constant: -Constants.Layout.calendarHorizontalPadding
       ),
     ])
 
     if self.config.controller.showSubmitButton {
       NSLayoutConstraint.activate([
-        self.bottomContainer.leftAnchor.constraint(equalTo: self.view.leftAnchor),
-        self.bottomContainer.rightAnchor.constraint(
-          equalTo: self.view.rightAnchor
-        ),
-        self.bottomContainer.bottomAnchor.constraint(
+        self.actionBar.leadingAnchor.constraint(equalTo: self.view.leadingAnchor),
+        self.actionBar.trailingAnchor.constraint(equalTo: self.view.trailingAnchor),
+        self.actionBar.bottomAnchor.constraint(
           equalTo: self.view.safeAreaLayoutGuide.bottomAnchor
         ),
-      ])
-
-      NSLayoutConstraint.activate([
-        self.bottomTopBorder.topAnchor.constraint(
-          equalTo: self.bottomContainer.topAnchor
-        ),
-        self.bottomTopBorder.leftAnchor.constraint(
-          equalTo: self.bottomContainer.leftAnchor
-        ),
-        self.bottomTopBorder.rightAnchor.constraint(
-          equalTo: self.bottomContainer.rightAnchor
-        ),
-        self.bottomTopBorder.heightAnchor.constraint(equalToConstant: 1.0),
-      ])
-
-      NSLayoutConstraint.activate([
-        self.confirmButton.leftAnchor.constraint(
-          equalTo: self.bottomContainer.leftAnchor,
-          constant: Constants.Layout.confirmButtonHorizontalMargin
-        ),
-        self.confirmButton.rightAnchor.constraint(
-          equalTo: self.bottomContainer.rightAnchor,
-          constant: -Constants.Layout.confirmButtonHorizontalMargin
-        ),
-        self.confirmButton.topAnchor.constraint(
-          equalTo: self.bottomContainer.topAnchor,
-          constant: Constants.Layout.confirmButtonTopMargin
-        ),
-        self.confirmButton.bottomAnchor.constraint(
-          equalTo: self.bottomContainer.bottomAnchor,
-          constant: -Constants.Layout.confirmButtonBottomMargin
-        ),
-      ])
-
-      NSLayoutConstraint.activate([
-        self.calendarView.bottomAnchor.constraint(
-          equalTo: self.bottomContainer.topAnchor
-        )
+        self.calendarView.bottomAnchor.constraint(equalTo: self.actionBar.topAnchor),
       ])
     } else {
-      NSLayoutConstraint.activate([
-        self.calendarView.bottomAnchor.constraint(
-          equalTo: self.view.bottomAnchor
-        )
-      ])
+      self.calendarView.bottomAnchor.constraint(equalTo: self.view.bottomAnchor).isActive = true
     }
   }
 
@@ -961,14 +627,11 @@ final class PickerController<Value: PickerValue>: UIViewController {
 
   @objc
   private func done() {
+    guard !resultDelivered else { return }
+    resultDelivered = true
     self.doneHandler?(self.value)
     // Dismiss - cleanup will be handled automatically by deinit
     self.navigationController?.dismiss(animated: true, completion: nil)
-  }
-
-  @objc
-  private func confirmTapped() {
-    self.done()
   }
 
   private func selectValue(_ value: Value?, in calendar: JTACMonthView) {
@@ -980,17 +643,28 @@ final class PickerController<Value: PickerValue>: UIViewController {
   // MARK: - Range Selection Logic
 
   internal func handleDateTap(in calendar: JTACMonthView, date: Date) {
-    // Auto-submit short-circuit
-    if isAutoSubmit {
-      if handleAutoSubmit(date: date, in: calendar) { return }
+    let currentRange = self.value as? PickerRange
+    let result = PickerSelectionEngine.select(
+      current: PickerSelectionState(
+        fromDate: currentRange?.fromDate,
+        toDate: currentRange?.toDate
+      ),
+      tappedDate: date,
+      isSingleMode: self.config.controller.isSingleMode,
+      policy: isAutoSubmit ? .automatic : .manual,
+      hasInitialValue: self.initialValue != nil,
+      calendar: self.config.calendar
+    )
+    guard let fromDate = result.state.fromDate else { return }
+    let newRange = PickerRange(from: fromDate, to: result.state.toDate)
+    self.value = newRange as? Value
+
+    if result.shouldSubmit {
+      self.done()
+      return
     }
 
-    // Default behavior when submit button is shown
     if self.config.controller.isSingleMode {
-      // Single mode: always set from to selected date, to = nil
-      let from = date.startOfDay(in: self.config.calendar)
-      let newRange = PickerRange(from: from, to: nil)
-      self.value = newRange as? Value
       calendar.deselectAllDates(triggerSelectionDelegate: false)
       DispatchQueue.main.async { [weak self] in
         calendar.reloadData()
@@ -998,136 +672,34 @@ final class PickerController<Value: PickerValue>: UIViewController {
           self?.selectValue(newRange as? Value, in: calendar)
         }
       }
+      setConfirmButtonEnabled(result.isComplete)
+      updateTopHeader(with: newRange)
+      return
+    }
+
+    if result.isComplete {
+      self.selectValue(newRange as? Value, in: calendar)
       setConfirmButtonEnabled(true)
       updateTopHeader(with: newRange)
       return
     }
-    let dateHelper = DateRangeHelper(calendar: self.config.calendar)
-    let currentRange = self.value as? PickerRange
-    let newRange = dateHelper.calculateNewRange(
-      currentRange: currentRange,
-      selectedDate: date,
-      hasInitialValue: self.initialValue != nil
-    )
 
-    // Check if this is a new from date selection
-    // This happens when:
-    // 1. No current range (first selection)
-    // 2. Current range exists but we're starting a new range (different from date)
     let isNewFromDateSelection: Bool = {
-      if newRange.shouldComplete { return false }
-      if let prevFrom = currentRange?.fromDate {
-        return !newRange.range.fromDate.isInSameDay(
-          in: self.config.calendar,
-          date: prevFrom
-        )
-      }
-      return true
+      guard let previousFrom = currentRange?.fromDate else { return true }
+      return !fromDate.isInSameDay(in: self.config.calendar, date: previousFrom)
     }()
-
-    if newRange.shouldComplete {
-      // Range is complete - update value and enable confirm
-      self.value = newRange.range as? Value
-
-      // THÊM DÒNG NÀY: Cập nhật UI để hiển thị range selection
-      self.selectValue(newRange.range as? Value, in: calendar)
-
-      setConfirmButtonEnabled(true)
-      updateTopHeader(with: newRange.range)
+    if isNewFromDateSelection {
+      calendar.deselectAllDates(triggerSelectionDelegate: false)
+      DispatchQueue.main.async { [weak self] in
+        calendar.reloadData()
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.01) {
+          self?.selectValue(newRange as? Value, in: calendar)
+        }
+      }
     } else {
-      // Range not complete - update UI for continued selection
-      if isNewFromDateSelection {
-        // Clear all selections first to avoid visual conflicts
-        calendar.deselectAllDates(triggerSelectionDelegate: false)
-        // No need to clear cache - UI state is not cached
-        // Force reload and then update value + selection
-        DispatchQueue.main.async { [weak self] in
-          calendar.reloadData()
-          // Update value after reload to ensure UI sync
-          self?.value = newRange.range as? Value
-          // Small delay to ensure reload completes before selection
-          DispatchQueue.main.asyncAfter(deadline: .now() + 0.01) {
-            self?.selectValue(newRange.range as? Value, in: calendar)
-          }
-        }
-      } else {
-        // Normal case - update value immediately
-        self.value = newRange.range as? Value
-        self.selectValue(newRange.range as? Value, in: calendar)
-      }
-      setConfirmButtonEnabled(false)
+      self.selectValue(newRange as? Value, in: calendar)
     }
-  }
-
-  // MARK: - Auto Submit Helpers
-
-  /// Handles auto-submit tap. Returns true if the tap was fully handled (including dismissal)
-  private func handleAutoSubmit(date: Date, in calendar: JTACMonthView) -> Bool {
-    if self.config.controller.isSingleMode {
-      let from = date.startOfDay(in: self.config.calendar)
-      let newRange = PickerRange(from: from, to: nil)
-      self.value = newRange as? Value
-      self.done()
-      return true
-    }
-
-    guard let current = (self.value as? PickerRange) else {
-      // Start new selection
-      let from = date.startOfDay(in: self.config.calendar)
-      let newRange = PickerRange(from: from, to: nil)
-      self.value = newRange as? Value
-      calendar.deselectAllDates(triggerSelectionDelegate: false)
-      DispatchQueue.main.async { [weak self] in
-        calendar.reloadData()
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.01) {
-          self?.selectValue(newRange as? Value, in: calendar)
-        }
-      }
-      updateTopHeader(with: newRange)
-      return true
-    }
-
-    if current.toDate != nil {
-      // Start a new range from tapped date
-      let from = date.startOfDay(in: self.config.calendar)
-      let newRange = PickerRange(from: from, to: nil)
-      self.value = newRange as? Value
-      calendar.deselectAllDates(triggerSelectionDelegate: false)
-      DispatchQueue.main.async { [weak self] in
-        calendar.reloadData()
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.01) {
-          self?.selectValue(newRange as? Value, in: calendar)
-        }
-      }
-      updateTopHeader(with: newRange)
-      return true
-    }
-
-    let fromDate = current.fromDate
-    if date < fromDate {
-      // Reset from and continue
-      let newFrom = date.startOfDay(in: self.config.calendar)
-      let newRange = PickerRange(from: newFrom, to: nil)
-      self.value = newRange as? Value
-      calendar.deselectAllDates(triggerSelectionDelegate: false)
-      DispatchQueue.main.async { [weak self] in
-        calendar.reloadData()
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.01) {
-          self?.selectValue(newRange as? Value, in: calendar)
-        }
-      }
-      updateTopHeader(with: newRange)
-      return true
-    } else {
-      // Complete and close
-      let completed = PickerRange(
-        from: fromDate,
-        to: date.endOfDay(in: self.config.calendar)
-      )
-      self.value = completed as? Value
-      self.done()
-      return true
-    }
+    setConfirmButtonEnabled(false)
   }
 
   private func selectRange(_ range: PickerRange, in calendar: JTACMonthView) {
@@ -1155,55 +727,17 @@ final class PickerController<Value: PickerValue>: UIViewController {
 
   private func setConfirmButtonEnabled(_ enabled: Bool) {
     guard self.config.controller.showSubmitButton else { return }
-    self.confirmButton.isEnabled = enabled
-    self.confirmButton.alpha = enabled ? 1.0 : 0.7
+    self.actionBar.setEnabled(enabled)
   }
 
   private func updateTopHeader(with range: PickerRange?) {
     // Only update header if showHeader is true
     guard self.config.controller.showHeader else { return }
-    
-    let tz = self.config.calendar.timeZone
-    let formatter = DateFormatter()
-    formatter.locale = self.config.calendar.locale
-    formatter.timeZone = tz
-    formatter.dateFormat = "EEEE, dd MMMM yyyy"
-
-    let defaultNotSelectedText = self.config.controller.notSelectedText ?? "Chưa chọn"
-
-    if let range = range {
-      self.departDateLabel.text = formatter.string(from: range.fromDate)
-      if !self.config.controller.isSingleMode {
-        if let toDate = range.toDate {
-          self.returnDateLabel.text = formatter.string(from: toDate)
-        } else {
-          self.returnDateLabel.text = defaultNotSelectedText
-        }
-      }
-    } else {
-      self.departDateLabel.text = defaultNotSelectedText
-      if !self.config.controller.isSingleMode {
-        self.returnDateLabel.text = defaultNotSelectedText
-      }
-    }
+    self.selectionHeader.update(range: range, calendar: self.config.calendar)
   }
 
   override public func viewDidLayoutSubviews() {
     super.viewDidLayoutSubviews()
-    if self.config.controller.showSubmitButton {
-      self.confirmGradientLayer.frame = self.confirmButton.bounds
-      self.confirmGradientLayer.cornerRadius =
-        self.confirmButton.layer.cornerRadius
-      self.confirmGradientLayer.masksToBounds = true
-    }
-
-    // Only update top header layout if showHeader is true
-    if self.config.controller.showHeader {
-      self.topHeaderGradientLayer.frame = self.topHeaderContainer.bounds
-      self.topHeaderContainer.setNeedsLayout()
-      self.topHeaderContainer.layoutIfNeeded()
-    }
-
     // Update bottom padding so the last content isn't obscured by the home indicator
     let desiredBottomInset: CGFloat = self.config.controller.showSubmitButton ? 20 : self.view.safeAreaInsets.bottom
     self.calendarView.contentInset.bottom = desiredBottomInset
@@ -1292,101 +826,4 @@ extension PickerConfig {
     public var toImage: LDP_NativeAssetSource = LDP_NativeAssetSource(uri: "", width: nil, height: nil, scale: nil)
     public var closeImage: LDP_NativeAssetSource = LDP_NativeAssetSource(uri: "", width: nil, height: nil, scale: nil)
   }
-}
-
-// MARK: - Helper Classes
-
-/// Helper class to manage date range selection logic
-private struct DateRangeHelper {
-  let calendar: Calendar
-
-  struct RangeResult {
-    let range: PickerRange
-    let shouldComplete: Bool
-  }
-
-  func calculateNewRange(
-    currentRange: PickerRange?,
-    selectedDate: Date,
-    hasInitialValue: Bool
-  ) -> RangeResult {
-
-    guard let currentValue = currentRange else {
-      return RangeResult(
-        range: .from(
-          selectedDate.startOfDay(in: calendar),
-          to: nil
-        ),
-        shouldComplete: false
-      )
-    }
-
-    // Range is complete if toDate is not nil
-    let rangeSelected = currentValue.toDate != nil
-
-    // Handle initial value case
-    if !rangeSelected && hasInitialValue {
-      return handleInitialValueCase(
-        currentValue: currentValue,
-        selectedDate: selectedDate
-      )
-    }
-
-    // Handle range already selected case (including completed same-day range)
-    if rangeSelected {
-      // Begin a new selection from the newly selected date (incomplete)
-      return RangeResult(
-        range: .from(
-          selectedDate.startOfDay(in: calendar),
-          to: nil
-        ),
-        shouldComplete: false
-      )
-    }
-
-    // Simple rule: if selectedDate < from -> swap (new from = selected, to = old from)
-    if selectedDate < currentValue.fromDate {
-      return RangeResult(
-        range: .from(
-          selectedDate.startOfDay(in: calendar),
-          to: currentValue.fromDate.endOfDay(in: calendar)
-        ),
-        shouldComplete: true
-      )
-    }
-
-    // Otherwise set toDate to selected (complete), even if same-day
-    return RangeResult(
-      range: .from(
-        currentValue.fromDate,
-        to: selectedDate.endOfDay(in: calendar)
-      ),
-      shouldComplete: true
-    )
-  }
-
-  private func handleInitialValueCase(
-    currentValue: PickerRange,
-    selectedDate: Date
-  ) -> RangeResult {
-    if selectedDate < currentValue.fromDate {
-      return RangeResult(
-        range: .from(
-          selectedDate.startOfDay(in: calendar),
-          to: nil
-        ),
-        shouldComplete: false
-      )
-    } else {
-      return RangeResult(
-        range: .from(
-          currentValue.fromDate,
-          to: selectedDate.endOfDay(in: calendar)
-        ),
-        shouldComplete: true
-      )
-    }
-  }
-
-
 }

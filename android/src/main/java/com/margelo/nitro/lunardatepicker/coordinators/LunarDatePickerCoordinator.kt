@@ -10,14 +10,21 @@ import com.margelo.nitro.lunardatepicker.constants.DataConstants
 import com.margelo.nitro.lunardatepicker.exceptions.LunarDatePickerException
 import com.margelo.nitro.lunardatepicker.models.PickerConfig
 import com.margelo.nitro.lunardatepicker.services.ConfigurationBuilder
+import com.margelo.nitro.lunardatepicker.services.PickerTimeZoneResolver
 import com.margelo.nitro.lunardatepicker.ui.fragments.LunarDatePickerFragment
 import com.margelo.nitro.lunardatepicker.utils.DateConverter
-import com.margelo.nitro.lunardatepicker.utils.toZoneId
 import com.margelo.nitro.lunardatepicker.LDP_NativeAssetSource
+import java.time.ZoneId
+
+data class PickerPresentationContext(
+  val config: PickerConfig,
+  val timeZone: ZoneId
+)
 
 class LunarDatePickerCoordinator(
   private val configurationBuilder: ConfigurationBuilder = ConfigurationBuilder(),
-  private val dateConverter: DateConverter = DateConverter()
+  private val dateConverter: DateConverter = DateConverter(),
+  private val timeZoneResolver: PickerTimeZoneResolver = PickerTimeZoneResolver()
 ) {
 
   companion object {
@@ -41,22 +48,30 @@ class LunarDatePickerCoordinator(
     Log.d(TAG, "Global configuration applied")
   }
 
-  fun getConfiguredTimeZone(): java.time.ZoneId? {
-    return globalConfig?.let { config ->
-      val timeZone = java.util.TimeZone.getTimeZone("GMT${if (config.timeZoneOffset >= 0) "+" else ""}${config.timeZoneOffset.toInt()}")
-      timeZone.toZoneId()
-    }
+  fun resolveConfiguredTimeZone(): ZoneId {
+    return timeZoneResolver.resolve(globalConfig?.timeZoneOffset)
   }
 
-  suspend fun present(params: LDP_PresentParams, imageLoader: ((LDP_NativeAssetSource?, (android.graphics.Bitmap?) -> Unit) -> Unit)? = null) {
+  fun createPresentationContext(params: LDP_PresentParams): PickerPresentationContext {
+    val configSnapshot = globalConfig
+    val timeZone = timeZoneResolver.resolve(configSnapshot?.timeZoneOffset)
+    return PickerPresentationContext(
+      config = configurationBuilder.buildPickerConfig(params, configSnapshot, timeZone),
+      timeZone = timeZone
+    )
+  }
+
+  suspend fun present(
+    params: LDP_PresentParams,
+    context: PickerPresentationContext,
+    imageLoader: ((LDP_NativeAssetSource?, (android.graphics.Bitmap?) -> Unit) -> Unit)? = null
+  ) {
     try {
       val activity = getCurrentActivity()
         ?: throw LunarDatePickerException.NoContextAvailable("No FragmentActivity available for presentation. Make sure your Activity extends FragmentActivity.")
 
-      val pickerConfig = configurationBuilder.buildPickerConfig(params, globalConfig)
-
       UiThreadUtil.runOnUiThread {
-        presentRangePicker(activity, params, pickerConfig, imageLoader)
+        presentRangePicker(activity, params, context, imageLoader)
       }
 
     } catch (e: Exception) {
@@ -82,15 +97,14 @@ class LunarDatePickerCoordinator(
   private fun presentRangePicker(
     activity: FragmentActivity,
     params: LDP_PresentParams,
-    config: PickerConfig,
+    context: PickerPresentationContext,
     imageLoader: ((LDP_NativeAssetSource?, (android.graphics.Bitmap?) -> Unit) -> Unit)? = null
   ) {
     try {
-      val timeZone = getConfiguredTimeZone()
       val pickerFragment = LunarDatePickerFragment.newInstance(
-        config = config,
-        minimumDate = params.minimumDate?.let { dateConverter.dateFromString(it, timeZone) },
-        maximumDate = params.maximumDate?.let { dateConverter.dateFromString(it, timeZone) },
+        config = context.config,
+        minimumDate = params.minimumDate?.let { dateConverter.dateFromString(it) },
+        maximumDate = params.maximumDate?.let { dateConverter.dateFromString(it) },
         initialValue = params.initialValue,
         onResult = { result ->
           currentFragment = null
@@ -98,6 +112,7 @@ class LunarDatePickerCoordinator(
         }
       ).apply {
         this.imageLoader = imageLoader
+        this.presentationTimeZone = context.timeZone
       }
 
       currentFragment = pickerFragment

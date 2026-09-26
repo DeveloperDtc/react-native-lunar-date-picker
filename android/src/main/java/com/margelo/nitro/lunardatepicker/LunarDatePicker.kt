@@ -6,7 +6,6 @@ import com.facebook.proguard.annotations.DoNotStrip
 import com.margelo.nitro.lunardatepicker.constants.DataConstants
 import com.margelo.nitro.lunardatepicker.coordinators.LunarDatePickerCoordinator
 import com.margelo.nitro.lunardatepicker.exceptions.LunarDatePickerException
-import com.margelo.nitro.lunardatepicker.services.ConfigurationCacheService
 import com.margelo.nitro.lunardatepicker.utils.DateConverter
 import com.margelo.nitro.lunardatepicker.utils.MemoryOptimizer
 import kotlinx.coroutines.CoroutineScope
@@ -28,10 +27,6 @@ class LunarDatePicker : HybridLunarDatePickerSpec() {
   private val dateConverter: DateConverter by lazy {
     DateConverter()
   }
-  private val configurationCacheService: ConfigurationCacheService by lazy {
-    ConfigurationCacheService()
-  }
-
   // MARK: - HybridLunarDatePickerSpec Implementation
 
   /**
@@ -61,12 +56,13 @@ class LunarDatePicker : HybridLunarDatePickerSpec() {
    */
   override fun present(params: LDP_PresentParams) {
     try {
-      // Validate presentation parameters
+      // Capture the complete config and timezone once for this presentation.
+      val presentationContext = coordinator.createPresentationContext(params)
       validatePresentationParams(params)
 
       // Ensure we're presenting on main thread
       CoroutineScope(Dispatchers.Main).launch {
-        coordinator.present(params, ::loadImage)
+        coordinator.present(params, presentationContext, ::loadImage)
       }
 
       Log.d(TAG, "Date picker presented successfully")
@@ -88,10 +84,10 @@ class LunarDatePicker : HybridLunarDatePickerSpec() {
       // Preload object pools for better memory management
       MemoryOptimizer.preloadObjectPools()
 
-      val configuredTimeZone = coordinator.getConfiguredTimeZone()
+      val configuredTimeZone = coordinator.resolveConfiguredTimeZone()
 
       // Preload lunar date cache for faster calculations
-      MemoryOptimizer.preloadLunarDateCache(dateConverter, configuredTimeZone ?: java.time.ZoneId.systemDefault())
+      MemoryOptimizer.preloadLunarDateCache(dateConverter, configuredTimeZone)
 
       
 
@@ -110,16 +106,15 @@ class LunarDatePicker : HybridLunarDatePickerSpec() {
    * @throws LunarDatePickerException.InvalidConfiguration if validation fails
    */
   private fun validatePresentationParams(params: LDP_PresentParams) {
-    // Get timezone from coordinator's configuration for validation
-    val timeZone = coordinator.getConfiguredTimeZone()
     
+    // DD/MM/YYYY values are calendar dates, so validation compares LocalDate values directly.
     // Validate date ranges if provided
     val minimumDateString = params.minimumDate
     val maximumDateString = params.maximumDate
 
     if (minimumDateString != null && maximumDateString != null) {
-      val minimumDate = dateConverter.dateFromString(minimumDateString, timeZone)
-      val maximumDate = dateConverter.dateFromString(maximumDateString, timeZone)
+      val minimumDate = dateConverter.dateFromString(minimumDateString)
+      val maximumDate = dateConverter.dateFromString(maximumDateString)
 
       if (minimumDate == null) {
         throw LunarDatePickerException.InvalidConfiguration("Invalid minimum date format. Expected DD/MM/YYYY")
@@ -128,20 +123,20 @@ class LunarDatePicker : HybridLunarDatePickerSpec() {
         throw LunarDatePickerException.InvalidConfiguration("Invalid maximum date format. Expected DD/MM/YYYY")
       }
 
-      if (minimumDate >= maximumDate) {
-        throw LunarDatePickerException.InvalidConfiguration("Minimum date must be less than maximum date")
+      if (minimumDate > maximumDate) {
+        throw LunarDatePickerException.InvalidConfiguration("Minimum date must not be after maximum date")
       }
     }
 
     // Validate initial value if provided
     params.initialValue?.let { initialValue ->
-      val fromDate = dateConverter.dateFromString(initialValue.from, timeZone)
+      val fromDate = dateConverter.dateFromString(initialValue.from)
       if (fromDate == null) {
         throw LunarDatePickerException.InvalidConfiguration("Invalid initial value 'from' date format. Expected DD/MM/YYYY")
       }
 
       initialValue.to?.let { toDateString ->
-        val toDate = dateConverter.dateFromString(toDateString, timeZone)
+        val toDate = dateConverter.dateFromString(toDateString)
         if (toDate == null) {
           throw LunarDatePickerException.InvalidConfiguration("Invalid initial value 'to' date format. Expected DD/MM/YYYY")
         }

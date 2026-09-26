@@ -15,7 +15,6 @@ final class LunarDatePickerCoordinator {
   private let configurationBuilder: ConfigurationProviding
   private let presenter: PickerPresenter
   private let dateConverter: DateConverting
-  private var globalConfig: LDP_ConfigParams?
   private var currentRangeController: PickerController<PickerRange>?
 
   // MARK: - Initialization
@@ -41,14 +40,6 @@ final class LunarDatePickerCoordinator {
 
   // MARK: - Public Methods
 
-  /// Configures the global settings for the date picker
-  /// - Parameter config: Global configuration parameters
-  func configure(with config: LDP_ConfigParams) {
-    self.globalConfig = config
-  }
-
-  
-  
   /// Cleanup method to clear all references and prevent memory leaks
   func cleanup() {
     currentRangeController?.cleanup()
@@ -60,20 +51,27 @@ final class LunarDatePickerCoordinator {
   ///   - params: Presentation parameters
   ///   - imageLoader: Helper to load custom images
   /// - Throws: An error if the presentation fails
-  func present(with params: LDP_PresentParams, imageLoader: ((LDP_NativeAssetSource?, @escaping (UIImage?) -> Void) -> Void)? = nil) throws {
+  func present(
+    with params: LDP_PresentParams,
+    globalConfig configSnapshot: LDP_ConfigParams?,
+    timeZone: TimeZone,
+    imageLoader: ((LDP_NativeAssetSource?, @escaping (UIImage?) -> Void) -> Void)? = nil
+  ) throws {
     guard let rootViewController = getTopMostViewController() else {
       throw LunarDatePickerError.noRootViewController
     }
 
     let controller = presenter.createPickerController(
       from: params,
-      globalConfig: globalConfig
+      globalConfig: configSnapshot,
+      timeZone: timeZone
     )
     controller.imageLoader = imageLoader
     currentRangeController = controller
     configureAndPresent(
       rangeController: controller,
       params: params,
+      timeZone: timeZone,
       from: rootViewController
     )
   }
@@ -112,17 +110,13 @@ final class LunarDatePickerCoordinator {
   private func configureAndPresent(
     rangeController: PickerController<PickerRange>,
     params: LDP_PresentParams,
+    timeZone: TimeZone,
     from viewController: UIViewController
   ) {
     rangeController.doneHandler = { [weak self] selected in
       guard let selected = selected,
         let self = self
       else { return }
-
-      // Get timezone from config, fallback to current timezone
-      let timeZone = self.globalConfig.flatMap { config in
-        TimeZone(secondsFromGMT: Int(config.timeZoneOffset * 3600))
-      }
 
       let isSingle = rangeController.config.controller.isSingleMode
       let result: LDP_Range

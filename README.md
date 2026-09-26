@@ -201,7 +201,7 @@ interface LDP_ConfigParams {
   themes: Record<string, LDP_CustomStyle>; // Theme configurations
   languages: Record<string, LDP_CustomLanguage>; // Language configurations
   yearRangeOffset: number; // Year range offset for calendar
-  timeZoneOffset: number; // Timezone offset (e.g., 7 for GMT+7)
+  timeZoneOffset?: number; // Hours from UTC (e.g., 7 for GMT+7); omit to use the device time zone
   fromImage?: any; // Custom 'from' icon (require() or {uri})
   toImage?: any; // Custom 'to' icon (require() or {uri})
   closeImage?: any; // Custom 'close' icon (require() or {uri})
@@ -258,17 +258,15 @@ The picker properly handles timezones for accurate date operations and lunar cal
 
 ```javascript
 configure({
-  timeZoneOffset: 7, // GMT+7 for Vietnam
-  // All date formatting, lunar calculations, and price mapping
-  // will use this timezone consistently across iOS and Android
+  timeZoneOffset: 7, // Optional fixed offset in hours; 0 is UTC, fractions such as 5.5 are supported
 });
 
-// Dates will be formatted according to the configured timezone
+// Omit timeZoneOffset (or pass undefined) to use the device timezone, including its DST rules.
 pickDate({
-  minimumDate: '2024-01-01', // Interpreted in GMT+7
-  maximumDate: '2024-12-31', // Interpreted in GMT+7
+  minimumDate: '01/01/2024', // DD/MM/YYYY calendar dates
+  maximumDate: '31/12/2024',
   onDone: (result) => {
-    // result.from and result.to are in DD/MM/YYYY format using GMT+7
+    // result.from and result.to remain calendar dates in DD/MM/YYYY format
     console.log('Selected:', result);
   },
 });
@@ -495,6 +493,9 @@ yarn prepare
 
 # Run tests
 yarn test
+node_modules/.bin/tsc --noEmit -p tsconfig.json
+swift test --scratch-path /tmp/lunar-date-picker-swift-tests
+(cd example/android && ./gradlew :datacomvn_lunar-date-picker:testDebugUnitTest --no-daemon)
 
 # Lint code
 yarn lint

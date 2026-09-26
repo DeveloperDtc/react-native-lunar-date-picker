@@ -83,12 +83,4 @@ enum Constants {
     static let maxCacheSize = 500
   }
 
-  // MARK: - Date Range Configuration
-  enum Julian {
-    static let dayOffset = 2415021.076998695
-    static let lunarMonthDays = 29.530588853
-    static let dayThreshold = 2_299_161
-    static let dayConstant = 32045
-    static let dayConstantOld = 32083
-  }
 }

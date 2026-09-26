@@ -17,6 +17,7 @@ final class LunarDatePicker: HybridLunarDatePickerSpec {
   /// Coordinator responsible for managing the presentation flow
   private let coordinator: LunarDatePickerCoordinator
   private let dateConverter: DateConverting
+  private let timeZoneResolver = PickerTimeZoneResolver()
   private var currentConfig: LDP_ConfigParams?
 
   // MARK: - Initialization
@@ -44,7 +45,6 @@ final class LunarDatePicker: HybridLunarDatePickerSpec {
     try validateConfiguration(config)
 
     // Apply configuration to coordinator
-    coordinator.configure(with: config)
     currentConfig = config
   }
 
@@ -61,12 +61,19 @@ final class LunarDatePicker: HybridLunarDatePickerSpec {
     }
 
     // Validate presentation parameters
-    try validatePresentationParams(params)
+    let configSnapshot = currentConfig
+    let timeZone = timeZoneResolver.resolve(offsetHours: configSnapshot?.timeZoneOffset)
+    try validatePresentationParams(params, timeZone: timeZone)
 
     // Present using coordinator
-    try coordinator.present(with: params, imageLoader: { [weak self] source, completion in
-      self?.loadImage(from: source, completion: completion)
-    })
+    try coordinator.present(
+      with: params,
+      globalConfig: configSnapshot,
+      timeZone: timeZone,
+      imageLoader: { [weak self] source, completion in
+        self?.loadImage(from: source, completion: completion)
+      }
+    )
   }  
 
   // MARK: - Private Methods
@@ -105,11 +112,7 @@ final class LunarDatePicker: HybridLunarDatePickerSpec {
   /// Validates the presentation parameters
   /// - Parameter params: Presentation parameters to validate
   /// - Throws: LunarDatePickerError.invalidConfiguration if validation fails
-  private func validatePresentationParams(_ params: LDP_PresentParams) throws {
-    let timeZone = currentConfig.flatMap { config in
-      TimeZone(secondsFromGMT: Int(config.timeZoneOffset * 3600))
-    }
-
+  private func validatePresentationParams(_ params: LDP_PresentParams, timeZone: TimeZone) throws {
     func parse(_ value: String) throws -> Date {
       guard let date = dateConverter.dateFromString(value, timeZone: timeZone) else {
         throw LunarDatePickerError.invalidConfiguration

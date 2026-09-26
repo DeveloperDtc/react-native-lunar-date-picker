@@ -45,10 +45,7 @@ struct DateConverter: DateConverting {
   ///   - timeZone: Optional timezone, defaults to current timezone
   /// - Returns: Corresponding Swift Date object, or nil if parsing fails
   func dateFromString(_ dateString: String, timeZone: TimeZone? = nil) -> Date? {
-    let formatter = DateFormatter()
-    formatter.dateFormat = "dd/MM/yyyy"
-    formatter.timeZone = timeZone ?? TimeZone.current
-    return formatter.date(from: dateString)
+    PickerCalendarDateCodec.dateFromString(dateString, timeZone: timeZone ?? .current)
   }
 
   /// Converts Swift Date to a string in DD/MM/YYYY format
@@ -57,10 +54,7 @@ struct DateConverter: DateConverting {
   ///   - timeZone: Optional timezone, defaults to current timezone
   /// - Returns: Date string in DD/MM/YYYY format
   func stringFromDate(_ date: Date, timeZone: TimeZone? = nil) -> String {
-    let formatter = DateFormatter()
-    formatter.dateFormat = "dd/MM/yyyy"
-    formatter.timeZone = timeZone ?? TimeZone.current
-    return formatter.string(from: date)
+    PickerCalendarDateCodec.stringFromDate(date, timeZone: timeZone ?? .current)
   }
 
   /// Creates a Range object from two dates

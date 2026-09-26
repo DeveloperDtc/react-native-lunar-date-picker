@@ -100,6 +100,12 @@ android {
     }
   }
 
+  sourceSets {
+    test {
+      resources.srcDir("$projectDir/../tests/fixtures")
+    }
+  }
+
   lint {
     disable "GradleCompatible"
   }

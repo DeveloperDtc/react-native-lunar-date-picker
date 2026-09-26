@@ -13,9 +13,11 @@ final class ConfigurationBuilder: ConfigurationProviding {
 
   func buildPickerConfig(
     from params: LDP_PresentParams,
-    globalConfig: LDP_ConfigParams?
+    globalConfig: LDP_ConfigParams?,
+    timeZone: TimeZone
   ) -> PickerConfig {
     var pickerConfig = PickerConfig.default
+    pickerConfig.calendar = PickerCalendarDateCodec.gregorianCalendar(timeZone: timeZone)
 
     // Apply basic configuration
     pickerConfig.controller.title = params.title
@@ -38,11 +40,6 @@ final class ConfigurationBuilder: ConfigurationProviding {
       let language = globalConfig.languages[params.language]
     {
       applyLanguage(language, to: &pickerConfig)
-    }
-
-    // Apply timezone if available
-    if let timeZoneOffset = globalConfig?.timeZoneOffset {
-      applyTimeZone(timeZoneOffset, to: &pickerConfig)
     }
 
     // Apply year range if available
@@ -114,11 +111,6 @@ final class ConfigurationBuilder: ConfigurationProviding {
     config.weekView.weekdayNames = language.weekdayNames
     // Apply locale for all native date formatting
     config.calendar.locale = Locale(identifier: language.locale)
-  }
-
-  func applyTimeZone(_ offset: Double, to config: inout PickerConfig) {
-    config.calendar.timeZone =
-      TimeZone(secondsFromGMT: Int(offset * 3600)) ?? TimeZone.current
   }
 
   func applyYearRange(_ offset: Double, to config: inout PickerConfig) {
