@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **iOS Calendar**: Start weeks on Monday for every locale, matching Android and the configured weekday label order.
+
 ## [0.5.2] - 2026-09-26
 
 ### Changed

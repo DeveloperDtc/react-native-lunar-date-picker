@@ -14,7 +14,8 @@ export type FormSheetScreenProps = NativeStackScreenProps<
 >;
 
 export function FormSheetScreen({ route }: FormSheetScreenProps) {
-  const { currentTheme, selectedTimeZoneOffset } = route.params;
+  const { currentTheme, currentLanguage, selectedTimeZoneOffset } =
+    route.params;
   const [range, setRange] = useState<DateRange | undefined>(undefined);
 
   const openRangePicker = useCallback(() => {
@@ -32,12 +33,13 @@ export function FormSheetScreen({ route }: FormSheetScreenProps) {
 
     pickDate({
       theme: currentTheme,
-      language: 'vi',
-      title: 'Chọn ngày (Range)',
-      fromText: 'Ngày đi',
-      toText: 'Ngày về',
-      submitText: 'Xác nhận',
-      notSelectedText: 'Chưa chọn',
+      language: currentLanguage,
+      title:
+        currentLanguage === 'vi' ? 'Chọn ngày (Range)' : 'Select date (Range)',
+      fromText: currentLanguage === 'vi' ? 'Ngày đi' : 'From',
+      toText: currentLanguage === 'vi' ? 'Ngày về' : 'To',
+      submitText: currentLanguage === 'vi' ? 'Xác nhận' : 'Confirm',
+      notSelectedText: currentLanguage === 'vi' ? 'Chưa chọn' : 'Not selected',
       showHeader: true,
       mode: 'range',
       minimumDate: minDateStr,
@@ -48,14 +50,16 @@ export function FormSheetScreen({ route }: FormSheetScreenProps) {
         setRange({ from: result.from, to: result.to ?? undefined });
       },
     });
-  }, [range, currentTheme, selectedTimeZoneOffset]);
+  }, [range, currentTheme, currentLanguage, selectedTimeZoneOffset]);
 
   const formatDateRange = useCallback(() => {
-    if (!range) return 'Chưa chọn ngày';
+    if (!range) {
+      return currentLanguage === 'vi' ? 'Chưa chọn ngày' : 'No date selected';
+    }
     const fromDate = range.from;
     const toDate = range.to;
     return `📅 ${fromDate} → ${toDate ?? '?'}`;
-  }, [range]);
+  }, [range, currentLanguage]);
 
   return (
     <>

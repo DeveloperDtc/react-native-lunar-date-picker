@@ -123,6 +123,9 @@ const openDatePicker = () => {
 };
 ```
 
+`weekdayNames` must always be ordered Monday through Sunday. The picker starts
+weeks on Monday on both iOS and Android, regardless of the configured locale.
+
 ## 📚 API Reference
 
 ### Functions
@@ -233,7 +236,7 @@ interface LDP_CustomStyle {
 
 ```typescript
 interface LDP_CustomLanguage {
-  weekdayNames: string[]; // Array of weekday names (7 items)
+  weekdayNames: string[]; // 7 labels ordered Monday through Sunday
   monthNames: string[]; // Array of month names (12 items)
 }
 ```

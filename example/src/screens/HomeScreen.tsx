@@ -21,6 +21,7 @@ export type HomeScreenProps = NativeStackScreenProps<
 
 export function HomeScreen({ navigation }: HomeScreenProps) {
   const [currentTheme, setCurrentTheme] = useState<'light' | 'dark'>('light');
+  const [currentLanguage, setCurrentLanguage] = useState<'vi' | 'en'>('vi');
   const [range, setRange] = useState<DateRange | undefined>(undefined);
   const [selectedTimeZoneOffset, setSelectedTimeZoneOffset] = useState<
     number | undefined
@@ -60,12 +61,13 @@ export function HomeScreen({ navigation }: HomeScreenProps) {
 
     pickDate({
       theme: currentTheme,
-      language: 'vi',
-      title: 'Chọn ngày (Home)',
-      fromText: 'Ngày đi',
-      toText: 'Ngày về',
-      submitText: 'Xác nhận',
-      notSelectedText: 'Chưa chọn',
+      language: currentLanguage,
+      title:
+        currentLanguage === 'vi' ? 'Chọn ngày (Home)' : 'Select date (Home)',
+      fromText: currentLanguage === 'vi' ? 'Ngày đi' : 'From',
+      toText: currentLanguage === 'vi' ? 'Ngày về' : 'To',
+      submitText: currentLanguage === 'vi' ? 'Xác nhận' : 'Confirm',
+      notSelectedText: currentLanguage === 'vi' ? 'Chưa chọn' : 'Not selected',
       showHeader: true,
       mode: 'single',
       minimumDate: minDateStr,
@@ -76,14 +78,16 @@ export function HomeScreen({ navigation }: HomeScreenProps) {
         setRange({ from: result.from, to: result.to ?? undefined });
       },
     });
-  }, [range, currentTheme, selectedTimeZoneOffset]);
+  }, [range, currentTheme, currentLanguage, selectedTimeZoneOffset]);
 
   const formatDateRange = useCallback(() => {
-    if (!range) return 'Chưa chọn ngày';
+    if (!range) {
+      return currentLanguage === 'vi' ? 'Chưa chọn ngày' : 'No date selected';
+    }
     const fromDate = range.from;
     const toDate = range.to;
     return `📅 ${fromDate} → ${toDate ?? '?'}`;
-  }, [range]);
+  }, [range, currentLanguage]);
 
   const textColor = currentTheme === 'light' ? '#000' : '#fff';
   const backgroundColor = currentTheme === 'light' ? '#fff' : '#000';
@@ -124,6 +128,34 @@ export function HomeScreen({ navigation }: HomeScreenProps) {
         <Text style={[styles.cardTitle, { color: textColor }]}>
           🌍 Cấu hình Múi giờ Test
         </Text>
+        <Text style={[styles.pickerLabel, { color: textColor }]}>
+          Chọn ngôn ngữ để test:
+        </Text>
+        <View style={styles.timezoneButtonsRow}>
+          {[
+            { label: 'Tiếng Việt', language: 'vi' as const },
+            { label: 'English', language: 'en' as const },
+          ].map((option) => (
+            <TouchableOpacity
+              key={option.language}
+              style={[
+                styles.tzBadge,
+                currentLanguage === option.language && styles.tzBadgeActive,
+              ]}
+              onPress={() => setCurrentLanguage(option.language)}
+            >
+              <Text
+                style={[
+                  styles.tzBadgeText,
+                  currentLanguage === option.language &&
+                    styles.tzBadgeTextActive,
+                ]}
+              >
+                {option.label}
+              </Text>
+            </TouchableOpacity>
+          ))}
+        </View>
         <Text style={[styles.cardText, { color: textColor }]}>
           • Múi giờ đang chọn:{' '}
           {selectedTimeZoneOffset === undefined
@@ -201,6 +233,7 @@ export function HomeScreen({ navigation }: HomeScreenProps) {
         onPress={() =>
           navigation.navigate('FormSheet', {
             currentTheme,
+            currentLanguage,
             selectedTimeZoneOffset,
           })
         }

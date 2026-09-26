@@ -56,6 +56,7 @@ export type LDP_CustomStyle = {
 };
 
 export type LDP_CustomLanguage = {
+  /** Weekday labels ordered Monday through Sunday on both platforms. */
   weekdayNames: string[];
   /**
    * dùng cho phần selected hiển thị thứ ngày tháng
