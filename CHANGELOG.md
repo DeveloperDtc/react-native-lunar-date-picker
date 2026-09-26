@@ -7,6 +7,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.5.2] - 2026-09-26
+
+### Changed
+
+- **Timezone**: `timeZoneOffset` is now optional. When omitted, the picker uses the device timezone, including its daylight-saving rules. Fixed offsets support fractional hours.
+- **Calendar**: Date parsing, formatting, range boundaries, and lunar calculations now use the resolved timezone consistently on iOS and Android.
+
+### Fixed
+
+- **Selection**: Prevent duplicate result callbacks when the picker is submitted repeatedly while dismissing.
+
+### Added
+
+- **Example App**: Added timezone controls for checking device timezone and fixed offsets.
+
+## [0.5.1] - 2026-08-03
+
+### Fixed
+
+- **Android**: Fixed `BadParcelableException` when restoring the picker fragment state.
+
 ## [0.5.0] - 2026-03-23
 
 ### Changed
@@ -183,7 +204,9 @@ When making changes to the library:
 
 ## Version Links
 
-[Unreleased]: https://github.com/DeveloperDtc/react-native-lunar-date-picker/compare/v0.5.0...HEAD
+[Unreleased]: https://github.com/DeveloperDtc/react-native-lunar-date-picker/compare/v0.5.2...HEAD
+[0.5.2]: https://github.com/DeveloperDtc/react-native-lunar-date-picker/compare/v0.5.1...v0.5.2
+[0.5.1]: https://github.com/DeveloperDtc/react-native-lunar-date-picker/compare/v0.5.0...v0.5.1
 [0.5.0]: https://github.com/DeveloperDtc/react-native-lunar-date-picker/compare/v0.4.1...v0.5.0
 [0.4.1]: https://github.com/DeveloperDtc/react-native-lunar-date-picker/releases/tag/v0.4.1
 [0.4.0]: https://github.com/DeveloperDtc/react-native-lunar-date-picker/releases/tag/v0.4.0
