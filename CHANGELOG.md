@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-11-10
+
+### Changed
+
+- **Dependencies**: Upgraded React Native to 0.88.1, React to 19.3.0, and Nitrogen / react-native-nitro-modules to 0.37.2.
+- **Android**: Updated JNI `OnLoad` initialization with `fbjni` for Nitro 0.37.2.
+- **iOS & Example**: Updated iOS action bar view and migrated example project to React Native 0.88.1 template with `SceneDelegate`.
+
 ## [0.5.3] - 2026-09-26
 
 ### Fixed
@@ -214,7 +222,9 @@ When making changes to the library:
 
 ## Version Links
 
-[Unreleased]: https://github.com/DeveloperDtc/react-native-lunar-date-picker/compare/v0.5.2...HEAD
+[Unreleased]: https://github.com/DeveloperDtc/react-native-lunar-date-picker/compare/v0.6.0...HEAD
+[0.6.0]: https://github.com/DeveloperDtc/react-native-lunar-date-picker/compare/v0.5.3...v0.6.0
+[0.5.3]: https://github.com/DeveloperDtc/react-native-lunar-date-picker/compare/v0.5.2...v0.5.3
 [0.5.2]: https://github.com/DeveloperDtc/react-native-lunar-date-picker/compare/v0.5.1...v0.5.2
 [0.5.1]: https://github.com/DeveloperDtc/react-native-lunar-date-picker/compare/v0.5.0...v0.5.1
 [0.5.0]: https://github.com/DeveloperDtc/react-native-lunar-date-picker/compare/v0.4.1...v0.5.0
