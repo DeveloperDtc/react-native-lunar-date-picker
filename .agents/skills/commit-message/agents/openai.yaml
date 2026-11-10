@@ -1,3 +1,0 @@
-interface:
-  display_name: "Commit Message"
-  short_description: "Suggest commit messages for this repository"

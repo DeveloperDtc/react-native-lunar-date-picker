@@ -42,7 +42,7 @@ final class PickerActionBarView: UIView {
     var buttonConfiguration = UIButton.Configuration.plain()
     var title = AttributedString(config.submitText)
     title.font = UIFont.systemFont(ofSize: Constants.FontSize.confirmButtonTitle, weight: .semibold)
-    title.foregroundColor = .white
+    title.uiKit.foregroundColor = UIColor.white
     buttonConfiguration.attributedTitle = title
     buttonConfiguration.contentInsets = NSDirectionalEdgeInsets(
       top: Constants.Layout.confirmButtonVerticalPadding,

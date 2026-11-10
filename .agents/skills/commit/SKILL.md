@@ -1,6 +1,6 @@
 ---
-name: commit-message
-description: Write or refine commit messages for this repository using its Conventional Commits rules. Use when asked to propose a commit message for react-native-lunar-date-picker; follow another repository's own conventions when working elsewhere.
+name: commit
+description: Create commits or suggest commit messages for react-native-lunar-date-picker using this repository’s Conventional Commits rules.
 ---
 
 # Commit messages for this repository
@@ -39,3 +39,7 @@ chore: upgrade nitro 0.25.2 -> 0.26.2
 chore: update readme
 release: [0.1.19]
 ```
+
+## Release commits
+
+Before creating a release commit, update `CHANGELOG.md` to reflect the correct release version and its changes. Review it together with the release changes before committing.
