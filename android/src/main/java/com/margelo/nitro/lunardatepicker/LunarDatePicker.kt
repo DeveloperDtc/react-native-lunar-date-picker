@@ -84,13 +84,6 @@ class LunarDatePicker : HybridLunarDatePickerSpec() {
       // Preload object pools for better memory management
       MemoryOptimizer.preloadObjectPools()
 
-      val configuredTimeZone = coordinator.resolveConfiguredTimeZone()
-
-      // Preload lunar date cache for faster calculations
-      MemoryOptimizer.preloadLunarDateCache(dateConverter, configuredTimeZone)
-
-      
-
       Log.d(TAG, "Performance optimizations initialized")
     } catch (e: Exception) {
       Log.w(TAG, "Failed to initialize performance optimizations", e)

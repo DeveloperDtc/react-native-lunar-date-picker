@@ -4,9 +4,26 @@ import android.util.LruCache
 import com.margelo.nitro.lunardatepicker.LDP_Range
 import java.time.LocalDate
 import java.time.ZoneId
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 
 /** Cache and persistence boundary around the platform-independent calculator. */
 class DateConverter {
+  companion object {
+    private val lunarMonthSpanCache = LunarMonthSpanCache()
+
+    internal fun calculateWithMonthSpanCache(
+      date: LocalDate,
+      timeZone: ZoneId,
+      cache: LunarMonthSpanCache = lunarMonthSpanCache
+    ): LunarDate {
+      val offsetSeconds = date.atStartOfDay(timeZone).offset.totalSeconds
+      return cache.getOrCalculate(date, timeZone, offsetSeconds) {
+        LunarCalculator.calculate(date, offsetSeconds / 3600.0)
+      }
+    }
+  }
+
   private val inMemoryCache = LruCache<String, LunarDate>(1000)
   private val persistentCache = LunarPersistentCache.getInstance()
 
@@ -32,21 +49,16 @@ class DateConverter {
       return lunarDate
     }
 
-    val offsetHours = timeZone.rules.getOffset(date.atStartOfDay()).totalSeconds / 3600.0
-    val result = LunarCalculator.calculate(
-      day = date.dayOfMonth,
-      month = date.monthValue,
-      year = date.year,
-      timeZoneOffsetHours = offsetHours
-    )
+    val result = calculateWithMonthSpanCache(date, timeZone)
     inMemoryCache.put(cacheKey, result)
     persistentCache.set(cacheKey, "${result.day}|${result.month}|${result.year}")
     return result
   }
 
-  fun preloadLunarDateCache(startDate: LocalDate, endDate: LocalDate, timeZone: ZoneId) {
+  suspend fun preloadLunarDateCache(startDate: LocalDate, endDate: LocalDate, timeZone: ZoneId) {
     var currentDate = startDate
     while (!currentDate.isAfter(endDate)) {
+      currentCoroutineContext().ensureActive()
       getVietnameseLunarDate(currentDate, timeZone)
       currentDate = currentDate.plusDays(1)
     }

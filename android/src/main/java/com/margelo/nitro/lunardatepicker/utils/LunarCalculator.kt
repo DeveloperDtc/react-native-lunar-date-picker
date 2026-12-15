@@ -1,5 +1,6 @@
 package com.margelo.nitro.lunardatepicker.utils
 
+import java.time.LocalDate
 import kotlin.math.PI
 import kotlin.math.floor
 import kotlin.math.sin
@@ -23,6 +24,9 @@ object LunarCalculator {
     )
     return LunarDate(lunarDay, lunarMonth, lunarYear)
   }
+
+  fun calculate(date: LocalDate, timeZoneOffsetHours: Double): LunarDate =
+    calculate(date.dayOfMonth, date.monthValue, date.year, timeZoneOffsetHours)
 
   private fun julianDayFromDate(day: Int, month: Int, year: Int): Int {
     val a = (14 - month) / 12

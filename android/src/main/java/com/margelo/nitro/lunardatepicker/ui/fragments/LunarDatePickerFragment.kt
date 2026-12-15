@@ -339,9 +339,21 @@ class LunarDatePickerFragment : BottomSheetDialogFragment() {
     }
 
     private fun prewarmLunarCache() {
+        val selectedStart = selection.startDate
+        val targetDate = selectedStart ?: LocalDate.now(timeZone).let { today ->
+            when {
+                minimumDate != null && today.isBefore(minimumDate) -> minimumDate!!
+                maximumDate != null && today.isAfter(maximumDate) -> maximumDate!!
+                else -> today
+            }
+        }
+        var startDate = YearMonth.from(targetDate).atDay(1)
+        var endDate = YearMonth.from(startDate).plusMonths(2).atEndOfMonth()
+        minimumDate?.let { startDate = maxOf(startDate, it) }
+        maximumDate?.let { endDate = minOf(endDate, it) }
+        if (endDate.isBefore(startDate)) return
+
         lifecycleScope.launch(Dispatchers.IO) {
-            val startDate = LocalDate.now(timeZone)
-            val endDate = startDate.plusMonths(3)
             dateConverter.preloadLunarDateCache(startDate, endDate, timeZone)
         }
     }

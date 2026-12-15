@@ -29,7 +29,9 @@ enum LunarCalculator {
     return LunarCalculationResult(day: result.2, month: result.1, year: result.0)
   }
 
-  private static func julianDayFromDate(day: Int, month: Int, year: Int) -> Int {
+  /// Shared Julian Day Number helper so caches can key off the same day number
+  /// as the exact calculation without duplicating the arithmetic.
+  static func julianDayFromDate(day: Int, month: Int, year: Int) -> Int {
     let a = (14 - month) / 12
     let y = year + 4800 - a
     let m = month + 12 * a - 3

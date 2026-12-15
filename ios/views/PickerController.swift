@@ -99,9 +99,6 @@ final class PickerController<Value: PickerValue>: UIViewController {
   internal let dayCellReuseIdentifier = "DayCellReuseIdentifier"
   internal let monthHeaderReuseIdentifier = "MonthHeaderReuseIdentifier"
 
-  /// Cache for lunar date calculations only (not UI state)
-  private var lunarDateCache: [String: (day: Int, month: Int)] = [:]
-
   /// Reusable calendar instance for better performance
   private var calendar: Calendar {
     return self.config.calendar
@@ -283,9 +280,6 @@ final class PickerController<Value: PickerValue>: UIViewController {
     // Break closure references
     self.doneHandler = nil
     self.cancelHandler = nil
-
-    // Clear caches to prevent memory leaks
-    lunarDateCache.removeAll()
   }
 
   // MARK: - Today Date Management
@@ -365,39 +359,22 @@ final class PickerController<Value: PickerValue>: UIViewController {
 
   /// Simple cache for lunar date calculations only
   private func getCachedLunarDate(for date: Date) -> (day: Int, month: Int)? {
-    let key = lunarCacheKey(for: date)
-    if let mem = lunarDateCache[key] {
-      return mem
-    }
-    if let persisted = LunarPersistentCache.shared.get(key) {
-      lunarDateCache[key] = persisted
-      return persisted
-    }
-    return nil
+    let key = Self.lunarCacheKey(for: date, calendar: self.calendar)
+    return LunarPersistentCache.shared.get(key)
   }
 
   private func setCachedLunarDate(
     _ lunarDate: (day: Int, month: Int),
     for date: Date
   ) {
-    let key = lunarCacheKey(for: date)
-    lunarDateCache[key] = lunarDate
+    let key = Self.lunarCacheKey(for: date, calendar: self.calendar)
     LunarPersistentCache.shared.set(lunarDate, for: key)
-
-    // Simple size limit - remove oldest entries if cache gets too large
-    if lunarDateCache.count > 1000 {
-      let sortedKeys = lunarDateCache.keys.sorted()
-      let keysToRemove = sortedKeys.prefix(200)  // Remove oldest 200 entries
-      for key in keysToRemove {
-        lunarDateCache.removeValue(forKey: key)
-      }
-    }
   }
 
-  private func lunarCacheKey(for date: Date) -> String {
+  private static func lunarCacheKey(for date: Date, calendar: Calendar) -> String {
     let start = calendar.startOfDay(for: date)
     let ts = start.timeIntervalSince1970
-    let tz = self.config.calendar.timeZone.secondsFromGMT(for: start)
+    let tz = calendar.timeZone.secondsFromGMT(for: start)
     return String(format: "v2.%.0f.tz.%d", ts, tz)
   }
 
@@ -763,15 +740,13 @@ final class PickerController<Value: PickerValue>: UIViewController {
   // MARK: - Cache Prewarm
 
   /// Pre-calculate lunar dates for a range of months and persist them to the on-disk cache.
-  /// This runs on a background queue and does not modify the in-memory cache to avoid contention.
+  /// This runs on a background queue so the first visible month is not delayed.
   private func prewarmLunarCache(monthsBefore: Int, monthsAfter: Int) {
     let calendar = self.config.calendar
     let timeZone = calendar.timeZone
     let now = Date()
 
-    DispatchQueue.global(qos: .utility).async { [weak self] in
-      guard let self = self else { return }
-
+    DispatchQueue.global(qos: .utility).async {
       let startOffset = -abs(monthsBefore)
       let endOffset = abs(monthsAfter)
 
@@ -790,7 +765,7 @@ final class PickerController<Value: PickerValue>: UIViewController {
 
         var cursor = startOfMonth
         while cursor <= endOfMonth {
-          let key = self.lunarCacheKey(for: cursor)
+          let key = Self.lunarCacheKey(for: cursor, calendar: calendar)
           if LunarPersistentCache.shared.get(key) == nil {
             let ld = getVietnameseLunarDate(cursor, timeZone)
             LunarPersistentCache.shared.set((ld.day, ld.month), for: key)

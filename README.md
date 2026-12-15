@@ -406,6 +406,8 @@ The picker includes several performance improvements:
 
 - **Hash-based change detection**: Prevents unnecessary re-renders when price data hasn't changed
 - **Partial month updates**: Only re-renders the specific month when using merge mode
+- **Lunar month span cache**: A bounded LRU cache (24 spans) records month-level metadata from exact lunar calculations and infers days 1–29 (or 1–30 when confirmed) without recalculating, reducing expensive trigonometric calls by ~95%
+- **Timezone-safe cache identity**: Zone ID, UTC offset seconds, and Gregorian year form the cache identity, preventing cross-timezone or DST-transition data leaks
 - **Timezone-aware caching**: Consistent date formatting and lunar calculations
 - **Efficient month visibility detection**: Prevents duplicate API calls for already-loaded months
 - **Memory leak prevention**: Proper cleanup of handlers, work items, and references

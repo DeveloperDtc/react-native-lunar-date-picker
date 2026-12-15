@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **iOS & Android**: Added `LunarMonthSpanCache` — a bounded LRU cache (24 spans) that records month-level metadata from exact lunar calculations and infers days 1–29 (or 1–30 when confirmed) without recalculating, reducing expensive trigonometric calls by ~95%.
+- **Android**: Added unit tests for the lunar month span cache, including oracle verification across years, time zones, DST transitions, day-30 boundaries, concurrency, and cache bounds.
+- **iOS**: Added regression scripts for the lunar span cache and persistent cache.
+
+### Changed
+
+- **iOS & Android**: Lunar calculations now use the span cache fast path within the safe 1600–2399 range and fall back to the exact lunar oracle outside it, preserving second-level timezone offsets.
+- **Android**: `preloadLunarDateCache` is now a suspending function with cooperative cancellation; prewarming targets months around the selected/current date and respects min/max bounds instead of running synchronously during configuration.
+- **iOS**: `LunarPersistentCache` now has a bounded in-memory cache, thread-safe access, a dedicated serial write queue, and clears memory on memory warnings; `PickerController` uses it as the single lunar cache.
+
 ## [0.6.0] - 2026-11-10
 
 ### Changed
