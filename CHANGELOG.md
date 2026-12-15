@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.6.1] - 2026-12-15
+
 ### Added
 
 - **iOS & Android**: Added `LunarMonthSpanCache` — a bounded LRU cache (24 spans) that records month-level metadata from exact lunar calculations and infers days 1–29 (or 1–30 when confirmed) without recalculating, reducing expensive trigonometric calls by ~95%.

@@ -15,7 +15,7 @@ PODS:
     - hermes-engine/Pre-built (= 260318099.0.5)
   - hermes-engine/Pre-built (260318099.0.5)
   - JTAppleCalendar (8.0.5)
-  - LunarDatePicker (0.6.0):
+  - LunarDatePicker (0.6.1):
     - hermes-engine
     - JTAppleCalendar
     - NitroModules
@@ -2207,7 +2207,7 @@ SPEC CHECKSUMS:
   glog: 3cf7cb46f743c4bc758ae3e6d9c15bd1b4cfd6d4
   hermes-engine: 79484fc4e58f328d01b9339ef899ca633d3702ee
   JTAppleCalendar: 16c6501b22cb27520372c28b0a2e0b12c8d0cd73
-  LunarDatePicker: 2cc80c380c4294a1b6c1ba7feec47b6f4b0d3fc5
+  LunarDatePicker: 66d1e95c4b36a97daef6d20ba672277ac179e233
   NitroModules: f1a11047ebbb0202a7d0033d6e99ad0527d34b00
   RCT-Folly: 82921e585c0400eda46fac1068297aa9dfb035e4
   RCTDeprecation: c62b9b3fbf0d26b76755f3ebd1c913a4fb469dde
